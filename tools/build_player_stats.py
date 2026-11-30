@@ -1383,7 +1383,11 @@ def aggregate_match_rows(
 
         stable_key = match_identity_key(tournament_id, match_num, winner_id, loser_id)
         if current_match_keys is not None and season == current_year:
-            current_match_keys.add(stable_key if source_kind == "tour" else stable_key + "|" + source_kind)
+            # ATP Tour and Davis Cup have their own key lists; both use the same base
+            # identity format as the Android live updater. Lower-tier sources share
+            # the height-group key space and retain their source suffix.
+            match_key = stable_key if source_kind in {"tour", "davis_cup"} else stable_key + "|" + source_kind
+            current_match_keys.add(match_key)
 
         retirement = match_is_retirement(row.get("score"))
         if retirement:
@@ -1401,7 +1405,8 @@ def aggregate_match_rows(
             and season == current_year
             and stats is not None
         ):
-            current_stat_match_keys.add(stable_key if source_kind == "tour" else stable_key + "|" + source_kind)
+            match_key = stable_key if source_kind in {"tour", "davis_cup"} else stable_key + "|" + source_kind
+            current_stat_match_keys.add(match_key)
 
         if stats is None:
             totals["matchesWithoutValidStats"] += 1
