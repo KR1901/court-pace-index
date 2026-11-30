@@ -7,11 +7,11 @@ The app is an analysis tool, not a court-measuring instrument. It does not use t
 <details>
 <summary>Current production release</summary>
 
-**Court Pace 4.1.9** · versionCode 61 · published 27 November 2026
+**Court Pace 4.2.3** · versionCode 65 · published 28 November 2026
 
-- [Download the signed production APK](https://github.com/KR1901/court-pace-index/releases/download/v4.1.9/court-pace-4.1.9.apk)
-- [Release notes and build verification](https://github.com/KR1901/court-pace-index/releases/tag/v4.1.9)
-- APK SHA-256: 68d07d4bc885a51122292cfbaebc3d91b4a68afd94b8ce41d22a6ce1dda92ae8
+- [Download the signed production APK](https://github.com/KR1901/court-pace-index/releases/download/v4.2.3/court-pace-4.2.3.apk)
+- [Release notes and build verification](https://github.com/KR1901/court-pace-index/releases/tag/v4.2.3)
+- APK SHA-256: ce112f59bc3706465230c8105ac008e35f9457f7f26175d7ff80b5be1ced2b13
 - Package: ink.courtpace.index.public
 
 </details>
@@ -72,9 +72,11 @@ Production player profiles use up to 35 prior ATP seasons (from 1991 onward), wi
 
 ### Chronology and normalisation
 
-The calculation uses actual match timestamps and event start/end information where the sources provide them. Where a source provides only a match calendar day, the code applies a date-level completion rule. Legacy archives that publish only a tournament start/week date use conservative maximum event windows by level: Grand Slam 15 days, Masters/ATP umbrella 12 days, and Finals/500/250 8 days (unknown levels 15 days). The old fixed 14-day quarantine is not used; the current chronology diagnostics report zero arbitrary quarantine days.
+Production CALC uses the checked-in official event-period registry `data/atp_event_periods.json`, covering actual ATP Results Archive editions from 1991 onward. Inclusive venue-local start/end dates are converted to UTC using the recorded venue timezone (or a conservative multi-location UTC envelope for ATP-published multi-location events).
 
-Only completed earlier events can train a same-season normalisation anchor. Player profile training is also cut off at the latest date that can be shown to precede the target. See [CHRONOLOGY.md](docs/CHRONOLOGY.md) for the precedence rules and edge cases.
+A source edition can train player profiles or the season normalisation anchor only when its actual Results Archive period ends no later than the target event's official start. The target itself, overlapping events and scheduled-only periods are excluded. No match-day inference, level-based duration estimate or arbitrary quarantine is used as a production fallback. If there is no completed eligible event to establish a normalisation anchor, the calculation does not emit a CALC rating. The app does not scrape ATP archive pages at runtime; the checked-in registry contains the derived period metadata and source links.
+
+See [CHRONOLOGY.md](docs/CHRONOLOGY.md) and [ATP_EVENT_PERIODS_MIGRATION.md](docs/ATP_EVENT_PERIODS_MIGRATION.md) for the chronology contract, registry schema and import procedure.
 
 Surface Speed is behavioural, not a pure physical measurement. Balls, weather, altitude, player tactics and sample size can affect it. CPI and Surface Speed should not be treated as interchangeable measurements.
 
@@ -152,6 +154,8 @@ The event-population audit writes local CSV and JSON reports under build/event-p
 - [Surface-specific lower-tier weight experiment](docs/SURFACE_SPECIFIC_TIER_WEIGHT_EXPERIMENT.md)
 - [PR #1 — live ATP discovery, parsing and coverage](docs/PR1.md)
 - [PR #2 — formulation, statistical audit and diagnostics](docs/PR2.md)
+- [GitHub Actions maintenance policy](docs/WORKFLOW_MAINTENANCE.md)
+- [Historical branch retirement audit](docs/BRANCH_RETIREMENT_AUDIT.md)
 
 ## Limitations and licensing
 
