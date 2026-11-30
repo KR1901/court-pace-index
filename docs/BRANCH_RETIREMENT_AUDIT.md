@@ -37,4 +37,4 @@ The guarded retirement workflow ran on **30 November 2026** after PR #55 merged.
 
 The repository's native `delete_branch_on_merge` setting remains disabled. `.github/workflows/branch-retirement.yml` now performs equivalent guarded cleanup for eligible same-repository merged PR head branches. A squash-merged PR head is validated using its merged PR number and exact head SHA rather than incorrectly requiring the original commit to be an ancestor of `main`.
 
-The separate PR #55 head is included in the follow-up retirement allowlist so the workflow's squash-merge handling correction can remove it without changing any other branch.
+The separate PR #55 head was deleted by follow-up run [#46380790397](https://github.com/KR1901/court-pace-index/actions/runs/46380790397), which validated the exact merged PR #55 number and head SHA. The repository now has 41 branches: `main` plus the 40 branches with unique work.
