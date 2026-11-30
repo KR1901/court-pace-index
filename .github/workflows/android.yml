@@ -16,7 +16,7 @@ permissions:
   contents: read
   actions: write
 
-# Feature-branch validation uses its push run; the matching PR event is skipped.
+# Pull requests are validated by the pull_request event; push builds are limited to main.
 # Keep event types in separate concurrency groups so a PR event cannot cancel the push build.
 concurrency:
   group: android-ci-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ github.event_name }}
@@ -26,18 +26,18 @@ jobs:
   build:
     if: ${{ github.repository == 'KR1901/court-pace-index' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
       - name: Check Python tooling syntax
         run: python3 -m py_compile tools/*.py
@@ -55,7 +55,7 @@ jobs:
       # Release assets and are not touched by this Actions-artifact cleanup.
       - name: Prune older debug APK artifacts
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: actions/github-script@v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const { owner, repo } = context.repo;
@@ -124,7 +124,7 @@ jobs:
       # keystores and credential exports were exposed to repository readers before rotation.
       - name: Delete exposed legacy signing-key recovery artifacts
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: actions/github-script@v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const { owner, repo } = context.repo;
@@ -161,7 +161,7 @@ jobs:
       # Signing-key recovery artifacts are intentionally never included in this cleanup.
       - name: Prune superseded research audit artifacts
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: actions/github-script@v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const { owner, repo } = context.repo;
@@ -238,7 +238,7 @@ jobs:
 
       - name: Upload APK
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_debug_apk }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: court-pace-debug-apk
           path: app/build/outputs/apk/debug/*.apk
