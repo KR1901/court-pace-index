@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-28",
+ "generated": "2026-11-30",
  "method": "strict chronological leave-one-tournament-out calibrated server/returner expected-aces odds ratio using permissioned official ATP event start/end periods; only complete source event periods ending before the target period start may train player profiles or define normalisation; same-week, overlapping, scheduled-only source periods, missing dates and incomparable periods are excluded; no level-duration estimate or target-self normalisation fallback; player profiles aggregate up to 35 prior ATP seasons from 1991 with 0.90 per-year recency decay and a 150-service-point prior; qualified clay and hard/grass rates use the 1/3\u20132/3 neutral blend, pooled profiles are shrunk toward the tour rate, current TML alphanumeric IDs are crosswalked to historical Sackmann IDs only by unique normalised full name, and players with no defensible personal rate receive an explicit tour-average prior; valid-side actual/expected ratios use the 0.5 expected-aces floor and are season-normalised",
  "source": "Jeff Sackmann ATP and TennisMyLife match-stat archives; official ATP Results Archive/calendar event-period registry imported only from an ATP-authorised export or other authorised delivery.",
  "season_sources": {
@@ -396,9 +396,9 @@
   },
   "2026": {
    "season": 2026,
-   "identifiedSourceEvents": 124,
-   "coveredSourceEvents": 124,
-   "actualResultsArchivePeriods": 124,
+   "identifiedSourceEvents": 126,
+   "coveredSourceEvents": 126,
+   "actualResultsArchivePeriods": 126,
    "scheduledCalendarPeriods": 0,
    "missingSourceEventIds": [],
    "dateCoverageComplete": true
@@ -412,7 +412,7 @@
   "2026": {
    "source": "TennisMyLife ATP Match Database",
    "url": "https://stats.tennismylife.org/data/2026.csv",
-   "fetchedAtUtc": "2026-11-28T10:33:35.862864+00:00",
+   "fetchedAtUtc": "2026-11-30T05:47:48.931743+00:00",
    "latestMatchDate": "20261122",
    "matchRows": 2816,
    "bytes": 595598,
@@ -420,25 +420,25 @@
    "ongoingDavisCup": {
     "source": "TennisMyLife ATP Match Database ongoing tournament feed",
     "url": "https://stats.tennismylife.org/data/ongoing_tourneys.csv",
-    "fetchedAtUtc": "2026-11-28T10:33:36.690784+00:00",
-    "bytes": 2932,
-    "sha256": "43a4c4c88e3d42163d86451485bee5949df24b88d23d629b6bdd8f45de2b6d37",
-    "matchRows": 10,
-    "davisCupRows": 10,
-    "rowsAdded": 10
+    "fetchedAtUtc": "2026-11-30T05:47:49.579526+00:00",
+    "bytes": 3902,
+    "sha256": "42483b086fdc3bf13c4d7d3b45ae4ec7f9ccf27c41df54b9e83c73832957abc2",
+    "matchRows": 14,
+    "davisCupRows": 14,
+    "rowsAdded": 14
    }
   }
  },
  "davis_cup_coverage": {
   "2026": {
-   "sourceRowsAfterMerge": 193,
+   "sourceRowsAfterMerge": 197,
    "excludedDoubles": 0,
    "rowsWithoutPlayerIds": 0,
-   "identifiedSingles": 193,
+   "identifiedSingles": 197,
    "scorelessSingles": 0,
    "walkoverOrNoPlaySingles": 0,
-   "completedPlayedSingles": 193,
-   "completedWithValidServeStats": 158,
+   "completedPlayedSingles": 197,
+   "completedWithValidServeStats": 162,
    "completedMissingServeStats": 35,
    "completedMalformedStats": 0,
    "phases": {
@@ -455,14 +455,14 @@
      "completedMalformedStats": 0
     },
     "final8": {
-     "sourceRowsAfterMerge": 10,
+     "sourceRowsAfterMerge": 14,
      "excludedDoubles": 0,
      "rowsWithoutPlayerIds": 0,
-     "identifiedSingles": 10,
+     "identifiedSingles": 14,
      "scorelessSingles": 0,
      "walkoverOrNoPlaySingles": 0,
-     "completedPlayedSingles": 10,
-     "completedWithValidServeStats": 10,
+     "completedPlayedSingles": 14,
+     "completedWithValidServeStats": 14,
      "completedMissingServeStats": 0,
      "completedMalformedStats": 0
     }
@@ -504884,17 +504884,17 @@
     }
    },
    "daviscupfinal8": {
-    "ace": 9.4,
-    "matches": 10,
+    "ace": 8.2,
+    "matches": 14,
     "tourPriorSides": 0,
     "careerHistoryServerSides": 2,
     "careerHistoryReturnerSides": 2,
     "tourPriorServerSides": 0,
     "tourPriorReturnerSides": 0,
-    "speed": 1.417,
-    "adjustedServerSides": 20,
-    "speedCiLow": 1.116,
-    "speedCiHigh": 1.783,
+    "speed": 1.34,
+    "adjustedServerSides": 28,
+    "speedCiLow": 1.058,
+    "speedCiHigh": 1.691,
     "speedCiMethod": "match-cluster-conditional-v1",
     "calculationDiagnostics": {
      "chronologicalCutoff": "2026-11-22T23:00:00Z",
@@ -504921,16 +504921,16 @@
      "legacyMaxEventDaysByLevel": null,
      "legacyUnknownMaxEventDays": null,
      "quarantineDays": 0,
-     "completedMatches": 10,
-     "adjustedServerSides": 20,
-     "totalServerSides": 20,
-     "aces": 136,
-     "totalServicePoints": 1440,
+     "completedMatches": 14,
+     "adjustedServerSides": 28,
+     "totalServerSides": 28,
+     "aces": 165,
+     "totalServicePoints": 2003,
      "tourAverageAceRate": 0.08624762316640068,
-     "rawAdjustedEventScore": 1.4384935708319526,
+     "rawAdjustedEventScore": 1.3601850160665652,
      "seasonNormalisation": 1.0154336316210433,
-     "serverProfilesMatched": 20,
-     "returnerProfilesMatched": 20,
+     "serverProfilesMatched": 28,
+     "returnerProfilesMatched": 28,
      "serverProfilesFallback": 0,
      "returnerProfilesFallback": 0,
      "sideDiagnostics": [
@@ -504957,6 +504957,19 @@
        "returnerConcedeRate": 0.05849460487718608,
        "expectedAces": 4.589475114450489,
        "actualExpectedRatio": 2.832567924612557,
+       "serverProfileSource": "current-season-qualified",
+       "returnerProfileSource": "surface-qualified"
+      },
+      {
+       "matchId": "dc014",
+       "server": "Flavio Cobolli",
+       "returner": "Carlos Alcaraz",
+       "actualAces": 7,
+       "servicePoints": 65,
+       "serveRate": 0.07412007659368852,
+       "returnerConcedeRate": 0.0504880679692255,
+       "expectedAces": 2.804836284741922,
+       "actualExpectedRatio": 2.4956893341973014,
        "serverProfileSource": "current-season-qualified",
        "returnerProfileSource": "surface-qualified"
       },
@@ -505000,6 +505013,19 @@
        "returnerProfileSource": "surface-qualified"
       },
       {
+       "matchId": "dc014",
+       "server": "Carlos Alcaraz",
+       "returner": "Flavio Cobolli",
+       "actualAces": 5,
+       "servicePoints": 60,
+       "serveRate": 0.06213151665098851,
+       "returnerConcedeRate": 0.07363065848818409,
+       "expectedAces": 3.170306298772793,
+       "actualExpectedRatio": 1.5771346768403642,
+       "serverProfileSource": "current-season-qualified",
+       "returnerProfileSource": "surface-qualified"
+      },
+      {
        "matchId": "dc005",
        "server": "Cameron Norrie",
        "returner": "Jan-Lennard Struff",
@@ -505039,28 +505065,28 @@
        "returnerProfileSource": "surface-qualified"
       },
       {
-       "matchId": "dc005",
-       "server": "Jan-Lennard Struff",
-       "returner": "Cameron Norrie",
-       "actualAces": 10,
-       "servicePoints": 64,
-       "serveRate": 0.11535371739430715,
-       "returnerConcedeRate": 0.09248168620618132,
-       "expectedAces": 7.898077764177434,
-       "actualExpectedRatio": 1.2661308610249518,
+       "matchId": "dc012",
+       "server": "Arthur Fery",
+       "returner": "Carlos Alcaraz",
+       "actualAces": 0,
+       "servicePoints": 61,
+       "serveRate": 0.051944787973715975,
+       "returnerConcedeRate": 0.0504880679692255,
+       "expectedAces": 1.826441408703019,
+       "actualExpectedRatio": 0.0,
        "serverProfileSource": "current-season-qualified",
        "returnerProfileSource": "surface-qualified"
       },
       {
-       "matchId": "dc010",
-       "server": "Jiri Lehecka",
-       "returner": "Flavio Cobolli",
-       "actualAces": 7,
-       "servicePoints": 65,
-       "serveRate": 0.10604465910431043,
-       "returnerConcedeRate": 0.07363065848818409,
-       "expectedAces": 5.9032659906831375,
-       "actualExpectedRatio": 1.1857842778976568,
+       "matchId": "dc013",
+       "server": "Rafael Jodar",
+       "returner": "Lorenzo Musetti",
+       "actualAces": 3,
+       "servicePoints": 122,
+       "serveRate": 0.058377839222285385,
+       "returnerConcedeRate": 0.05849460487718608,
+       "expectedAces": 4.783380410673695,
+       "actualExpectedRatio": 0.6271715277559281,
        "serverProfileSource": "current-season-qualified",
        "returnerProfileSource": "surface-qualified"
       },
@@ -505117,6 +505143,19 @@
        "returnerProfileSource": "surface-qualified"
       },
       {
+       "matchId": "dc012",
+       "server": "Carlos Alcaraz",
+       "returner": "Arthur Fery",
+       "actualAces": 2,
+       "servicePoints": 39,
+       "serveRate": 0.06213151665098851,
+       "returnerConcedeRate": 0.07966228147935771,
+       "expectedAces": 2.23361271820493,
+       "actualExpectedRatio": 0.8954103742780101,
+       "serverProfileSource": "current-season-qualified",
+       "returnerProfileSource": "surface-qualified"
+      },
+      {
        "matchId": "dc010",
        "server": "Flavio Cobolli",
        "returner": "Jiri Lehecka",
@@ -505154,50 +505193,11 @@
        "actualExpectedRatio": 0.9646837215349912,
        "serverProfileSource": "current-season-qualified",
        "returnerProfileSource": "career-history-surface-shrunk"
-      },
-      {
-       "matchId": "dc001",
-       "server": "Liam Draxl",
-       "returner": "Tomas Machac",
-       "actualAces": 6,
-       "servicePoints": 90,
-       "serveRate": 0.057346721077794004,
-       "returnerConcedeRate": 0.09324137318957555,
-       "expectedAces": 5.594070247212274,
-       "actualExpectedRatio": 1.072564293054778,
-       "serverProfileSource": "current-season-qualified",
-       "returnerProfileSource": "surface-qualified"
-      },
-      {
-       "matchId": "dc004",
-       "server": "Soonwoo Kwon",
-       "returner": "Flavio Cobolli",
-       "actualAces": 9,
-       "servicePoints": 130,
-       "serveRate": 0.07529270979762961,
-       "returnerConcedeRate": 0.07363065848818409,
-       "expectedAces": 8.341551131463934,
-       "actualExpectedRatio": 1.078936022588464,
-       "serverProfileSource": "current-season-qualified",
-       "returnerProfileSource": "surface-qualified"
-      },
-      {
-       "matchId": "dc004",
-       "server": "Flavio Cobolli",
-       "returner": "Soonwoo Kwon",
-       "actualAces": 11,
-       "servicePoints": 118,
-       "serveRate": 0.07412007659368852,
-       "returnerConcedeRate": 0.0914324029502717,
-       "expectedAces": 9.279349024082462,
-       "actualExpectedRatio": 1.1854279833048607,
-       "serverProfileSource": "current-season-qualified",
-       "returnerProfileSource": "surface-qualified"
       }
      ],
-     "sourceIdentifiedSingles": 10,
-     "sourceCompletedSingles": 10,
-     "sourceMatchesWithValidServeStats": 10,
+     "sourceIdentifiedSingles": 14,
+     "sourceCompletedSingles": 14,
+     "sourceMatchesWithValidServeStats": 14,
      "sourceMatchesMissingServeStats": 0,
      "sourceMatchesMalformedServeStats": 0
     }

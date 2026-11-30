@@ -39833,7 +39833,9 @@
       "eventId": "atp-2026-2026-M-DC-2026-FLS-M-ITA-CZE-01",
       "tournamentId": "daviscupfinal8",
       "sourceEventIds": [
-        "2026-M-DC-2026-FLS-M-ITA-CZE-01"
+        "2026-M-DC-2026-FLS-M-ITA-CZE-01",
+        "2026-M-DC-2026-FLS-M-GBR-ESP-01",
+        "2026-M-DC-2026-FLS-M-ITA-ESP-01"
       ],
       "startDate": "2026-11-23",
       "endDate": "2026-11-29",
