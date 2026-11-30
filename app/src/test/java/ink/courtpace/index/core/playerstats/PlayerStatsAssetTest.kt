@@ -25,6 +25,28 @@ class PlayerStatsAssetTest {
             assertTrue(data.players.any { it.currentRank != null })
             return
         }
+
+        val davisCupPlayers = data.players.filter { it.davisCupSeasons.isNotEmpty() }
+        assertEquals(data.meta.davisCupPlayers, davisCupPlayers.size)
+        val davisCupResultsAvailable = davisCupPlayers.flatMap { it.davisCupSeasons }
+            .filter { (it.b["all"]?.mp ?: 0) > 0 }.map { it.y }.distinct().sorted()
+        val davisCupStatsAvailable = davisCupPlayers.flatMap { it.davisCupSeasons }
+            .filter { (it.b["all"]?.sm ?: 0) > 0 }.map { it.y }.distinct().sorted()
+        assertEquals(data.meta.davisCupResultsAvailableSeasons, davisCupResultsAvailable)
+        assertEquals(data.meta.davisCupStatsAvailableSeasons, davisCupStatsAvailable)
+        davisCupPlayers.forEach { player ->
+            val years = player.davisCupSeasons.map { it.y }
+            assertEquals(years.size, years.toSet().size)
+            player.davisCupSeasons.forEach { season ->
+                assertTrue(season.y in data.meta.davisCupFirstSeason..data.meta.lastSeason)
+                season.b.values.forEach { bucket ->
+                    assertEquals(bucket.mp, bucket.w + bucket.l)
+                    assertTrue(bucket.sm in 0..bucket.mp)
+                    assertTrue(bucket.sp >= bucket.sw)
+                    assertTrue(bucket.rp >= bucket.rw)
+                }
+            }
+        }
         assertEquals(data.meta.lastSeason - data.meta.firstTop100Season + 1, snapshots.size)
         assertEquals(1973, snapshots.first().year)
         assertEquals(data.meta.lastSeason, snapshots.last().year)
