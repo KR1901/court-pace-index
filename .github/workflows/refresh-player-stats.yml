@@ -287,6 +287,18 @@ jobs:
           davis_cup_years = [row.get("year") for row in davis_cup_seasons]
           assert len(davis_cup_years) == len(set(davis_cup_years)), "duplicate Davis Cup coverage seasons"
           assert all(1968 <= year <= meta.get("lastSeason", 0) for year in davis_cup_years)
+          davis_cup_result_years = sorted(
+              row["year"] for row in davis_cup_seasons if row.get("matchResults", 0) > 0
+          )
+          assert davis_cup_coverage.get("firstResultSeason") == (
+              davis_cup_result_years[0] if davis_cup_result_years else None
+          ), "first Davis Cup result season does not match the season ledger"
+          assert davis_cup_coverage.get("lastResultSeason") == (
+              davis_cup_result_years[-1] if davis_cup_result_years else None
+          ), "last Davis Cup result season does not match the season ledger"
+          assert davis_cup_coverage.get("seasonsWithResults") == len(davis_cup_result_years), (
+              "Davis Cup result-season count does not match the season ledger"
+          )
           assert davis_cup_coverage.get("matchResults", 0) == sum(
               row.get("matchResults", 0) for row in davis_cup_seasons
           ), "Davis Cup match-result coverage does not reconcile by season"
