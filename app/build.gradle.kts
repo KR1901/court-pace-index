@@ -21,7 +21,7 @@ android {
     namespace = "ink.courtpace.index"
     compileSdk = 37
 
-// Public app identity and signing certificate remain unchanged for this 4.2.4 maintenance/data refresh release.
+// Public app identity and signing certificate remain unchanged for the 4.2.5 Player Stats expansion.
 // Keep the existing public-release signing certificate for in-place updates.
     defaultConfig {
         applicationId = "ink.courtpace.index.public"
