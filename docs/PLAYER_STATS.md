@@ -2,7 +2,7 @@
 
 ## Purpose and isolation
 
-Player Stats is a separate annual ATP statistics module. It does not reuse or modify CPI readings, tournament Surface Speed ratings, the live ATP calculation, its baseline, `PaceData`, or `AppViewModel`. The Android screen reads its own `player_stats.json` asset through `PlayerStatsRepository`.
+Player Stats is a separate annual ATP and Davis Cup singles statistics module. It does not reuse or modify CPI readings, tournament Surface Speed ratings, the live ATP calculation, its baseline, `PaceData`, or `AppViewModel`. The Android screen reads its own `player_stats.json` asset through `PlayerStatsRepository`. ATP and Davis Cup aggregates are stored in separate player-season ledgers and combined only in the user-selected competition scope.
 
 The independent builder is `tools/build_player_stats.py`. It downloads source CSVs into the temporary `.cache/player_stats/` directory and writes two byte-identical outputs:
 
@@ -13,13 +13,21 @@ Raw CSVs and raw ranking API responses are not committed. The dedicated Player S
 
 ## Player directory and calendar-year coverage
 
-The directory includes every player with at least one eligible ATP tour-level singles main-draw result in the source archive, plus any player appearing in a year-specific Top 100 snapshot if that player is not present in the match archive. It does not include roster-only players with no eligible archive result. Players remain searchable when their match result exists but their height or service/return statistics are missing.
+The directory includes every identified player with at least one eligible ATP or Davis Cup singles result in the annual archive, plus players appearing in a year-specific Top 1000 ranking snapshot if they are not present in a match row. It does not create placeholder people for unresolved source IDs. Davis Cup-only players are included even when they never appeared in an ATP Tour main draw. Players remain searchable when their match result exists but their height or service/return statistics are missing.
 
-Included ATP competition levels are Grand Slams, Masters, ATP 500, ATP 250 and the ATP Finals. Qualifying, Challenger, Futures, doubles, Davis Cup and exhibitions are excluded. This keeps the population consistent with the ATP tour-level main-draw analysis.
+The ATP Tour ledger includes Grand Slams, Masters, ATP 500, ATP 250 and the ATP Finals. The separate Davis Cup ledger includes annual archive rows marked `tourney_level=D`. Challenger and ATP Tour qualifying remain in the expanded Height Groups ledger; doubles, Futures and exhibitions remain excluded. The Players screen offers **ATP + Davis Cup** (default), **ATP Tour** and **Davis Cup** scopes. The default combines the ATP Tour and Davis Cup ledgers without changing or overwriting either source.
 
-The year selector uses the calendar year in the tournament ID, with the tournament date as fallback only when that ID has no valid year. It is not a rolling 52-week view. Tour-level match results are available across the historical archive; reliable service/return box-score fields are much more complete from the modern match-stat era, generally 1991 onward. Each season and surface retains its real denominators, and unavailable values are left blank rather than estimated.
+The year selector uses the calendar year in the tournament ID, with the tournament date as fallback only when that ID has no valid year. It is not a rolling 52-week view. The annual source files are processed from 1968 through the latest available season, so Davis Cup W–L covers every identified result in that archive range. Reliable service/return box-score fields are much more complete from the modern match-stat era, generally 1991 onward, and are especially sparse in older Davis Cup records. Each season and surface retains its real denominators; unavailable values are left blank rather than estimated.
 
 Played retirements count in W–L, but partial-match service/return statistics are excluded. Walkovers, no-play defaults and abandoned matches are excluded. A played result with missing or inconsistent service/return counters still contributes to W–L but not to Hold% or Break%.
+
+## Davis Cup results and statistical availability
+
+Davis Cup is not treated as an ATP Tour tournament level or mixed into the ATP-only archive ledger. The annual TML match files are read once and every row marked `D` is aggregated into a distinct `davisCupSeasons` record for both players. This covers every year and player represented by the available annual files, beginning with the archive's 1968 season. Played retirements count in match results; walkovers, defaults and other no-play rows do not.
+
+The source does not publish a complete, consistent service-game/break-point line for every Davis Cup match and season. Hold% and Break% therefore use only matches whose six service-game and break-point counters are present and pass the same consistency checks as the ATP ledger. A Davis Cup result with missing or invalid counters still contributes to W–L, but contributes no service/return games and no valid-stat match count. No missing counters are inferred from the score.
+
+The live annual/ongoing feed uses separate Davis Cup result and stat dedupe keys. A result can appear first and have its service counters enriched later without adding its W–L record twice. Davis Cup rows are not copied into the ATP Tour or ATP-expanded Height Groups ledgers. The Height Groups competition selector separately offers All competitions, All ATP levels, ATP Tour only and Davis Cup only.
 
 ## Definitions and ranking rules
 
