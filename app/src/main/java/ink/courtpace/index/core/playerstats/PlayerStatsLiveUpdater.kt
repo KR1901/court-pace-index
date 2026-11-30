@@ -154,8 +154,9 @@ object PlayerStatsLiveUpdater {
                 changedSources++
             }
 
-            // Tour matches update the original Rankings ledger and the expanded
-            // Height Groups ledger. Their independent keys prevent double counting.
+            // ATP Tour matches update the ATP Rankings ledger. Davis Cup matches update their
+            // separate ledger and both main levels feed all-levels Height Groups.
+            // Shared source keys prevent double counting when annual files are updated.
             processSource(
                 filename = year.toString() + ".csv",
                 sourceKind = "tour",
