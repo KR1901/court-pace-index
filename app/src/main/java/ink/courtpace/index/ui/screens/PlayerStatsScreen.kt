@@ -130,7 +130,7 @@ fun PlayerStatsScreen(
     val colors = PaceTheme.colors
     val years = remember(asset) {
         asset.players.asSequence()
-            .flatMap { (it.seasons + it.heightGroupSeasons).asSequence() }
+            .flatMap { (it.seasons + it.davisCupSeasons + it.heightGroupSeasons).asSequence() }
             .map { it.y }
             .distinct()
             .sortedDescending()
@@ -286,6 +286,11 @@ fun PlayerStatsScreen(
                     }
                 }
                 if (mode == PlayerStatsMode.RANKINGS) {
+                    Text(
+                        text = "Rankings include ATP Tour and Davis Cup singles.",
+                        style = TextStyle(fontSize = 10.5.sp),
+                        color = colors.textFaint,
+                    )
                     Box {
                         GlassChip(
                             text = "SAMPLE · " + minimumGames + " GAMES",
@@ -357,9 +362,9 @@ fun PlayerStatsScreen(
                     }
                     Text(
                         text = if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
-                            "Includes ATP Tour main draws, ATP Challenger main draws and ATP Tour qualifying."
+                            "Includes ATP Tour main draws, Davis Cup singles, ATP Challenger main draws and ATP Tour qualifying."
                         } else {
-                            "ATP Tour main-draw singles only. Challenger and qualifying matches are excluded."
+                            "ATP Tour main-draw singles only. Davis Cup, Challenger and qualifying matches are excluded."
                         },
                         style = TextStyle(fontSize = 10.5.sp),
                         color = colors.textFaint,
