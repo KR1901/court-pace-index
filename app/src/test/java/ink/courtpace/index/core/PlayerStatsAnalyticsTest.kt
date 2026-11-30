@@ -1,6 +1,7 @@
 package ink.courtpace.index.core
 
 import ink.courtpace.index.core.playerstats.HeightGroupCohort
+import ink.courtpace.index.core.playerstats.HeightGroupMatchScope
 import ink.courtpace.index.core.playerstats.HeightGroupSummary
 import ink.courtpace.index.core.playerstats.PlayerRankingMetric
 import ink.courtpace.index.core.playerstats.PlayerStatsAnalytics
@@ -147,6 +148,98 @@ class PlayerStatsAnalyticsTest {
         assertEquals(25.0, tall.breakPct!!, 0.001)
         assertEquals(100, tall.serviceGames)
         assertEquals(10, tall.wins + tall.losses)
+    }
+
+    @Test
+    fun `player rankings combine ATP Tour and Davis Cup game denominators`() {
+        val player = PlayerStatsPlayer(
+            id = "P1",
+            name = "Davis Cup Player",
+            seasons = listOf(
+                PlayerSeasonStats(2026, mapOf(
+                    "all" to PlayerStatsBucket(
+                        mp = 3, w = 2, l = 1,
+                        sp = 10, sw = 9, rp = 20, rw = 10, sm = 3,
+                    ),
+                )),
+            ),
+            davisCupSeasons = listOf(
+                PlayerSeasonStats(2026, mapOf(
+                    "all" to PlayerStatsBucket(
+                        mp = 2, w = 1, l = 1,
+                        sp = 90, sw = 45, rp = 80, rw = 16, sm = 2,
+                    ),
+                )),
+            ),
+        )
+        val data = PlayerStatsData(PlayerStatsMeta(lastSeason = 2026), listOf(player))
+
+        val row = PlayerStatsAnalytics.rankings(
+            data,
+            2026,
+            PlayerSurfaceFilter.ALL,
+            PlayerRankingMetric.COMBINED,
+            minimumGames = 0,
+        ).single()
+
+        assertEquals(5, row.matches)
+        assertEquals(3, row.wins)
+        assertEquals(2, row.losses)
+        assertEquals(100, row.serviceGames)
+        assertEquals(26, row.returnGames)
+        assertEquals(54.0, row.holdPct!!, 0.001)
+        assertEquals(26.0, row.breakPct!!, 0.001)
+        assertEquals(80.0, row.combined!!, 0.001)
+        assertEquals(1, row.rank)
+    }
+
+    @Test
+    fun `all-level height groups include Davis Cup while ATP Tour only remains isolated`() {
+        val player = PlayerStatsPlayer(
+            id = "P1",
+            name = "Davis Cup Player",
+            heightCm = 190,
+            currentRank = 1,
+            seasons = listOf(
+                PlayerSeasonStats(2026, mapOf(
+                    "all" to PlayerStatsBucket(mp = 1, w = 1, l = 0, sp = 10, sw = 9, rp = 8, rw = 2, sm = 1),
+                )),
+            ),
+            davisCupSeasons = listOf(
+                PlayerSeasonStats(2026, mapOf(
+                    "all" to PlayerStatsBucket(mp = 2, w = 1, l = 1, sp = 20, sw = 15, rp = 20, rw = 5, sm = 2),
+                )),
+            ),
+            heightGroupSeasons = listOf(
+                PlayerSeasonStats(2026, mapOf(
+                    "all" to PlayerStatsBucket(mp = 3, w = 2, l = 1, sp = 30, sw = 24, rp = 28, rw = 7, sm = 3),
+                )),
+            ),
+        )
+        val data = PlayerStatsData(
+            PlayerStatsMeta(lastSeason = 2026, playersInCurrentTop100 = 1),
+            listOf(player),
+        )
+
+        val allLevels = PlayerStatsAnalytics.heightGroups(
+            data, 2026, PlayerSurfaceFilter.ALL,
+            matchScope = HeightGroupMatchScope.ALL_ATP_LEVELS,
+        )
+        val tourOnly = PlayerStatsAnalytics.heightGroups(
+            data, 2026, PlayerSurfaceFilter.ALL,
+            matchScope = HeightGroupMatchScope.ATP_TOUR_ONLY,
+        )
+        val allBand = allLevels.groups.single { it.id == "189to191" }
+        val tourBand = tourOnly.groups.single { it.id == "189to191" }
+
+        assertEquals(3, allBand.matches)
+        assertEquals(2, allBand.wins)
+        assertEquals(1, allBand.losses)
+        assertEquals(30, allBand.serviceGames)
+        assertEquals(1, tourBand.matches)
+        assertEquals(1, tourBand.wins)
+        assertEquals(0, tourBand.losses)
+        assertEquals(10, tourBand.serviceGames)
     }
 
     @Test
