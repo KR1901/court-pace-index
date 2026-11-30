@@ -1779,6 +1779,10 @@ def build() -> dict:
         for season in (player["seasons"] + player["davisCupSeasons"])
         if season["b"].get("all", {}).get("sm", 0) > 0
     })
+    davis_cup_result_seasons = sorted(
+        year for year, counts in davis_cup_coverage_by_season.items()
+        if counts["matchResults"] > 0
+    )
     payload = {
         "meta": {
             "generated": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
@@ -1883,6 +1887,9 @@ def build() -> dict:
                 "matchResults": sum(row["matchResults"] for row in davis_cup_coverage_by_season.values()),
                 "matchesWithValidStats": sum(row["matchesWithValidStats"] for row in davis_cup_coverage_by_season.values()),
                 "matchesWithoutValidStats": sum(row["matchesWithoutValidStats"] for row in davis_cup_coverage_by_season.values()),
+                "firstResultSeason": davis_cup_result_seasons[0] if davis_cup_result_seasons else None,
+                "lastResultSeason": davis_cup_result_seasons[-1] if davis_cup_result_seasons else None,
+                "seasonsWithResults": len(davis_cup_result_seasons),
                 "seasons": [
                     {"year": year, **counts}
                     for year, counts in sorted(davis_cup_coverage_by_season.items())
@@ -1921,6 +1928,13 @@ def main() -> None:
         f"{meta['davisCupCoverage']['matchResults']} Davis Cup results "
         f"({meta['davisCupCoverage']['matchesWithValidStats']} with valid service/return stats), "
         f"{meta['playersInCurrentTop100']} current Top 100 players mapped"
+    )
+    dc_first = meta["davisCupCoverage"]["firstResultSeason"]
+    dc_last = meta["davisCupCoverage"]["lastResultSeason"]
+    print(
+        "Davis Cup result years: "
+        + (f"{dc_first}–{dc_last} ({meta['davisCupCoverage']['seasonsWithResults']} seasons)"
+           if dc_first is not None and dc_last is not None else "none in the selected archive")
     )
 
     current_year = int(meta["lastSeason"])
