@@ -131,7 +131,7 @@ data class PlayerStatsPlayer(
     val top100RanksBySeason: List<PlayerTop100SeasonRank> = emptyList(),
     /** Year-specific rank membership through rank 1000; older assets may omit this field. */
     val top1000RanksBySeason: List<PlayerTop1000SeasonRank> = emptyList(),
-    /** ATP Tour + Challenger + ATP qualifying stats, kept separate from the Tour-only Rankings view. */
+    /** ATP Tour + Davis Cup + Challenger + ATP qualifying stats, kept separate from ATP Tour-only Height Groups. */
     val heightGroupSeasons: List<PlayerSeasonStats> = emptyList(),
 )
 
