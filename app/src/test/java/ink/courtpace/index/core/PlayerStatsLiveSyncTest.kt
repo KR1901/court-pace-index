@@ -179,6 +179,7 @@ class PlayerStatsLiveSyncTest {
         val allLevels = winner.heightGroupSeasons.single { it.y == 2026 }.b.getValue("all")
         assertEquals(dc, allLevels)
         assertTrue(2026 in result.data.meta.statsAvailableSeasons)
+        assertFalse(2026 in result.data.meta.atpTourStatsAvailableSeasons)
         assertTrue(2026 in result.data.meta.heightGroupStatsAvailableSeasons)
     }
 
