@@ -1,7 +1,7 @@
 # Historical branch retirement audit
 
 **Reviewed: 30 November 2026**  
-**Base used for comparison:** current `main` at the time of the audit.
+**Base used for comparison:** `main` at `561791a85542b9055c33a7c4a82b905390cf01f0`.
 
 The repository had 59 visible branches including `main` and `chore/cleanup`. Every other branch was compared with `main`. Seventeen branches had zero commits ahead of `main` (strictly behind; no unique commits) and are candidates for deletion after the cleanup PR is merged:
 
