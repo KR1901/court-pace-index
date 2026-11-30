@@ -27,4 +27,14 @@ The remaining 40 non-default branches had one or more commits not reachable from
 
 ## Deletion status
 
-This document records candidates, not completed deletions. The connected GitHub operations available for this maintenance can inspect and update refs but do not expose a branch-delete operation. No branch ref was force-updated or deleted. Remove the 17 candidates through GitHub's branch UI after confirming that the cleanup PR is merged and that no open review or recovery task relies on them.
+The guarded retirement workflow ran on **30 November 2026** after PR #55 merged.
+
+- Push-triggered run [#46380431674](https://github.com/KR1901/court-pace-index/actions/runs/46380431674) completed successfully.
+- All **17 original stale candidates** listed above were deleted after fresh exact-tip, ancestry-to-current-main, branch-protection and open-PR checks.
+- The squash-merged `chore/cleanup` head from PR #54 was also deleted after validating the exact merged PR and head SHA.
+- The run reported **18 deleted, 0 skipped**. No branch was force-updated.
+- The 40 branches containing unique work were retained, including the open PR #24 head.
+
+The repository's native `delete_branch_on_merge` setting remains disabled. `.github/workflows/branch-retirement.yml` now performs equivalent guarded cleanup for eligible same-repository merged PR head branches. A squash-merged PR head is validated using its merged PR number and exact head SHA rather than incorrectly requiring the original commit to be an ancestor of `main`.
+
+The separate PR #55 head is included in the follow-up retirement allowlist so the workflow's squash-merge handling correction can remove it without changing any other branch.
