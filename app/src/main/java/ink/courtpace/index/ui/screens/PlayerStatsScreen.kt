@@ -286,11 +286,6 @@ fun PlayerStatsScreen(
                     }
                 }
                 if (mode == PlayerStatsMode.RANKINGS) {
-                    Text(
-                        text = "Rankings include ATP Tour and Davis Cup singles.",
-                        style = TextStyle(fontSize = 10.5.sp),
-                        color = colors.textFaint,
-                    )
                     Box {
                         GlassChip(
                             text = "SAMPLE · " + minimumGames + " GAMES",
@@ -308,6 +303,17 @@ fun PlayerStatsScreen(
                         }
                     }
                 }
+            }
+        }
+
+        if (mode == PlayerStatsMode.RANKINGS) {
+            item {
+                Text(
+                    text = "Rankings include ATP Tour and Davis Cup singles.",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = TextStyle(fontSize = 10.5.sp),
+                    color = colors.textFaint,
+                )
             }
         }
 
