@@ -15,7 +15,7 @@ The official ATP Results Archive exposes historical date ranges back to 1991, wh
 ## Implemented registry and import contract
 
 - `tools/atp_event_periods.schema.json` defines the record schema.
-- `data/atp_event_periods.json` is the checked-in derived registry (currently 2,654 actual ATP event periods across 1991–2026).
+- `data/atp_event_periods.json` is the checked-in derived registry (currently 2,655 actual ATP event periods across 1991–2026).
 - `tools/atp_event_periods.py` validates the records, converts inclusive local date periods to UTC boundaries, resolves source IDs and audits annual coverage.
 - `tools/import_atp_event_periods.py` imports a permissioned CSV export. It does not connect to ATP or retrieve web pages.
 - `tools/test_atp_event_periods.py` covers timezone conversion, overlap ordering, scheduled-period exclusion from training, duplicate IDs, invalid timezones and source-coverage accounting.
