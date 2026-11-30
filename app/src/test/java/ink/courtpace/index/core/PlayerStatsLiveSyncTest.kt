@@ -142,6 +142,47 @@ class PlayerStatsLiveSyncTest {
     }
 
     @Test
+    fun davisCupMatchesUpdateRankingsAndAllLevelsButRemainSeparateFromAtpTourOnly() {
+        val csv = listOf(
+            header,
+            row(
+                "2026-DC-01", "Davis Cup Qualifier", "Clay", "O", "1",
+                "P001", "Davis Cup Winner", "188", "P002", "Davis Cup Loser", "190",
+                "6-4 6-3", "9", "2", "2", "8", "2", "4",
+                level = "D",
+            ),
+        ).joinToString("\n")
+
+        val result = PlayerStatsLiveAggregator.apply(
+            baseline = baseline(),
+            rows = PlayerStatsLiveCsvParser.parse(csv),
+            season = 2026,
+            updatedAt = "2026-11-30T10:00:00Z",
+        )
+
+        assertEquals(1, result.addedMatches)
+        assertEquals(1, result.matchesWithValidStats)
+        assertEquals(1, result.data.meta.davisCupLiveMatchCount)
+        assertEquals(0, result.data.meta.liveMatchCount)
+        assertEquals(1, result.data.meta.heightGroupLiveMatchCount)
+
+        val winner = result.data.players.single { it.id == "P001" }
+        assertTrue(winner.seasons.isEmpty())
+        val dc = winner.davisCupSeasons.single { it.y == 2026 }.b.getValue("all")
+        assertEquals(1, dc.mp)
+        assertEquals(1, dc.w)
+        assertEquals(9, dc.sp)
+        assertEquals(9, dc.sw)
+        assertEquals(8, dc.rp)
+        assertEquals(2, dc.rw)
+
+        val allLevels = winner.heightGroupSeasons.single { it.y == 2026 }.b.getValue("all")
+        assertEquals(dc, allLevels)
+        assertTrue(2026 in result.data.meta.statsAvailableSeasons)
+        assertTrue(2026 in result.data.meta.heightGroupStatsAvailableSeasons)
+    }
+
+    @Test
     fun conflictingLiveVenueFlagsLeaveTournamentEnvironmentUnknown() {
         val csv = listOf(
             header,
