@@ -48,6 +48,7 @@ import ink.courtpace.index.core.playerstats.HeightGroupCohort
 import ink.courtpace.index.core.playerstats.HeightGroupMatchScope
 import ink.courtpace.index.core.playerstats.HeightGroupSummary
 import ink.courtpace.index.core.playerstats.PlayerRankingMetric
+import ink.courtpace.index.core.playerstats.PlayerCompetitionScope
 import ink.courtpace.index.core.playerstats.PlayerRankingRow
 import ink.courtpace.index.core.playerstats.PlayerStatsAnalytics
 import ink.courtpace.index.core.playerstats.PlayerStatsData
@@ -130,7 +131,7 @@ fun PlayerStatsScreen(
     val colors = PaceTheme.colors
     val years = remember(asset) {
         asset.players.asSequence()
-            .flatMap { (it.seasons + it.heightGroupSeasons).asSequence() }
+            .flatMap { (it.seasons + it.heightGroupSeasons + it.davisCupSeasons).asSequence() }
             .map { it.y }
             .distinct()
             .sortedDescending()
@@ -140,17 +141,18 @@ fun PlayerStatsScreen(
         mutableIntStateOf(years.firstOrNull() ?: asset.meta.lastSeason)
     }
     var mode by remember { mutableStateOf(PlayerStatsMode.RANKINGS) }
+    var competitionScope by remember { mutableStateOf(PlayerCompetitionScope.ALL) }
     var metric by remember { mutableStateOf(PlayerRankingMetric.HOLD) }
     var heightCohort by remember { mutableStateOf(HeightGroupCohort.TOP_100) }
-    var heightMatchScope by remember { mutableStateOf(HeightGroupMatchScope.ALL_ATP_LEVELS) }
+    var heightMatchScope by remember { mutableStateOf(HeightGroupMatchScope.ALL_COMPETITIONS) }
     var surface by remember { mutableStateOf(PlayerSurfaceFilter.ALL) }
     var minimumGames by remember { mutableIntStateOf(100) }
     var search by remember { mutableStateOf("") }
     var yearMenu by remember { mutableStateOf(false) }
     var sampleMenu by remember { mutableStateOf(false) }
 
-    val rankingRows = remember(asset, year, surface, metric, minimumGames) {
-        PlayerStatsAnalytics.rankings(asset, year, surface, metric, minimumGames)
+    val rankingRows = remember(asset, year, surface, metric, minimumGames, competitionScope) {
+        PlayerStatsAnalytics.rankings(asset, year, surface, metric, minimumGames, competitionScope)
     }
     val visibleRows = remember(rankingRows, search) {
         val query = search.trim().lowercase()
@@ -192,7 +194,7 @@ fun PlayerStatsScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "ATP TOUR · PLAYER ANALYTICS",
+                    text = "ATP TOUR + DAVIS CUP · PLAYER ANALYTICS",
                     style = TextStyle(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp),
                     color = colors.textFaint,
                 )
@@ -202,7 +204,7 @@ fun PlayerStatsScreen(
                     color = colors.text,
                 )
                 Text(
-                    text = "Annual serve, return and height analysis",
+                    text = "Annual ATP and Davis Cup serve, return and height analysis",
                     style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
                     color = colors.textDim,
                 )
@@ -232,9 +234,10 @@ fun PlayerStatsScreen(
                     ?.let { " · last updated " + it }
                     .orEmpty()
                 Text(
-                    text = asset.meta.liveMatchCount.toString() + " new results · " +
-                        asset.meta.liveEnrichedMatchCount + " later stat enrichments since archive snapshot" +
-                        lastUpdatedLabel,
+                    text = (asset.meta.liveMatchCount + asset.meta.davisCupLiveMatchCount).toString() +
+                        " new results · " +
+                        (asset.meta.liveEnrichedMatchCount + asset.meta.davisCupLiveEnrichedMatchCount) +
+                        " later stat enrichments since archive snapshot" + lastUpdatedLabel,
                     style = TextStyle(fontSize = 10.sp),
                     color = colors.textFaint,
                 )
@@ -306,13 +309,24 @@ fun PlayerStatsScreen(
             }
         }
 
-        if (
-            (mode == PlayerStatsMode.RANKINGS && year !in asset.meta.statsAvailableSeasons) ||
-            (mode == PlayerStatsMode.HEIGHT_GROUPS &&
-                year !in (if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
-                    asset.meta.heightGroupStatsAvailableSeasons.ifEmpty { asset.meta.statsAvailableSeasons }
-                } else asset.meta.statsAvailableSeasons))
-        ) {
+        val selectedStatsAvailable = when {
+            mode == PlayerStatsMode.RANKINGS -> when (competitionScope) {
+                PlayerCompetitionScope.ALL ->
+                    year in asset.meta.statsAvailableSeasons || year in asset.meta.davisCupStatsAvailableSeasons
+                PlayerCompetitionScope.ATP_TOUR_ONLY -> year in asset.meta.statsAvailableSeasons
+                PlayerCompetitionScope.DAVIS_CUP_ONLY -> year in asset.meta.davisCupStatsAvailableSeasons
+            }
+            else -> when (heightMatchScope) {
+                HeightGroupMatchScope.ATP_TOUR_ONLY -> year in asset.meta.statsAvailableSeasons
+                HeightGroupMatchScope.ALL_ATP_LEVELS ->
+                    year in (asset.meta.heightGroupStatsAvailableSeasons.ifEmpty { asset.meta.statsAvailableSeasons })
+                HeightGroupMatchScope.DAVIS_CUP_ONLY -> year in asset.meta.davisCupStatsAvailableSeasons
+                HeightGroupMatchScope.ALL_COMPETITIONS ->
+                    year in (asset.meta.heightGroupStatsAvailableSeasons.ifEmpty { asset.meta.statsAvailableSeasons }) ||
+                        year in asset.meta.davisCupStatsAvailableSeasons
+            }
+        }
+        if (!selectedStatsAvailable) {
             item {
                 GlassNote(
                     text = "No eligible service/return match-stat rows are available for " + year + ". Match results may still be present, but Hold% and Break% cannot be calculated for this season.",
@@ -356,10 +370,15 @@ fun PlayerStatsScreen(
                         }
                     }
                     Text(
-                        text = if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
-                            "Includes ATP Tour main draws, ATP Challenger main draws and ATP Tour qualifying."
-                        } else {
-                            "ATP Tour main-draw singles only. Challenger and qualifying matches are excluded."
+                        text = when (heightMatchScope) {
+                            HeightGroupMatchScope.ALL_COMPETITIONS ->
+                                "Includes ATP Tour main draws, ATP Challenger main draws, ATP Tour qualifying and Davis Cup singles."
+                            HeightGroupMatchScope.ALL_ATP_LEVELS ->
+                                "Includes ATP Tour main draws, ATP Challenger main draws and ATP Tour qualifying; Davis Cup is excluded."
+                            HeightGroupMatchScope.ATP_TOUR_ONLY ->
+                                "ATP Tour main-draw singles only; Challenger, qualifying and Davis Cup are excluded."
+                            HeightGroupMatchScope.DAVIS_CUP_ONLY ->
+                                "Davis Cup singles only, across every year available in the match archive."
                         },
                         style = TextStyle(fontSize = 10.5.sp),
                         color = colors.textFaint,
@@ -386,6 +405,36 @@ fun PlayerStatsScreen(
         }
 
         if (mode == PlayerStatsMode.RANKINGS) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SectionLabel(text = "Competition")
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        PlayerCompetitionScope.entries.forEach { option ->
+                            GlassChip(
+                                text = option.label,
+                                selected = competitionScope == option,
+                                onClick = { competitionScope = option },
+                                selectionRole = Role.RadioButton,
+                            )
+                        }
+                    }
+                    Text(
+                        text = when (competitionScope) {
+                            PlayerCompetitionScope.ALL ->
+                                "Combines ATP Tour singles and Davis Cup singles. The two records remain separately stored."
+                            PlayerCompetitionScope.ATP_TOUR_ONLY ->
+                                "ATP Tour-level singles main draws only; Davis Cup is excluded."
+                            PlayerCompetitionScope.DAVIS_CUP_ONLY ->
+                                "Davis Cup singles only, across every year available in the match archive."
+                        },
+                        style = TextStyle(fontSize = 10.5.sp),
+                        color = colors.textFaint,
+                    )
+                }
+            }
             item {
                 SectionLabel(text = "Ranking metric")
                 Row(
