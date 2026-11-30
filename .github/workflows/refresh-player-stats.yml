@@ -356,6 +356,16 @@ jobs:
                               f"for {player.get('id')} {year} {name}"
                           )
 
+          expected_atp_tour_stat_seasons = sorted({
+              season["y"]
+              for player in players
+              for season in (player.get("seasons") or [])
+              if (season.get("b") or {}).get("all", {}).get("sm", 0) > 0
+          })
+          assert meta.get("atpTourStatsAvailableSeasons") == expected_atp_tour_stat_seasons, (
+              "ATP Tour-only stats-available seasons do not match player-level ATP Tour data"
+          )
+
           expected_height_group_stat_seasons = sorted({
               season["y"]
               for player in players
