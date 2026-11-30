@@ -62,7 +62,8 @@ class NextGenSensitivityStudyTests(unittest.TestCase):
             "standard_b": {"raw": 1.2, "adjustedServerSides": 30, "matches": 15},
         }
 
-        def map_event(name):
+        def map_event(*args):
+            name = args[-1]
             return "nextgen" if str(name).startswith("Next Gen") else str(name).lower().replace(" ", "_")
 
         def fake_season_ratings(year, source_rows, **kwargs):
