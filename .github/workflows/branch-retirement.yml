@@ -95,9 +95,18 @@ jobs:
                 return false;
               }
 
-              const branchInfo = await github.rest.repos.getBranch({
-                owner, repo, branch,
-              });
+              let branchInfo;
+              try {
+                branchInfo = await github.rest.repos.getBranch({
+                  owner, repo, branch,
+                });
+              } catch (error) {
+                if (isNotFound(error)) {
+                  core.info(`SKIP ${branch}: ref disappeared during verification.`);
+                  return false;
+                }
+                throw error;
+              }
               if (branchInfo.data.protected) {
                 core.warning(`SKIP ${branch}: branch is protected.`);
                 return false;
@@ -119,11 +128,16 @@ jobs:
               } else {
                 // Fetch the exact current tip and main. Delete only if the entire
                 // branch tip is already reachable from current main.
-                execFileSync("git", [
-                  "fetch", "--no-tags", "origin",
-                  `+refs/heads/${branch}:refs/remotes/origin/${branch}`,
-                  "refs/heads/main:refs/remotes/origin/main",
-                ], { stdio: "ignore" });
+                try {
+                  execFileSync("git", [
+                    "fetch", "--no-tags", "origin",
+                    `+refs/heads/${branch}:refs/remotes/origin/${branch}`,
+                    "refs/heads/main:refs/remotes/origin/main",
+                  ], { stdio: "ignore" });
+                } catch {
+                  core.warning(`SKIP ${branch}: could not fetch the exact remote ref for verification.`);
+                  return false;
+                }
 
                 const fetchedSha = execFileSync("git", [
                   "rev-parse", `refs/remotes/origin/${branch}`,
