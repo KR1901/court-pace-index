@@ -25,7 +25,7 @@ enum class HeightGroupCohort(val limit: Int, val label: String) {
 }
 
 enum class HeightGroupMatchScope(val label: String) {
-    ALL_ATP_LEVELS("All ATP levels"),
+    ALL_ATP_LEVELS("All levels + Davis Cup"),
     ATP_TOUR_ONLY("ATP Tour only"),
 }
 
