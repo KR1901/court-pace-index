@@ -1767,6 +1767,12 @@ def build() -> dict:
     player_rows.sort(key=lambda item: (item["name"].casefold(), item["id"]))
 
     height_count = sum(1 for player in player_rows if player["heightCm"] is not None)
+    atp_tour_stat_seasons = sorted({
+        season["y"]
+        for player in player_rows
+        for season in player["seasons"]
+        if season["b"].get("all", {}).get("sm", 0) > 0
+    })
     stat_seasons = sorted({
         season["y"]
         for player in player_rows
@@ -1861,6 +1867,7 @@ def build() -> dict:
             "sampleNote": "Player Rankings combine ATP Tour-level singles main draws and Davis Cup singles. Height-group statistics use the separate heightGroupSeasons scope: ATP Tour main draws, Davis Cup singles, ATP Challenger main draws and ATP Tour qualifying where the source is available. The explicit ATP Tour-only Height Groups scope excludes Davis Cup, Challenger and qualifying. Davis Cup W-L uses every eligible archived result; Hold/Break uses only matches with valid service-game and break-point counters. Results include retirements in W-L; walkovers and no-play defaults are excluded. Retirement match statistics are not used for Hold/Break because the match sample is partial. Missing or inconsistent stat lines contribute results but no service/return games.",
             "environmentNote": "TML indoor Yes/No values and equivalent I/O, Boolean and 1/0 encodings are normalized. Unknown hard-court settings stay in All hard but not in Indoor hard or Outdoor hard.",
             "statsAvailableSeasons": stat_seasons,
+            "atpTourStatsAvailableSeasons": atp_tour_stat_seasons,
             "heightGroupStatsAvailableSeasons": sorted({
                 season["y"]
                 for player in player_rows
