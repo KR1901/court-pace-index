@@ -228,6 +228,8 @@ class PlayerStatsFormulaTest(unittest.TestCase):
         self.assertEqual(davis_totals["excludedNoPlay"], 1)
         self.assertEqual(len(current_keys), 2)
         self.assertEqual(len(current_stat_keys), 1)
+        self.assertTrue(all(not key.endswith("|davis_cup") for key in current_keys))
+        self.assertTrue(set(current_stat_keys).issubset(current_keys))
 
         # The ATP Tour ledger must continue to exclude every Davis Cup row.
         tour_aggregate = {}
