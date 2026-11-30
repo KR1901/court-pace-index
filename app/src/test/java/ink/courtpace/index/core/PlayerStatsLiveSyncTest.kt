@@ -367,7 +367,7 @@ class PlayerStatsLiveSyncTest {
         assertEquals(0, first.data.meta.liveMatchCount)
         assertEquals(0, first.data.meta.heightGroupLiveMatchCount)
         assertEquals(2, first.data.meta.davisCupLiveMatchCount)
-        assertEquals(1, first.data.meta.davisCupLiveEnrichedMatchCount)
+        assertEquals(0, first.data.meta.davisCupLiveEnrichedMatchCount)
         assertEquals(0, first.data.meta.currentSeasonMatchKeys.size)
         assertEquals(0, first.data.meta.heightGroupCurrentSeasonMatchKeys.size)
         assertEquals(2, first.data.meta.currentSeasonDavisCupMatchKeys.size)
@@ -395,14 +395,36 @@ class PlayerStatsLiveSyncTest {
         assertEquals(0, missingStats.rp)
         assertEquals(0, missingStats.sm)
 
-        val replay = PlayerStatsLiveAggregator.apply(
+        val enrichedRow = row(
+            "2026-DC-01", "Davis Cup Tie", "Hard", "O", "2",
+            "P001", "Davis Cup Winner", "190", "P003", "Davis Cup Loser Two", "188",
+            "6-4 6-4", "9", "1", "2", "8", "2", "3",
+            level = "D",
+        )
+        val enrichment = PlayerStatsLiveAggregator.apply(
             baseline = first.data,
-            rows = PlayerStatsLiveCsvParser.parse(csv),
+            rows = PlayerStatsLiveCsvParser.parse(header + "\\n" + enrichedRow + "\\n"),
             season = 2026,
             updatedAt = "2026-11-29T12:01:00Z",
         )
+        assertEquals(0, enrichment.addedMatches)
+        assertEquals(1, enrichment.enrichedMatches)
+        assertEquals(1, enrichment.data.meta.davisCupLiveEnrichedMatchCount)
+        val enrichedOpponent = enrichment.data.players.single { it.id == "P003" }
+        val enrichedBucket = enrichedOpponent.davisCupSeasons.single { it.y == 2026 }.b.getValue("hardOutdoor")
+        assertEquals(1, enrichedBucket.mp)
+        assertEquals(1, enrichedBucket.l)
+        assertEquals(1, enrichedBucket.sm)
+        assertEquals(9, enrichedBucket.sp)
+
+        val replay = PlayerStatsLiveAggregator.apply(
+            baseline = enrichment.data,
+            rows = PlayerStatsLiveCsvParser.parse(csv),
+            season = 2026,
+            updatedAt = "2026-11-29T12:02:00Z",
+        )
         assertEquals(0, replay.addedMatches)
-        assertEquals(first.data, replay.data)
+        assertEquals(enrichment.data, replay.data)
     }
 
     @Test
