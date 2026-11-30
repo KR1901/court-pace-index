@@ -43,7 +43,7 @@ The three descending leaderboards are Hold%, Break% and H+B. Rankings combine AT
 
 ## Davis Cup data coverage
 
-Davis Cup singles are identified by the source's `tourney_level = D` rows in the annual ATP match CSVs and kept in the `davisCupSeasons` ledger for every player and calendar year where the archive has a completed result. The `meta.davisCupCoverage` block reports match results, matches with valid Hold/Break inputs, matches without valid stats and year-by-year totals. This is source coverage, not a claim that every historical rubber has a service box score.
+Davis Cup singles are identified by the source's `tourney_level = D` rows in the annual ATP match CSVs and kept in the `davisCupSeasons` ledger for every player and calendar year where the archive has a completed result. The `meta.davisCupCoverage` block reports the exact first and last calendar seasons with a completed Davis Cup result in the selected annual files, the number of result-bearing seasons, total match results, matches with valid Hold/Break inputs, matches without valid stats and year-by-year totals. The range is derived from the actual downloaded records rather than inferred from the source's advertised historical span. This is source coverage, not a claim that every historical rubber has a service box score.
 
 Played retirements count in Davis Cup W–L but do not contribute partial-match Hold/Break inputs. Walkovers and no-play rows are excluded. Missing/inconsistent service-game or break-point counters never become zeroes and are never inferred from the score. As a result, older Davis Cup seasons can have W–L data while their Hold%, Break% and H+B values remain unavailable.
 
