@@ -1,13 +1,13 @@
 # PR #1 — Live ATP match discovery, parsing and coverage
 
-**Scope:** PR #1 contains the live ATP discovery, progressive result-page parsing, match-stat retrieval and coverage work. This document is maintained on PR #2's branch so repository documentation can describe PR #1 without changing PR #1's code branch.
+**Scope:** PR #1 contains the live ATP discovery, progressive result-page parsing, match-stat retrieval and coverage work. This is a historical implementation record retained for methodology and debugging context; PR #1 has been merged into main.
 
-## Pull request and current verification
+## Merge record and historical verification
 
 - PR: https://github.com/KR1901/court-pace-index/pull/1
 - Base: `main`
 - Head branch: `fix/live-tournament-discovery-and-refresh`
-- Latest branch head observed for this review: `299e019f50a8b3233656a7d9542f76c44aa8e090` (6 November 2026; scheduled dataset refresh).
+- Merged into `main` on 10 November 2026. The merged code head recorded here was `299e019f50a8b3233656a7d9542f76c44aa8e090` (6 November 2026; scheduled dataset refresh).
 - Android CI for that head passed in run [#42289096259](https://github.com/KR1901/court-pace-index/actions/runs/42289096259).
 
 The branch includes the generic match-discovery and statistics pipeline and progressive rendering changes. A CI pass verifies build and test behaviour; ATP/Infosys CDN/WAF behaviour still requires real-device acceptance.
