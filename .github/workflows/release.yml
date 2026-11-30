@@ -4,7 +4,7 @@ on:
   # Wait for the full historical and bundled dataset refresh after a code/version push.
   # This prevents the signed APK from racing ahead with the previous pace_dataset.json.
   workflow_run:
-    workflows: ["Refresh dataset"]
+    workflows: ["Refresh dataset", "Refresh Player Stats"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   release:
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && (github.event.workflow_run.name == 'Refresh dataset' || github.event.workflow_run.name == 'Refresh Player Stats')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
