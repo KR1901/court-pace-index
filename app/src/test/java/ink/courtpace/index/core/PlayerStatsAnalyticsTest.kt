@@ -1,7 +1,9 @@
 package ink.courtpace.index.core
 
 import ink.courtpace.index.core.playerstats.HeightGroupCohort
+import ink.courtpace.index.core.playerstats.HeightGroupMatchScope
 import ink.courtpace.index.core.playerstats.HeightGroupSummary
+import ink.courtpace.index.core.playerstats.PlayerCompetitionScope
 import ink.courtpace.index.core.playerstats.PlayerRankingMetric
 import ink.courtpace.index.core.playerstats.PlayerStatsAnalytics
 import ink.courtpace.index.core.playerstats.PlayerStatsBucket
@@ -361,6 +363,92 @@ class PlayerStatsAnalyticsTest {
             data, 2026, PlayerSurfaceFilter.ALL, PlayerRankingMetric.COMBINED, minimumGames = 10,
         )
         assertEquals(145.0, combined[0].combined!!, 0.001)
+    }
+
+    @Test
+    fun `Davis Cup is separate by default but combines with ATP when All competitions is selected`() {
+        val data = PlayerStatsData(
+            meta = PlayerStatsMeta(lastSeason = 2026, playersInCurrentTop100 = 2),
+            players = listOf(
+                PlayerStatsPlayer(
+                    id = "A", name = "ATP and Davis Cup Player",
+                    heightCm = 195, currentRank = 1,
+                    seasons = listOf(
+                        PlayerSeasonStats(2026, mapOf(
+                            "all" to PlayerStatsBucket(
+                                mp = 1, w = 1, sp = 10, sw = 8, rp = 10, rw = 2, sm = 1,
+                            ),
+                        )),
+                    ),
+                    davisCupSeasons = listOf(
+                        PlayerSeasonStats(2026, mapOf(
+                            "all" to PlayerStatsBucket(
+                                mp = 1, w = 1, sp = 10, sw = 9, rp = 10, rw = 3, sm = 1,
+                            ),
+                        )),
+                    ),
+                    heightGroupSeasons = listOf(
+                        PlayerSeasonStats(2026, mapOf(
+                            "all" to PlayerStatsBucket(
+                                mp = 1, w = 1, sp = 10, sw = 8, rp = 10, rw = 2, sm = 1,
+                            ),
+                        )),
+                    ),
+                ),
+                PlayerStatsPlayer(
+                    id = "B", name = "Davis Cup only player",
+                    heightCm = 180, currentRank = 2,
+                    davisCupSeasons = listOf(
+                        PlayerSeasonStats(2026, mapOf(
+                            "all" to PlayerStatsBucket(mp = 1, l = 1),
+                        )),
+                    ),
+                ),
+            ),
+        )
+
+        val all = PlayerStatsAnalytics.rankings(
+            data, 2026, PlayerSurfaceFilter.ALL, PlayerRankingMetric.HOLD, 0,
+            PlayerCompetitionScope.ALL,
+        ).associateBy { it.player.id }
+        val tour = PlayerStatsAnalytics.rankings(
+            data, 2026, PlayerSurfaceFilter.ALL, PlayerRankingMetric.HOLD, 0,
+            PlayerCompetitionScope.ATP_TOUR_ONLY,
+        ).associateBy { it.player.id }
+        val davisCup = PlayerStatsAnalytics.rankings(
+            data, 2026, PlayerSurfaceFilter.ALL, PlayerRankingMetric.HOLD, 0,
+            PlayerCompetitionScope.DAVIS_CUP_ONLY,
+        ).associateBy { it.player.id }
+
+        assertEquals(2, all.getValue("A").matches)
+        assertEquals(2, all.getValue("A").wins)
+        assertEquals(85.0, all.getValue("A").holdPct!!, 0.001)
+        assertEquals(25.0, all.getValue("A").breakPct!!, 0.001)
+        assertEquals(110.0, all.getValue("A").combined!!, 0.001)
+        assertEquals(1, tour.getValue("A").matches)
+        assertEquals(80.0, tour.getValue("A").holdPct!!, 0.001)
+        assertEquals(1, davisCup.getValue("A").matches)
+        assertEquals(90.0, davisCup.getValue("A").holdPct!!, 0.001)
+        assertEquals(0, tour.getValue("B").matches)
+        assertEquals(1, davisCup.getValue("B").matches)
+        assertNull(davisCup.getValue("B").holdPct)
+
+        val allHeight = PlayerStatsAnalytics.heightGroups(
+            data, 2026, PlayerSurfaceFilter.ALL,
+            matchScope = HeightGroupMatchScope.ALL_COMPETITIONS,
+        )
+        val tourHeight = PlayerStatsAnalytics.heightGroups(
+            data, 2026, PlayerSurfaceFilter.ALL,
+            matchScope = HeightGroupMatchScope.ATP_TOUR_ONLY,
+        )
+        val davisCupHeight = PlayerStatsAnalytics.heightGroups(
+            data, 2026, PlayerSurfaceFilter.ALL,
+            matchScope = HeightGroupMatchScope.DAVIS_CUP_ONLY,
+        )
+        assertEquals(2, allHeight.groups.single { it.id == "195plus" }.matches)
+        assertEquals(1, tourHeight.groups.single { it.id == "195plus" }.matches)
+        assertEquals(1, davisCupHeight.groups.single { it.id == "195plus" }.matches)
+        assertEquals(1, davisCupHeight.groups.single { it.id == "under183" }.matches)
     }
 
     @Test
