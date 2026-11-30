@@ -1413,6 +1413,8 @@ def aggregate_match_rows(
             current_stat_match_keys.add(stable_key if source_kind == "tour" else stable_key + "|" + source_kind)
 
         target_aggregate = davis_cup_aggregate if is_davis_cup else aggregate
+        if is_davis_cup:
+            assert target_aggregate is not None
         if stats is None:
             totals["matchesWithoutValidStats"] += 1
             if dc_coverage is not None:
@@ -1475,10 +1477,12 @@ def aggregate_files(
     current_season_stat_match_keys: set[str] | None = None,
 ) -> tuple[
     dict[str, dict[int, dict[str, dict[str, int]]]],
+    dict[str, dict[int, dict[str, dict[str, int]]]],
     dict[str, set[str]],
     dict,
     set[tuple[str, str, str, str, str]],
     dict[str, set[str]],
+    dict[int, dict[str, int]],
 ]:
     aggregate: dict[str, dict[int, dict[str, dict[str, int]]]] = defaultdict(dict)
     davis_cup_aggregate: dict[str, dict[int, dict[str, dict[str, int]]]] = defaultdict(dict)
@@ -1864,6 +1868,7 @@ def build() -> dict:
                 if season["b"].get("all", {}).get("sm", 0) > 0
             }),
             "tourLevels": sorted(TOUR_LEVELS),
+            "davisCupLevel": DAVIS_CUP_LEVEL,
             "coverage": totals,
             "davisCupCoverage": {
                 "level": DAVIS_CUP_LEVEL,
@@ -1906,6 +1911,8 @@ def main() -> None:
         "player stats coverage: "
         f"{meta['coverage']['matchResults']} tour match results, "
         f"{meta['coverage']['matchesWithValidStats']} with valid service/return stats, "
+        f"{meta['davisCupCoverage']['matchResults']} Davis Cup results "
+        f"({meta['davisCupCoverage']['matchesWithValidStats']} with valid service/return stats), "
         f"{meta['playersInCurrentTop100']} current Top 100 players mapped"
     )
 
