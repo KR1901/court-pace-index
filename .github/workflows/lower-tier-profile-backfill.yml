@@ -3,7 +3,7 @@ name: Lower-tier profile backfill audit
 on:
   pull_request:
     branches:
-      - fix/live-tournament-discovery-and-refresh
+      - main
     paths:
       - ".github/workflows/lower-tier-profile-backfill.yml"
       - "tools/audit_lower_tier_profile_backfill.py"
@@ -27,13 +27,13 @@ jobs:
     timeout-minutes: 210
     steps:
       - name: Check out PR code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Restore pinned ATP archive cache
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/lower-tier-backfill
           key: lower-tier-profile-backfill-${{ runner.os }}-83733587353df8a41f2fd4f516147d5aa83f5a8d
@@ -63,7 +63,7 @@ jobs:
             --bootstrap 2000 | tee surface-backfill-2026.txt
           cat build/surface-backfill-2026/README.md >> "$GITHUB_STEP_SUMMARY"
       - name: Upload aggregate-only research reports
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lower-tier-profile-and-2026-forward-audit
           path: |
