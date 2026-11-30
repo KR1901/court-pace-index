@@ -86,13 +86,13 @@ Davis Cup is handled as two separate targets:
 
 | 2026 phase | Identified/completed singles | Valid serve-stat matches | Missing serve stats | CALC matches | CALC speed |
 |---|---:|---:|---:|---:|---:|
-| Earlier ties (qualifiers/group ties) | 183 | 148 | 35 | 148 | 1.138 |
-| Final 8 | 8 | 8 | 0 | 8 | 1.389 |
-| **Total** | **191** | **156** | **35** | **156** | — |
+| Earlier ties (qualifiers/group ties) | 183 | 148 | 35 | 148 | 1.135 |
+| Final 8 | 14 | 14 | 0 | 14 | 1.340 |
+| **Total** | **197** | **162** | **35** | **162** | — |
 
-The 35 are completed earlier-phase results in the TennisMyLife (TML) source, but the source does not record one or more of the required winner/loser ace and service-point fields. They are counted in the source-coverage denominator and deliberately excluded from the rating. They are not parser failures, scoreless matches, walkovers or malformed-stat rows. The current audit reports zero malformed rows.
+The 35 are completed earlier-phase results in the TennisMyLife (TML) source, but the source does not record one or more of the required winner/loser ace and service-point fields. They are counted in the source-coverage denominator and deliberately excluded from the rating. They are not parser failures, scoreless matches, walkovers or malformed-stat rows. The refreshed audit reports zero malformed rows.
 
-The earlier-phase rating of 1.138 uses 148 matches (296 adjusted server sides; conditional match-cluster 95% interval 1.013–1.269). The Final 8 rating of 1.389 uses 8 matches (16 sides; interval 1.078–1.789). The Final 8 interval is wide because its sample is small. These phase-specific source counts are surfaced with the tournament CALC diagnostics and checked by the production-release gate.
+The earlier-phase rating of 1.135 uses 148 matches (296 adjusted server sides; conditional match-cluster 95% interval 1.010–1.265). The Final 8 rating of 1.340 uses 14 matches (28 sides; interval 1.058–1.691). These phase-specific source counts are surfaced with the tournament CALC diagnostics and checked by the production-release gate. The refreshed source audit validates all 197 completed singles rows: 162 with valid serve statistics and 35 without them.
 
 The missing World Group II point statistics are an upstream coverage limitation: public match records for the relevant ties explicitly state that point statistics were not recorded. A scoreline alone cannot reconstruct aces or service points. Court Pace does not impute these values or treat them as zero. If TML later publishes the missing fields, the next validated dataset refresh can incorporate them automatically.
 
