@@ -69,7 +69,7 @@ data class PlayerUnresolvedRankingEntry(
 @Serializable
 data class PlayerStatsMeta(
     val generated: String = "",
-    val firstSeason: Int = 1967,
+    val firstSeason: Int = 1968,
     val lastSeason: Int = 0,
     val players: Int = 0,
     val playersWithHeight: Int = 0,
