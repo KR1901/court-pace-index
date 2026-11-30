@@ -322,7 +322,9 @@ fun PlayerStatsScreen(
             (mode == PlayerStatsMode.HEIGHT_GROUPS &&
                 year !in (if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
                     asset.meta.heightGroupStatsAvailableSeasons.ifEmpty { asset.meta.statsAvailableSeasons }
-                } else asset.meta.statsAvailableSeasons))
+                } else asset.meta.atpTourStatsAvailableSeasons.ifEmpty {
+                    asset.meta.statsAvailableSeasons
+                }))
         ) {
             item {
                 GlassNote(
