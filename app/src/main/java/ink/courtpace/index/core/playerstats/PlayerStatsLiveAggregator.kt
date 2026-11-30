@@ -82,12 +82,12 @@ data class PlayerStatsLiveApplyResult(
 )
 
 /**
- * Adds newly completed current-season ATP tour-level singles matches to the archive baseline.
+ * Adds newly completed current-season ATP Tour and Davis Cup singles matches to the archive baseline.
  * Stable match keys are shared with tools/build_player_stats.py, so a match is applied once
  * even when it moves from the ongoing CSV to the annual archive CSV.
  */
 object PlayerStatsLiveAggregator {
-    private val eligibleLevels = setOf("G", "M", "A", "F", "250", "500")
+    private val eligibleLevels = setOf("G", "M", "A", "F", "250", "500", "D")
     private val noPlay = Regex(
         """(?i)(?:\bW/O\b|\bW\.O\.|\bWO\b|\bWALKOVER\b|\bDEF\b|\bABD\b|\bABN\b|\bABANDONED\b)""",
     )
@@ -130,6 +130,9 @@ object PlayerStatsLiveAggregator {
         var addedTourMatches = 0
         var enrichedTourMatches = 0
         var validTourMatches = 0
+        var addedDavisCupMatches = 0
+        var enrichedDavisCupMatches = 0
+        var validDavisCupMatches = 0
         var addedHeightMatches = 0
         var enrichedHeightMatches = 0
         var validHeightMatches = 0
@@ -140,15 +143,19 @@ object PlayerStatsLiveAggregator {
                 ?: row["tourney_date"].orEmpty().take(4).toIntOrNull()
             if (tournamentYear != season) continue
 
-            // Main-tour rows are validated by tourney_level. Challenger and qualifying
-            // exports are source-scoped by their manifest filename; their level labels vary.
+            // Main-tour rows are validated by tourney_level, including Davis Cup level D.
+            // Challenger and qualifying exports are source-scoped by manifest filename.
+            val isDavisCup = sourceKind == "tour" &&
+                row["tourney_level"].orEmpty().trim().uppercase() == "D"
             if (sourceKind == "tour" &&
                 row["tourney_level"].orEmpty().trim().uppercase() !in eligibleLevels
             ) continue
 
-            // The player-performance API omits the CSV's indoor flag. Keep the source's
-            // tournament-level value alongside the W/L archive for H2H title filtering.
-            if (sourceKind == "tour" && row["surface"].orEmpty().trim().equals("hard", ignoreCase = true)) {
+            // The player-performance API omits the CSV's indoor flag. Keep ATP Tour
+            // tournament-level values alongside the W/L archive for H2H title filtering.
+            if (sourceKind == "tour" && !isDavisCup &&
+                row["surface"].orEmpty().trim().equals("hard", ignoreCase = true)
+            ) {
                 val incoming = indoorSetting(row["indoor"])
                 if (incoming != null) {
                     val existing = tournamentIndoorById[tournamentId]
@@ -187,11 +194,13 @@ object PlayerStatsLiveAggregator {
 
             // Results may appear before service-game counters. Enrich later without
             // incrementing W/L twice in either statistics ledger.
-            val updateTour = sourceKind == "tour" &&
-                (!tourResultAlreadyCounted || (stats != null && !tourStatsAlreadyCounted))
+            val needsPrimaryLedgerUpdate =
+                !tourResultAlreadyCounted || (stats != null && !tourStatsAlreadyCounted)
+            val updateTour = sourceKind == "tour" && !isDavisCup && needsPrimaryLedgerUpdate
+            val updateDavisCup = isDavisCup && needsPrimaryLedgerUpdate
             val updateHeight = !heightResultAlreadyCounted ||
                 (stats != null && !heightStatsAlreadyCounted)
-            if (!updateTour && !updateHeight) continue
+            if (!updateTour && !updateDavisCup && !updateHeight) continue
 
             val buckets = matchBuckets(row["surface"], row["indoor"])
             var winner = players[winnerId] ?: PlayerStatsPlayer(
@@ -225,8 +234,10 @@ object PlayerStatsLiveAggregator {
                 returnWon = stats?.loserBreaksConceded ?: 0,
                 hasStats = stats != null,
                 includeTourStats = updateTour,
+                includeDavisCupStats = updateDavisCup,
                 includeHeightGroupStats = updateHeight,
                 countTourResult = updateTour && !tourResultAlreadyCounted,
+                countDavisCupResult = updateDavisCup && !tourResultAlreadyCounted,
                 countHeightGroupResult = updateHeight && !heightResultAlreadyCounted,
             )
             loser = addPlayerMatch(
@@ -237,8 +248,10 @@ object PlayerStatsLiveAggregator {
                 returnWon = stats?.winnerBreaksConceded ?: 0,
                 hasStats = stats != null,
                 includeTourStats = updateTour,
+                includeDavisCupStats = updateDavisCup,
                 includeHeightGroupStats = updateHeight,
                 countTourResult = updateTour && !tourResultAlreadyCounted,
+                countDavisCupResult = updateDavisCup && !tourResultAlreadyCounted,
                 countHeightGroupResult = updateHeight && !heightResultAlreadyCounted,
             )
             players[winnerId] = winner
@@ -253,6 +266,17 @@ object PlayerStatsLiveAggregator {
                     seenTourStatKeys += key
                     validTourMatches++
                     if (tourResultAlreadyCounted) enrichedTourMatches++
+                }
+            }
+            if (updateDavisCup) {
+                if (!tourResultAlreadyCounted) {
+                    seenTourKeys += key
+                    addedDavisCupMatches++
+                }
+                if (stats != null && !tourStatsAlreadyCounted) {
+                    seenTourStatKeys += key
+                    validDavisCupMatches++
+                    if (tourResultAlreadyCounted) enrichedDavisCupMatches++
                 }
             }
             if (updateHeight) {
@@ -270,6 +294,7 @@ object PlayerStatsLiveAggregator {
 
         val venueMetadataChanged = tournamentIndoorById != baseline.meta.tournamentIndoorById
         if (addedTourMatches == 0 && enrichedTourMatches == 0 &&
+            addedDavisCupMatches == 0 && enrichedDavisCupMatches == 0 &&
             addedHeightMatches == 0 && enrichedHeightMatches == 0 && !venueMetadataChanged
         ) return PlayerStatsLiveApplyResult(baseline, 0, 0, 0)
 
@@ -277,9 +302,12 @@ object PlayerStatsLiveAggregator {
             compareBy<PlayerStatsPlayer> { it.name.lowercase() }.thenBy { it.id },
         )
         val heightCount = playerRows.count { it.heightCm != null }
-        val eligibleArchivePlayerCount = playerRows.count { it.seasons.isNotEmpty() }
+        val eligibleArchivePlayerCount = playerRows.count {
+            it.seasons.isNotEmpty() || it.davisCupSeasons.isNotEmpty()
+        }
         val availableSeasons = (baseline.meta.statsAvailableSeasons +
-            if (validTourMatches > 0) listOf(season) else emptyList()).distinct().sorted()
+            if (validTourMatches > 0 || validDavisCupMatches > 0) listOf(season) else emptyList())
+            .distinct().sorted()
         val heightAvailableSeasons = (baseline.meta.heightGroupStatsAvailableSeasons +
             if (validHeightMatches > 0) listOf(season) else emptyList()).distinct().sorted()
 
@@ -299,6 +327,8 @@ object PlayerStatsLiveAggregator {
                 liveUpdatedAt = updatedAt,
                 liveMatchCount = baseline.meta.liveMatchCount + addedTourMatches,
                 liveEnrichedMatchCount = baseline.meta.liveEnrichedMatchCount + enrichedTourMatches,
+                davisCupLiveMatchCount = baseline.meta.davisCupLiveMatchCount + addedDavisCupMatches,
+                davisCupLiveEnrichedMatchCount = baseline.meta.davisCupLiveEnrichedMatchCount + enrichedDavisCupMatches,
                 heightGroupLiveMatchCount = baseline.meta.heightGroupLiveMatchCount + addedHeightMatches,
                 heightGroupLiveEnrichedMatchCount =
                     baseline.meta.heightGroupLiveEnrichedMatchCount + enrichedHeightMatches,
@@ -307,9 +337,9 @@ object PlayerStatsLiveAggregator {
         )
         return PlayerStatsLiveApplyResult(
             updated,
-            maxOf(addedTourMatches, addedHeightMatches),
-            maxOf(enrichedTourMatches, enrichedHeightMatches),
-            maxOf(validTourMatches, validHeightMatches),
+            maxOf(addedTourMatches, addedDavisCupMatches, addedHeightMatches),
+            maxOf(enrichedTourMatches, enrichedDavisCupMatches, enrichedHeightMatches),
+            maxOf(validTourMatches, validDavisCupMatches, validHeightMatches),
         )
     }
 
@@ -429,8 +459,10 @@ object PlayerStatsLiveAggregator {
         returnWon: Int,
         hasStats: Boolean,
         includeTourStats: Boolean,
+        includeDavisCupStats: Boolean,
         includeHeightGroupStats: Boolean,
         countTourResult: Boolean,
+        countDavisCupResult: Boolean,
         countHeightGroupResult: Boolean,
     ): PlayerStatsPlayer {
         fun update(source: List<PlayerSeasonStats>, countResult: Boolean): List<PlayerSeasonStats> {
@@ -456,6 +488,11 @@ object PlayerStatsLiveAggregator {
 
         return player.copy(
             seasons = if (includeTourStats) update(player.seasons, countTourResult) else player.seasons,
+            davisCupSeasons = if (includeDavisCupStats) {
+                update(player.davisCupSeasons, countDavisCupResult)
+            } else {
+                player.davisCupSeasons
+            },
             heightGroupSeasons = if (includeHeightGroupStats) {
                 update(player.heightGroupSeasons, countHeightGroupResult)
             } else {
