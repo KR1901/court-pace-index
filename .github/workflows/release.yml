@@ -23,12 +23,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - name: Check out latest main
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main
-          fetch-depth: 0
-
       - name: Wait for sibling production data refresh
         if: ${{ github.event_name == 'workflow_run' }}
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -81,6 +75,12 @@ jobs:
               );
             }
             core.info(`${siblingName} run #${siblingRun.run_number} succeeded.`);
+
+      - name: Check out latest main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
 
       - name: Verify bundled Davis Cup schedule and no provisional live rating
         shell: bash
