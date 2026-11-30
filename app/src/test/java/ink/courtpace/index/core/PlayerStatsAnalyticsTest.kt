@@ -186,7 +186,7 @@ class PlayerStatsAnalyticsTest {
         assertEquals(3, row.wins)
         assertEquals(2, row.losses)
         assertEquals(100, row.serviceGames)
-        assertEquals(26, row.returnGames)
+        assertEquals(100, row.returnGames) // 100 return games played; 26 won
         assertEquals(54.0, row.holdPct!!, 0.001)
         assertEquals(26.0, row.breakPct!!, 0.001)
         assertEquals(80.0, row.combined!!, 0.001)
