@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a derived ATP player-statistics asset from TML annual ATP files.
+"""Build derived ATP Tour and Davis Cup player-season statistics from TML annual ATP files.
 
 Raw CSVs are downloaded to .cache/player_stats and are never added to the repository.
 The source terms restrict use to personal/non-commercial research; public repository
@@ -1339,7 +1339,7 @@ def aggregate_match_rows(
             dc_coverage = davis_cup_coverage_by_season.setdefault(season, _davis_cup_season_totals())
             dc_coverage["sourceRows"] += 1
 
-        if source_kind == "tour" and tournament_indoor_by_id is not None:
+        if source_kind == "tour" and not is_davis_cup and tournament_indoor_by_id is not None:
             add_tournament_indoor_setting(
                 tournament_indoor_by_id,
                 tournament_id,
@@ -1517,7 +1517,7 @@ def aggregate_files(
         )
         print(
             f"{filename}: {len(rows)} source rows processed; "
-            f"{totals['matchResults']} ATP Tour match results so far"
+            f"{totals['matchResults']} ATP Tour + Davis Cup match results so far"
         )
     return (
         aggregate, davis_cup_aggregate, match_aliases, totals,
@@ -1909,7 +1909,7 @@ def main() -> None:
     meta = payload["meta"]
     print(
         "player stats coverage: "
-        f"{meta['coverage']['matchResults']} tour match results, "
+        f"{meta['coverage']['matchResults']} ATP Tour + Davis Cup match results, "
         f"{meta['coverage']['matchesWithValidStats']} with valid service/return stats, "
         f"{meta['davisCupCoverage']['matchResults']} Davis Cup results "
         f"({meta['davisCupCoverage']['matchesWithValidStats']} with valid service/return stats), "
