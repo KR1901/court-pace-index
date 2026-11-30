@@ -112,6 +112,8 @@ data class PlayerStatsMeta(
     val liveUpdatedAt: String? = null,
     val liveMatchCount: Int = 0,
     val liveEnrichedMatchCount: Int = 0,
+    val davisCupLiveMatchCount: Int = 0,
+    val davisCupLiveEnrichedMatchCount: Int = 0,
 )
 
 @Serializable
@@ -122,7 +124,10 @@ data class PlayerStatsPlayer(
     val heightCm: Int? = null,
     val heightSource: String? = null,
     val currentRank: Int? = null,
+    /** ATP Tour-level main-draw singles statistics. */
     val seasons: List<PlayerSeasonStats> = emptyList(),
+    /** Davis Cup singles statistics, kept separate for explicit ATP-only comparisons. */
+    val davisCupSeasons: List<PlayerSeasonStats> = emptyList(),
     val top100RanksBySeason: List<PlayerTop100SeasonRank> = emptyList(),
     /** Year-specific rank membership through rank 1000; older assets may omit this field. */
     val top1000RanksBySeason: List<PlayerTop1000SeasonRank> = emptyList(),
