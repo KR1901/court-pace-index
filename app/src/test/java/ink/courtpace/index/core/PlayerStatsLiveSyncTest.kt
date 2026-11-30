@@ -403,7 +403,7 @@ class PlayerStatsLiveSyncTest {
         )
         val enrichment = PlayerStatsLiveAggregator.apply(
             baseline = first.data,
-            rows = PlayerStatsLiveCsvParser.parse(header + "\\n" + enrichedRow + "\\n"),
+            rows = PlayerStatsLiveCsvParser.parse(listOf(header, enrichedRow).joinToString("\n") + "\n"),
             season = 2026,
             updatedAt = "2026-11-29T12:01:00Z",
         )
