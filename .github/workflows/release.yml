@@ -7,12 +7,6 @@ on:
     workflows: ["Refresh dataset"]
     types: [completed]
     branches: [main]
-  # Allow a deliberate release-workflow-only push to run the verified main dataset
-  # without waiting for another full archive refresh. The release gate still checks the bundle.
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/release.yml"
   workflow_dispatch:
 
 permissions:
@@ -24,7 +18,7 @@ concurrency:
 
 jobs:
   release:
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -55,8 +49,8 @@ jobs:
           )
           assert any(
               row.get("t") == "daviscupfinal8" and row.get("s") == 2026
-              for row in dataset.get("live", [])
-          ), "Bundled Live now data is missing the 2026 Davis Cup Final 8 schedule row."
+              for row in dataset.get("liveSchedule", [])
+          ), "Bundled event schedule is missing the 2026 Davis Cup Final 8 window."
           assert not any(
               row.get("t") == "daviscup" and row.get("s") == 2026
               for row in dataset.get("live", [])
