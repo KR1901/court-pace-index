@@ -3,7 +3,7 @@ name: Next Gen sensitivity study
 on:
   pull_request:
     branches:
-      - fix/live-tournament-discovery-and-refresh
+      - main
     paths:
       - ".github/workflows/nextgen-sensitivity-study.yml"
       - "tools/nextgen_sensitivity_study.py"
@@ -20,16 +20,16 @@ permissions:
 jobs:
   sensitivity:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Check out PR code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Restore ATP history cache
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/atp
           key: nextgen-sensitivity-${{ runner.os }}-${{ hashFiles('tools/compute_speed.py', 'tools/nextgen_sensitivity_study.py') }}
@@ -48,7 +48,7 @@ jobs:
             --output-dir nextgen-sensitivity-output | tee nextgen-sensitivity-study.txt
           cat nextgen-sensitivity-study.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Upload aggregate-only study outputs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: court-pace-nextgen-sensitivity-study
           path: |

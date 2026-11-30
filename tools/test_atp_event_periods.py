@@ -153,15 +153,33 @@ class OfficialEventPeriodRegistryTests(unittest.TestCase):
         self.assertFalse(strict_davis["dateCoverageComplete"])
         self.assertEqual(["dc"], strict_davis["missingSourceEventIds"])
 
-    def test_2026_davis_cup_final8_italy_czech_tie_has_official_period(self):
+    def test_2026_davis_cup_final8_ties_share_the_verified_official_period(self):
+        source_ids = [
+            "2026-M-DC-2026-FLS-M-ITA-CZE-01",
+            "2026-M-DC-2026-FLS-M-GBR-ESP-01",
+            "2026-M-DC-2026-FLS-M-ITA-ESP-01",
+        ]
         registry = load_event_periods()
-        period = registry["by_source_id"][(2026, "2026-M-DC-2026-FLS-M-ITA-CZE-01")]
-        self.assertEqual("daviscupfinal8", period["tournamentId"])
-        self.assertEqual("2026-11-23", period["startDate"])
-        self.assertEqual("2026-11-29", period["endDate"])
-        self.assertEqual("Europe/Rome", period["timeZone"])
-        self.assertEqual("results_archive", period["sourceKind"])
-        self.assertEqual("actual", period["dateStatus"])
+        periods = [registry["by_source_id"][(2026, source_id)] for source_id in source_ids]
+
+        self.assertEqual(1, len({period["eventId"] for period in periods}))
+        for period in periods:
+            self.assertEqual("daviscupfinal8", period["tournamentId"])
+            self.assertEqual("2026-11-23", period["startDate"])
+            self.assertEqual("2026-11-29", period["endDate"])
+            self.assertEqual("Europe/Rome", period["timeZone"])
+            self.assertEqual("results_archive", period["sourceKind"])
+            self.assertEqual("actual", period["dateStatus"])
+
+        grouped = period_for_rows(
+            [{"tourney_id": source_id} for source_id in source_ids],
+            2026,
+            registry,
+            expected_tournament_id="daviscupfinal8",
+        )
+        self.assertIsNotNone(grouped)
+        self.assertEqual("daviscupfinal8", grouped["tournamentId"])
+        self.assertEqual(sorted(source_ids), grouped["sourceEventIds"])
 
     def test_official_supporting_source_is_preserved_and_host_checked(self):
         supporting_url = (

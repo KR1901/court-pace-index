@@ -202,7 +202,7 @@ Run and aggregate-only artifact: [Lower-tier profile backfill audit #38](https:/
 
 ### Scheduled available-to-date refresh
 
-The research workflow is configured for Mondays at 08:00 UTC, after the repository's Monday 06:00 UTC production dataset refresh. Each run fetches the current TML ATP main-draw, ongoing ATP, Challenger, ongoing Challenger and qualifying files again, records new source hashes and repeats the chronological 2026 forward test. This schedule becomes active when the workflow file is present on the repository's default branch; PR #2 remains open and unmerged, so the new schedule is not claimed to be active on the default branch yet. Pull-request CI continues to validate changes on the research branch.
+The research workflow is configured for Mondays at 08:00 UTC, after the repository's Monday 06:00 UTC production dataset refresh. Each run fetches the current TML ATP main-draw, ongoing ATP, Challenger, ongoing Challenger and qualifying files again, records new source hashes and repeats the chronological 2026 forward test. This schedule is active on the repository's default branch: PR #2 was merged into main on 10 November 2026. The weekly workflow runs from main, while pull-request CI validates subsequent changes against main.
 
 ### Ephemeral source handling
 

@@ -15,7 +15,7 @@ The official ATP Results Archive exposes historical date ranges back to 1991, wh
 ## Implemented registry and import contract
 
 - `tools/atp_event_periods.schema.json` defines the record schema.
-- `data/atp_event_periods.json` is the checked-in derived registry (currently 2,654 actual ATP event periods across 1991–2026).
+- `data/atp_event_periods.json` is the checked-in derived registry (currently 2,656 actual ATP event periods across 1991–2026).
 - `tools/atp_event_periods.py` validates the records, converts inclusive local date periods to UTC boundaries, resolves source IDs and audits annual coverage.
 - `tools/import_atp_event_periods.py` imports a permissioned CSV export. It does not connect to ATP or retrieve web pages.
 - `tools/test_atp_event_periods.py` covers timezone conversion, overlap ordering, scheduled-period exclusion from training, duplicate IDs, invalid timezones and source-coverage accounting.
@@ -61,7 +61,7 @@ After the registry reaches 100% coverage:
 
 ## Current status
 
-**Strict calculation consumer and one-time official ATP archive collection are implemented; all temporary collection tooling has been removed.** The checked-in registry contains **2,655 event periods across 1991–2026**, including the repaired 1999 Düsseldorf World Team Cup source event `1999-615`.
+**Strict calculation consumer and one-time official ATP archive collection are implemented; all temporary collection tooling has been removed.** The checked-in registry contains **2,656 actual event-period records across 1991–2026**, including the repaired 1999 Düsseldorf World Team Cup source event `1999-615`. The 2026 Davis Cup Final 8 record maps all three tie-level TML source IDs to one verified tournament window, so adding the two late tie IDs does not create duplicate tournament periods.
 
 ATP's [1999 Results Archive](https://www.atptour.com/en/scores/results-archive?year=1999) identifies the World Team Cup in Düsseldorf and confirms its start on **16 May**, but the displayed end-date field is malformed (`1 January, 1`). The official [ITF World Team Cup 1999 event record](https://www.itftennis.com/en/tournament/world-team-cup/ger/1999/m-tc-1999/draws-and-results/) confirms the edition dates as **16–22 May 1999**. The registry records `1999-05-16` through `1999-05-22` in `Europe/Berlin`, retains ATP's archive URL as the primary event/source reference, and stores the ITF page as explicit official-organiser corroboration for the malformed end-date field. The end date is not silently represented as a value displayed by ATP.
 

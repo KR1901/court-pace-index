@@ -41,7 +41,7 @@ Official references:
 
 ## Importing an authorised event-period export
 
-The registry contract is in `tools/atp_event_periods.schema.json`; the empty starter registry is `data/atp_event_periods.json`.
+The registry contract is in `tools/atp_event_periods.schema.json`; the checked-in populated registry is `data/atp_event_periods.json`.
 
 For future corrections or additions, use an ATP-authorised export or another expressly authorised delivery and convert it to CSV with these columns:
 
@@ -57,7 +57,7 @@ The importer validates every record, source URL, date, timezone and global sourc
 
 ## Current repository status
 
-The checked-in `data/atp_event_periods.json` contains **2,655 event periods across 1991–2026**. The one-time ATP archive card capture and its temporary cache, builder, browser probe and workflow have been removed; the application contains only derived event-period metadata and source links, and it does not scrape ATP at runtime.
+The checked-in `data/atp_event_periods.json` contains **2,656 actual Results Archive event periods across 1991–2026**; calendar-only scheduled periods, where present, remain marked separately and cannot train player profiles or normalisation. The one-time ATP archive card capture and its temporary cache, builder, browser probe and workflow have been removed; the application contains only derived event-period metadata and source links, and it does not scrape ATP at runtime.
 
 The previously unresolved source event `1999-615` (World Team Cup, Düsseldorf) is now mapped. ATP's [1999 Results Archive](https://www.atptour.com/en/scores/results-archive?year=1999) confirms the event and its 16 May start, but its displayed end-date field is malformed. The official [ITF World Team Cup 1999 event record](https://www.itftennis.com/en/tournament/world-team-cup/ger/1999/m-tc-1999/draws-and-results/) confirms the competition ran 16–22 May 1999. The registry records that complete period with the Düsseldorf timezone `Europe/Berlin` and includes the ITF URL and an explicit evidence note, so the corrected end date is not misrepresented as a value displayed by ATP. The event's 26 source match rows (21 with valid serve statistics) are covered.
 

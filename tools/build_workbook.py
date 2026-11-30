@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Builds the dataset workbook published with each release.
+"""Legacy manual workbook export; not invoked by the current production release workflow.
 
 The sheets carry the data; the Summary sheet is live formulas over them, so a reader can
-add rows and have the season averages follow.
+add rows and have the season averages follow. The output filename below is historical and
+should be updated deliberately before publishing a new manual export.
 """
 import json, os
 from openpyxl import Workbook

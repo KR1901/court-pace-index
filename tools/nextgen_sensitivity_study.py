@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Research-only sensitivity study for the Next Gen Finals CALC target.
 
-The study calls the production season_ratings() pipeline. Next Gen remains a target-only
+The study calls the strict production season_ratings() pipeline with the official event-period registry. Next Gen remains a target-only
 event: its matches are scored, but excluded from standard ATP player histories, seasonal
 priors and the standard-event normaliser. Outputs contain aggregate results and source hashes
 only; raw CSVs, player names and player identifiers are not published.
@@ -136,7 +136,7 @@ def event_key(event_rows):
     return next(iter(ids)) if len(ids) == 1 else None
 
 
-def run_scenario(year, rows, scenario, boot_iterations=10000):
+def run_scenario(year, rows, scenario, event_period_registry, boot_iterations=10000):
     """Run the production leave-one-event-out pipeline and capture aggregates."""
     for key, value in DEFAULTS.items():
         setattr(compute_speed, key, value)
@@ -145,8 +145,10 @@ def run_scenario(year, rows, scenario, boot_iterations=10000):
     compute_speed._PROFILE_YEAR_CACHE.clear()
 
     captured_clusters, captured_coverage = {}, {}
+    captured_anchor_scores = {}
     original_cluster = compute_speed.event_match_ratio_clusters
     original_coverage = compute_speed.ensure_event_profiles
+    original_anchor = compute_speed._strict_normalisation_anchor_rows
 
     def capture_clusters(event_rows, profiles, tour_rate):
         clusters = original_cluster(event_rows, profiles, tour_rate)
@@ -162,37 +164,88 @@ def run_scenario(year, rows, scenario, boot_iterations=10000):
             captured_coverage[tid] = dict(coverage)
         return coverage
 
+    def capture_strict_anchor(anchor_year, source_rows, target_period, profiles, tour_rate, registry):
+        if target_period.get("tournamentId") == TARGET_EVENT_ID:
+            # Capture every completed standard event for the report's alternative
+            # anchor thresholds. The actual production anchor is then calculated again
+            # with the configured minimum and returned unchanged below.
+            completed_rows = compute_speed._strict_completed_event_rows(
+                anchor_year, source_rows, target_period, registry,
+            )
+            configured_minimum = compute_speed.MIN_NORMALISER_SERVER_SIDES
+            try:
+                compute_speed.MIN_NORMALISER_SERVER_SIDES = 1
+                captured_anchor_scores.update(
+                    compute_speed._normalisation_anchor_event_scores(
+                        completed_rows, profiles, tour_rate,
+                    )
+                )
+            finally:
+                compute_speed.MIN_NORMALISER_SERVER_SIDES = configured_minimum
+        return original_anchor(
+            anchor_year, source_rows, target_period, profiles, tour_rate, registry,
+        )
+
     compute_speed.event_match_ratio_clusters = capture_clusters
     compute_speed.ensure_event_profiles = capture_coverage
+    compute_speed._strict_normalisation_anchor_rows = capture_strict_anchor
     try:
-        ratings = compute_speed.season_ratings(year, rows)
+        ratings = compute_speed.season_ratings(
+            year,
+            rows,
+            event_period_registry=event_period_registry,
+            require_official_periods=True,
+        )
     finally:
         compute_speed.event_match_ratio_clusters = original_cluster
         compute_speed.ensure_event_profiles = original_coverage
+        compute_speed._strict_normalisation_anchor_rows = original_anchor
 
     if TARGET_EVENT_ID not in ratings or TARGET_EVENT_ID not in captured_clusters:
-        raise RuntimeError(f"{year}: production pipeline did not return a Next Gen rating")
-
-    raw_by_event, sides_by_event = {}, {}
-    for tid, clusters in captured_clusters.items():
-        values = flatten(clusters)
-        if values:
-            raw_by_event[tid] = statistics.fmean(values)
-            sides_by_event[tid] = len(values)
+        raise RuntimeError(f"{year}: strict production pipeline did not return a Next Gen rating")
 
     target_clusters = captured_clusters[TARGET_EVENT_ID]
-    target_raw = statistics.fmean(flatten(target_clusters))
+    target_cluster_raw = statistics.fmean(flatten(target_clusters))
+    diagnostics = ratings[TARGET_EVENT_ID].get("calculationDiagnostics", {})
+    target_raw = float(diagnostics["rawAdjustedEventScore"])
+    normaliser = float(diagnostics["seasonNormalisation"])
+    normaliser_count = int(diagnostics["normalisationAnchorEvents"])
+    if not captured_anchor_scores:
+        raise RuntimeError(f"{year}: strict production pipeline did not expose completed anchor events")
+
+    raw_by_event = {
+        event_id: float(value["raw"])
+        for event_id, value in captured_anchor_scores.items()
+    }
+    sides_by_event = {
+        event_id: int(value["adjustedServerSides"])
+        for event_id, value in captured_anchor_scores.items()
+    }
     threshold = compute_speed.MIN_NORMALISER_SERVER_SIDES
-    normaliser, normaliser_count = standard_anchor(
+    reconstructed_normaliser, reconstructed_count = standard_anchor(
         raw_by_event, sides_by_event, threshold, weighting="event"
     )
-    if normaliser is None or normaliser <= 0:
-        raise RuntimeError(f"{year}: no standard-event normaliser")
+    if (
+        reconstructed_normaliser is None
+        or reconstructed_count != normaliser_count
+        or abs(reconstructed_normaliser - normaliser) > 1e-9
+    ):
+        raise RuntimeError(
+            f"{year} {scenario['name']}: captured strict anchor "
+            f"({reconstructed_normaliser}, {reconstructed_count}) does not reproduce "
+            f"production diagnostics ({normaliser}, {normaliser_count})"
+        )
+    if abs(target_cluster_raw - target_raw) > 1e-9:
+        raise RuntimeError(
+            f"{year} {scenario['name']}: captured Next Gen raw score "
+            f"({target_cluster_raw:.9f}) differs from production diagnostics ({target_raw:.9f})"
+        )
+
     reconstructed = target_raw / normaliser
     reported = float(ratings[TARGET_EVENT_ID]["speed"])
     if abs(round(reconstructed, 3) - reported) > 0.0011:
         raise RuntimeError(
-            f"{year} {scenario['name']}: captured target/anchor "
+            f"{year} {scenario['name']}: strict target/anchor "
             f"({reconstructed:.6f}) does not reproduce production ({reported:.3f})"
         )
 
@@ -457,6 +510,7 @@ def main():
     if TARGET_EVENT_ID not in TARGET_ONLY_IDS:
         raise RuntimeError("Next Gen is not configured as a target-only event")
 
+    event_period_registry = compute_speed.load_event_periods(require_non_empty=True)
     history = load_bundled_history()
     results_by_year, hashes = {}, {}
     for year in args.seasons:
@@ -465,7 +519,9 @@ def main():
         hashes[year] = source_sha256(year)
         results = []
         for scenario in sensitivity_configurations():
-            result = run_scenario(year, rows, scenario, boot_iterations=args.boot)
+            result = run_scenario(
+                year, rows, scenario, event_period_registry, boot_iterations=args.boot,
+            )
             results.append(result)
             print(
                 f"{year} {scenario['name']}: CALC={result['rating']:.3f}; "

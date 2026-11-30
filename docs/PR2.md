@@ -2,11 +2,11 @@
 
 **Branch:** `analysis/expected-aces-formula-comparison`  
 **Base:** `fix/live-tournament-discovery-and-refresh` (PR #1 branch)  
-**Policy:** PR #2 is open and unmerged. Do not merge either PR as part of this work.
+**Merge record:** PR #2 was merged into `main` on 10 November 2026. PR #1 was merged separately immediately before it. This document is retained as a historical methodology and implementation record.
 
 ## Scope
 
-This PR implements and audits the calibrated expected-aces Surface Speed methodology, its historical/live profile integration, diagnostics, reproducibility tools and supporting documentation. PR #1 remains the separate live match-ingestion foundation.
+PR #2 implemented and audited the calibrated expected-aces Surface Speed methodology, its historical/live profile integration, diagnostics, reproducibility tools and supporting documentation. PR #1 supplied the separate live match-ingestion foundation.
 
 ## Production method
 
@@ -231,7 +231,7 @@ On the validated calculation / research-code head \`a81f3de90327bc871e25e88ae214
 - [Lower-tier profile backfill audit #67](https://github.com/KR1901/court-pace-index/actions/runs/42502614581): **passed**, including full available-to-date 2026 ingestion and chronological forward testing.
 - [Surface-specific lower-tier backfill audit #57](https://github.com/KR1901/court-pace-index/actions/runs/42502614658): **passed**.
 
-The later commits after that validated code head update documentation and the weekly research-workflow schedule; no production calculation or bundled rating asset changed. The newest standard CI cycle after those documentation/workflow edits was also green for event-population, Android, expected-aces, lower-tier and surface-specific checks. Its duplicate deep-calculation run was still executing at the latest inspection; the completed #266 result uses the same deep-audit script and test files. PR #2 remains open and unmerged; PR #1's base branch is unchanged. The repository remains public.
+The later commits after that validated code head update documentation and the weekly research-workflow schedule; no production calculation or bundled rating asset changed. The newest standard CI cycle after those documentation/workflow edits was also green for event-population, Android, expected-aces, lower-tier and surface-specific checks. Its duplicate deep-calculation run was still executing at the latest inspection; the completed #266 result uses the same deep-audit script and test files. PR #2 merged into `main` on 10 November 2026; PR #1 was merged separately on the same date. The repository remains public.
 
 
 ### 10 November 2026 — tournament CALC restoration and refreshed dataset
@@ -244,7 +244,7 @@ On code/test revision `62e58950e6cd730c0a19c1ba28bcab38fde12d09`, the refreshed 
 
 [Refresh dataset #42790086118](https://github.com/KR1901/court-pace-index/actions/runs/42790086118) completed successfully. It recomputed the history and live baseline, rebuilt the 65-tournament / 107-CPI-reading dataset, verified **759 CALC rows** against `data/speed_history.json`, and passed the Android unit-test step in the refreshed workspace. The generated dataset commit is [`4b77c38`](https://github.com/KR1901/court-pace-index/commit/4b77c381bde3f26f65c6bbcbc490178fe2097019).
 
-The same source/test revision passed [Android CI #42790096557](https://github.com/KR1901/court-pace-index/actions/runs/42790096557), [formula comparison #42790096680](https://github.com/KR1901/court-pace-index/actions/runs/42790096680), [event population audit #42790096497](https://github.com/KR1901/court-pace-index/actions/runs/42790096497), [surface-specific backfill audit #42790096424](https://github.com/KR1901/court-pace-index/actions/runs/42790096424) and [lower-tier backfill audit #42790096897](https://github.com/KR1901/court-pace-index/actions/runs/42790096897). The deep calculation audit was still running at the time of this record ([#42790096572](https://github.com/KR1901/court-pace-index/actions/runs/42790096572)). These checks were on the code/test revision before the later documentation-only edits. PR #2 remains open and unmerged; PR #1 remains its unchanged base branch.
+The same source/test revision passed [Android CI #42790096557](https://github.com/KR1901/court-pace-index/actions/runs/42790096557), [formula comparison #42790096680](https://github.com/KR1901/court-pace-index/actions/runs/42790096680), [event population audit #42790096497](https://github.com/KR1901/court-pace-index/actions/runs/42790096497), [surface-specific backfill audit #42790096424](https://github.com/KR1901/court-pace-index/actions/runs/42790096424) and [lower-tier backfill audit #42790096897](https://github.com/KR1901/court-pace-index/actions/runs/42790096897). The deep calculation audit was still running at the time of this record ([#42790096572](https://github.com/KR1901/court-pace-index/actions/runs/42790096572)). These checks were on the code/test revision before the later documentation-only edits. PR #2 merged into `main` on 10 November 2026; PR #1 was merged separately on the same date.
 
 ## Reproduction
 
