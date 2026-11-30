@@ -98,7 +98,7 @@ data class PlayerStatsMeta(
     val tournamentIndoorById: Map<String, String> = emptyMap(),
     val currentSeasonMatchKeys: List<String> = emptyList(),
     val currentSeasonStatMatchKeys: List<String> = emptyList(),
-    /** Dedupe keys for ATP Tour + Challenger + qualifying matches used only by Height Groups. */
+    /** Dedupe keys for ATP Tour + Davis Cup + Challenger + qualifying matches used by the all-levels Height Groups ledger. */
     val heightGroupCurrentSeasonMatchKeys: List<String> = emptyList(),
     val heightGroupCurrentSeasonStatMatchKeys: List<String> = emptyList(),
     val currentSeasonChallengerSourceMtime: String = "",
