@@ -7,11 +7,11 @@ The app is an analysis tool, not a court-measuring instrument. It does not use t
 <details>
 <summary>Current production release</summary>
 
-**Court Pace 4.2.4** · versionCode 66 · published 30 November 2026
+**Court Pace 4.2.5** · versionCode 67 · published 30 November 2026
 
-- [Download the signed production APK](https://github.com/KR1901/court-pace-index/releases/download/v4.2.4/court-pace-4.2.4.apk)
-- [Release notes and build verification](https://github.com/KR1901/court-pace-index/releases/tag/v4.2.4)
-- APK SHA-256: 532db4c62459f588789bac72306e3059a2936b6c4b3b5c7ce846a99649b31d3e
+- [Download the signed production APK](https://github.com/KR1901/court-pace-index/releases/download/v4.2.5/court-pace-4.2.5.apk)
+- [Release notes and build verification](https://github.com/KR1901/court-pace-index/releases/tag/v4.2.5)
+- APK SHA-256: ca74380c77fdca44a0c5309f0e7438da173726d6612484457476039d0929b653
 - Package: ink.courtpace.index.public
 
 </details>
