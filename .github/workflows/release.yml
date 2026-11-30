@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   release:
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && (github.event.workflow_run.name == 'Refresh dataset' || github.event.workflow_run.name == 'Refresh Player Stats')) }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && (github.event.workflow_run.name == 'Refresh Player Stats' || (github.event.workflow_run.name == 'Refresh dataset' && !contains(github.event.workflow_run.head_commit.message, 'include Davis Cup history across all players')))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
