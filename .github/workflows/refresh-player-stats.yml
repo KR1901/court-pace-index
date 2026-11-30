@@ -253,6 +253,15 @@ jobs:
           assert isinstance(stat_match_keys, list), "current-season stat match keys are missing"
           assert len(stat_match_keys) == len(set(stat_match_keys)), "duplicate current-season stat match keys"
           assert set(stat_match_keys).issubset(set(current_match_keys)), "stat keys must also be result keys"
+          davis_cup_match_keys = meta.get("currentSeasonDavisCupMatchKeys")
+          assert isinstance(davis_cup_match_keys, list), "current-season Davis Cup result keys are missing"
+          assert len(davis_cup_match_keys) == len(set(davis_cup_match_keys)), "duplicate current-season Davis Cup result keys"
+          davis_cup_stat_keys = meta.get("currentSeasonDavisCupStatMatchKeys")
+          assert isinstance(davis_cup_stat_keys, list), "current-season Davis Cup stat keys are missing"
+          assert len(davis_cup_stat_keys) == len(set(davis_cup_stat_keys)), "duplicate current-season Davis Cup stat keys"
+          assert set(davis_cup_stat_keys).issubset(set(davis_cup_match_keys)), (
+              "Davis Cup stat keys must also be Davis Cup result keys"
+          )
           height_group_match_keys = meta.get("heightGroupCurrentSeasonMatchKeys")
           assert isinstance(height_group_match_keys, list), "expanded Height Groups match keys are missing"
           assert len(height_group_match_keys) == len(set(height_group_match_keys)), "duplicate expanded Height Groups match keys"
@@ -302,6 +311,22 @@ jobs:
                       assert 0 <= bucket.get("sm", 0) <= bucket.get("mp", 0)
                       assert bucket.get("mp", 0) == bucket.get("w", 0) + bucket.get("l", 0)
 
+              davis_cup_seasons = player.get("davisCupSeasons") or []
+              davis_cup_years = [item["y"] for item in davis_cup_seasons]
+              assert len(davis_cup_years) == len(set(davis_cup_years)), (
+                  f"duplicate Davis Cup seasons for {player.get('id')}"
+              )
+              for season in davis_cup_seasons:
+                  year = season["y"]
+                  assert 1968 <= year <= meta.get("lastSeason", 0), (
+                      f"invalid Davis Cup calendar year {year}"
+                  )
+                  for bucket in (season.get("b") or {}).values():
+                      assert bucket.get("sp", 0) >= bucket.get("sw", 0) >= 0
+                      assert bucket.get("rp", 0) >= bucket.get("rw", 0) >= 0
+                      assert 0 <= bucket.get("sm", 0) <= bucket.get("mp", 0)
+                      assert bucket.get("mp", 0) == bucket.get("w", 0) + bucket.get("l", 0)
+
               height_group_seasons = player.get("heightGroupSeasons") or []
               height_group_years = [item["y"] for item in height_group_seasons]
               assert len(height_group_years) == len(set(height_group_years)), (
@@ -332,6 +357,38 @@ jobs:
               for season in (player.get("heightGroupSeasons") or [])
               if (season.get("b") or {}).get("all", {}).get("sm", 0) > 0
           })
+
+          expected_davis_cup_result_seasons = sorted({
+              season["y"]
+              for player in players
+              for season in (player.get("davisCupSeasons") or [])
+              if (season.get("b") or {}).get("all", {}).get("mp", 0) > 0
+          })
+          expected_davis_cup_stat_seasons = sorted({
+              season["y"]
+              for player in players
+              for season in (player.get("davisCupSeasons") or [])
+              if (season.get("b") or {}).get("all", {}).get("sm", 0) > 0
+          })
+          assert meta.get("davisCupFirstSeason") == 1968, "Davis Cup archive coverage must begin with the annual archive"
+          assert meta.get("davisCupResultsAvailableSeasons") == expected_davis_cup_result_seasons, (
+              "Davis Cup result seasons do not match player-level result data"
+          )
+          assert meta.get("davisCupStatsAvailableSeasons") == expected_davis_cup_stat_seasons, (
+              "Davis Cup stats-available seasons do not match player-level stat data"
+          )
+          davis_cup_players = sum(bool(row.get("davisCupSeasons")) for row in players)
+          assert meta.get("davisCupPlayers") == davis_cup_players, (
+              "Davis Cup player count does not match player-level season data"
+          )
+          davis_cup_coverage = meta.get("davisCupCoverage") or {}
+          davis_cup_results = davis_cup_coverage.get("matchResults", 0)
+          davis_cup_valid = davis_cup_coverage.get("matchesWithValidStats", 0)
+          davis_cup_without_stats = davis_cup_coverage.get("matchesWithoutValidStats", 0)
+          assert min(davis_cup_results, davis_cup_valid, davis_cup_without_stats) >= 0
+          assert davis_cup_valid + davis_cup_without_stats == davis_cup_results, (
+              "Davis Cup valid and missing-stat counts must reconcile to result totals"
+          )
           assert meta.get("heightGroupStatsAvailableSeasons") == expected_height_group_stat_seasons, (
               "Height Groups stats-available seasons do not match player-level data"
           )
@@ -345,7 +402,10 @@ jobs:
           )
 
           assert height_count == meta.get("playersWithHeight")
-          archive_players = sum(bool(row.get("seasons")) for row in players)
+          archive_players = sum(
+              bool(row.get("seasons") or row.get("heightGroupSeasons") or row.get("davisCupSeasons"))
+              for row in players
+          )
           assert archive_players == meta.get("playersWithEligibleArchiveResults"), (
               "all-archive directory count does not match player-season result coverage"
           )
@@ -391,6 +451,12 @@ jobs:
               f"{coverage['matchesWithValidStats']} with valid Hold/Break inputs, "
               f"{coverage['matchesWithoutValidStats']} without valid stats, "
               f"{coverage['duplicateMatchRowsSkipped']} duplicate rows skipped."
+          )
+          print(
+              f"Davis Cup coverage: {davis_cup_results} results, "
+              f"{davis_cup_valid} with valid Hold/Break inputs, "
+              f"{davis_cup_without_stats} without valid stats, "
+              f"{davis_cup_players} players across {len(expected_davis_cup_result_seasons)} seasons."
           )
           print(
               f"Hard-court matches: {hard_buckets}; "
