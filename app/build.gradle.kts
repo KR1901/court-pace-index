@@ -27,8 +27,8 @@ android {
         applicationId = "ink.courtpace.index.public"
         minSdk = 26
         targetSdk = 37
-        versionCode = 66
-        versionName = "4.2.4"
+        versionCode = 67
+        versionName = "4.2.5"
     }
 
     signingConfigs {
