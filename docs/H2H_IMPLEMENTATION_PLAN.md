@@ -1,6 +1,6 @@
 # H2H screen — implementation and data contract
 
-**Status:** Implemented in progress on `feature/h2h-screen-plan`  
+**Status:** Implemented on `main`. This document is the maintained H2H behaviour, analytics and data-contract reference.  
 **Android stack:** Kotlin + Jetpack Compose  
 **Provider:** TennisMyLife ATP player, match and ranking endpoints plus the existing Player Stats archive
 
