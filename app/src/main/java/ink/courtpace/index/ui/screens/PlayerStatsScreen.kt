@@ -98,7 +98,7 @@ fun PlayerStatsHost() {
                     " · +" + live.addedMatches + " results · " + live.enrichedMatches + " stats enriched"
             } ?: "Automatic sync scheduled"
             providerStatus = live.providerDataUpdatedAt?.let {
-                "ATP files last changed " +
+                "ATP/Davis Cup source files last changed " +
                     (PlayerStatsDateTime.formatTimestamp(it, includeSeconds = false) ?: "time unavailable")
             } ?: "ATP source timestamp unavailable"
             providerIsStale = live.providerDataIsStale
