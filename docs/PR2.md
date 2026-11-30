@@ -6,7 +6,7 @@
 
 ## Scope
 
-This PR implements and audits the calibrated expected-aces Surface Speed methodology, its historical/live profile integration, diagnostics, reproducibility tools and supporting documentation. PR #1 remains the separate live match-ingestion foundation.
+PR #2 implemented and audited the calibrated expected-aces Surface Speed methodology, its historical/live profile integration, diagnostics, reproducibility tools and supporting documentation. PR #1 supplied the separate live match-ingestion foundation.
 
 ## Production method
 

@@ -43,6 +43,6 @@ A retirement should be counted only when play occurred and valid stats are prese
 
 ## Relationship to PR #2
 
-PR #1 establishes live match ingestion and the app-facing live flow. PR #2 owns the calibrated expected-aces formulation, historical/live profile methodology, statistical audit, source-population tooling and related documentation. PR #2 is stacked on PR #1.
+In the original stacked-PR sequence, PR #1 supplied live match ingestion and the app-facing live flow; PR #2 then added the calibrated expected-aces formulation, historical/live profile methodology, statistical audit and source-population tooling.
 
 This document was originally maintained on PR #2's branch alongside related README and data/licensing references. PR #1 and PR #2 were both merged into `main` on 10 November 2026; this file remains as historical implementation context.
