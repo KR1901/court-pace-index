@@ -19,7 +19,6 @@ on:
       - 'tools/davis_cup_policy.py'
       - 'tools/test_compute_speed.py'
       - 'tools/test_atp_event_periods.py'
-      - 'tools/patch_2026_davis_cup_final8_event_periods.py'
       - 'app/src/main/java/ink/courtpace/index/core/data/PaceData.kt'
       - 'app/src/main/java/ink/courtpace/index/data/TmlDavisCupClient.kt'
       - 'app/src/main/java/ink/courtpace/index/core/live/LiveRatingCache.kt'
@@ -59,11 +58,6 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-
-      # One-time migration: attach the two missing 2026 Final 8 tie IDs to the
-      # already verified official 23–29 November Bologna event-period record.
-      - name: Repair 2026 Davis Cup Final 8 event-period mapping
-        run: python3 tools/patch_2026_davis_cup_final8_event_periods.py
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
