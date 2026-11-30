@@ -47,6 +47,6 @@ Existing `actions: write` permissions are intentionally retained where already c
 
 ## Trigger hygiene
 
-Push-triggered build and refresh workflows use `main` as the production branch. Research workflows retain manual dispatch and schedules; their pull-request triggers target `main` rather than the historical merged development branch. The distinct PR/path filters remain in place so expensive audits run only for relevant changes.
+Push-triggered build and refresh workflows use `main` as the production branch. Research workflows retain manual dispatch and schedules; their pull-request triggers target `main` rather than the historical merged development branch. The distinct PR/path filters remain in place so expensive audits run only for relevant changes. The Player Stats refresh does not self-trigger from edits to its workflow file; its build still runs for changes to the Player Stats builder, tests or source overrides, and on its existing weekly schedule or manual dispatch.
 
 No production release trigger, release asset name, signing secret name, job name or calculation implementation is changed by this maintenance policy.
