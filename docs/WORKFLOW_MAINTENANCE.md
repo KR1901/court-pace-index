@@ -55,4 +55,4 @@ The repository-native `delete_branch_on_merge` setting is currently disabled. Th
 
 The initial retirement allowlist contains the 17 stale refs recorded in `docs/BRANCH_RETIREMENT_AUDIT.md`. Each candidate is re-fetched and is deleted only when its exact current tip is an ancestor of current `main`, with a final SHA and open-PR check immediately before deletion. The squash-merged `chore/cleanup` branch is handled separately by validating the exact merged PR #54 and matching head SHA. No other historical or unique-work branches are targeted.
 
-No production release trigger, release asset name, signing secret name, job name or calculation implementation is changed by this maintenance policy.
+The release asset name, signing secret names, job name and calculation implementation are unchanged. Production releases are handed off only after a successful push-triggered dataset refresh, with manual dispatch retained for an explicit recovery run.
