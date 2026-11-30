@@ -2,7 +2,7 @@
 
 **Branch:** `analysis/expected-aces-formula-comparison`  
 **Base:** `fix/live-tournament-discovery-and-refresh` (PR #1 branch)  
-**Policy:** PR #2 is open and unmerged. Do not merge either PR as part of this work.
+**Merge record:** PR #2 was merged into `main` on 10 November 2026. PR #1 was merged separately immediately before it. This document is retained as a historical methodology and implementation record.
 
 ## Scope
 
@@ -231,7 +231,7 @@ On the validated calculation / research-code head \`a81f3de90327bc871e25e88ae214
 - [Lower-tier profile backfill audit #67](https://github.com/KR1901/court-pace-index/actions/runs/42502614581): **passed**, including full available-to-date 2026 ingestion and chronological forward testing.
 - [Surface-specific lower-tier backfill audit #57](https://github.com/KR1901/court-pace-index/actions/runs/42502614658): **passed**.
 
-The later commits after that validated code head update documentation and the weekly research-workflow schedule; no production calculation or bundled rating asset changed. The newest standard CI cycle after those documentation/workflow edits was also green for event-population, Android, expected-aces, lower-tier and surface-specific checks. Its duplicate deep-calculation run was still executing at the latest inspection; the completed #266 result uses the same deep-audit script and test files. PR #2 remains open and unmerged; PR #1's base branch is unchanged. The repository remains public.
+The later commits after that validated code head update documentation and the weekly research-workflow schedule; no production calculation or bundled rating asset changed. The newest standard CI cycle after those documentation/workflow edits was also green for event-population, Android, expected-aces, lower-tier and surface-specific checks. Its duplicate deep-calculation run was still executing at the latest inspection; the completed #266 result uses the same deep-audit script and test files. PR #2 merged into `main` on 10 November 2026; PR #1 was merged separately on the same date. The repository remains public.
 
 
 ### 10 November 2026 — tournament CALC restoration and refreshed dataset
