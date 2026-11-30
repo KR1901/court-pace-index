@@ -37,7 +37,7 @@ The public app uses its own release signing certificate and installs alongside t
 - **Compare:** tournament-to-tournament comparisons and CPI/Surface Speed percentile divergence.
 - **Surfaces:** surface-level distributions and trends.
 - **Method:** formulas, rating bands, source provenance and limitations.
-- **Players:** calendar-year Hold%, Break% and combined H+B leaderboards, all-player search, surface splits and height groups. Cohort analysis supports Top 100, Top 500 and Top 1000; Top 100 is the default.
+- **Players:** calendar-year ATP Tour + Davis Cup singles Hold%, Break% and combined H+B leaderboards, all-player search, surface splits and height groups. Davis Cup results are included for every season present in the archive; service/return rates use only matches with valid source counters. Height groups offer an all-levels scope (including Davis Cup, Challenger and qualifying) and an ATP Tour-only scope. Cohort analysis supports Top 100, Top 500 and Top 1000; Top 100 is the default.
 - **Head to head:** searchable player selection, career meeting history and player context including ranking, age and height.
 - **Live now:** active ATP 1000/500/250 events and the Davis Cup Final 8 are shown as live targets. Earlier Davis Cup ties remain a separate completed target; once the Final 8 finishes, the two Davis Cup phases remain distinct in Completed.
 
