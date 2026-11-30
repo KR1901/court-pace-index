@@ -52,6 +52,7 @@ DATA_SOURCE = "TennisMyLife ATP Match Database"
 DATA_SOURCE_URL = "https://stats.tennismylife.org/tennis-match-database"
 USER_AGENT = "CourtPaceIndex-PrivatePlayerStats/1.0 (personal research)"
 TOUR_LEVELS = {"G", "M", "A", "F", "250", "500"}
+DAVIS_CUP_LEVELS = {"D"}
 BUCKETS = ("all", "clay", "grass", "hardAll", "hardOutdoor", "hardIndoor", "hardUnknown", "carpet")
 BASE_FIELDS = ("mp", "w", "l", "sp", "sw", "rp", "rw", "sm")
 
@@ -1313,11 +1314,20 @@ def aggregate_match_rows(
         missing = required - set(rows[0])
         if missing:
             raise RuntimeError(f"{filename} is missing required columns: {sorted(missing)}")
-    totals["sourceRows"] += len(rows)
+    if source_kind == "davis_cup":
+        totals["sourceRows"] += sum(
+            1 for row in rows
+            if (row.get("tourney_level") or "").strip().upper() in DAVIS_CUP_LEVELS
+        )
+    else:
+        totals["sourceRows"] += len(rows)
 
     for row in rows:
-        if source_kind == "tour" and (row.get("tourney_level") or "").strip().upper() not in TOUR_LEVELS:
+        level = (row.get("tourney_level") or "").strip().upper()
+        if source_kind == "tour" and level not in TOUR_LEVELS:
             totals["excludedIneligibleLevel"] += 1
+            continue
+        if source_kind == "davis_cup" and level not in DAVIS_CUP_LEVELS:
             continue
 
         tournament_id = (row.get("tourney_id") or "").strip()
@@ -1328,7 +1338,7 @@ def aggregate_match_rows(
             continue
         season = int(season_text)
 
-        if source_kind == "tour" and tournament_indoor_by_id is not None:
+        if source_kind in {"tour", "davis_cup"} and tournament_indoor_by_id is not None:
             add_tournament_indoor_setting(
                 tournament_indoor_by_id,
                 tournament_id,
@@ -1422,17 +1432,25 @@ def aggregate_files(
     current_year: int | None = None,
     current_season_match_keys: set[str] | None = None,
     current_season_stat_match_keys: set[str] | None = None,
+    current_davis_cup_match_keys: set[str] | None = None,
+    current_davis_cup_stat_match_keys: set[str] | None = None,
 ) -> tuple[
+    dict[str, dict[int, dict[str, dict[str, int]]]],
     dict[str, dict[int, dict[str, dict[str, int]]]],
     dict[str, set[str]],
     dict,
+    dict,
+    set[tuple[str, str, str, str, str]],
     set[tuple[str, str, str, str, str]],
     dict[str, set[str]],
 ]:
     aggregate: dict[str, dict[int, dict[str, dict[str, int]]]] = defaultdict(dict)
+    davis_cup_aggregate: dict[str, dict[int, dict[str, dict[str, int]]]] = defaultdict(dict)
     match_aliases: dict[str, set[str]] = defaultdict(set)
     totals = _coverage_totals()
+    davis_cup_totals = _coverage_totals()
     seen_matches: set[tuple[str, str, str, str, str]] = set()
+    seen_davis_cup_matches: set[tuple[str, str, str, str, str]] = set()
     tournament_indoor_by_id: dict[str, set[str]] = defaultdict(set)
 
     for year in years:
@@ -1456,11 +1474,29 @@ def aggregate_files(
             current_stat_match_keys=current_season_stat_match_keys,
             tournament_indoor_by_id=tournament_indoor_by_id,
         )
+        aggregate_match_rows(
+            rows, filename, "davis_cup", davis_cup_aggregate, players, match_aliases,
+            davis_cup_totals, seen_davis_cup_matches,
+            current_year=current_year,
+            current_match_keys=current_davis_cup_match_keys,
+            current_stat_match_keys=current_davis_cup_stat_match_keys,
+            tournament_indoor_by_id=tournament_indoor_by_id,
+        )
         print(
             f"{filename}: {len(rows)} source rows processed; "
-            f"{totals['matchResults']} ATP Tour match results so far"
+            f"{totals['matchResults']} ATP Tour results and "
+            f"{davis_cup_totals['matchResults']} Davis Cup results so far"
         )
-    return aggregate, match_aliases, totals, seen_matches, tournament_indoor_by_id
+    return (
+        aggregate,
+        davis_cup_aggregate,
+        match_aliases,
+        totals,
+        davis_cup_totals,
+        seen_matches,
+        seen_davis_cup_matches,
+        tournament_indoor_by_id,
+    )
 
 
 def aggregate_height_group_extra_files(
@@ -1540,9 +1576,21 @@ def build() -> dict:
     top100_snapshots = load_top100_season_snapshots(1973, current_year)
     current_season_match_keys: set[str] = set()
     current_season_stat_match_keys: set[str] = set()
-    aggregate, match_aliases, totals, seen_matches, tournament_indoor_by_id = aggregate_files(
+    current_davis_cup_match_keys: set[str] = set()
+    current_davis_cup_stat_match_keys: set[str] = set()
+    (
+        aggregate,
+        davis_cup_aggregate,
+        match_aliases,
+        totals,
+        davis_cup_totals,
+        seen_matches,
+        seen_davis_cup_matches,
+        tournament_indoor_by_id,
+    ) = aggregate_files(
         files, years, players, current_year,
         current_season_match_keys, current_season_stat_match_keys,
+        current_davis_cup_match_keys, current_davis_cup_stat_match_keys,
     )
     height_group_current_match_keys = set(current_season_match_keys)
     height_group_current_stat_match_keys = set(current_season_stat_match_keys)
@@ -1667,10 +1715,15 @@ def build() -> dict:
     current_top100_as_of = str(top100_snapshots[current_year]["asOf"])
     current_top100_source = str(top100_snapshots[current_year]["source"])
     season_rows = compact_player_seasons(aggregate)
+    davis_cup_season_rows = compact_player_seasons(davis_cup_aggregate)
     height_group_season_rows = compact_player_seasons(height_group_aggregate)
     player_rows = []
-    # Include all Top-1000 members, including players absent from the match archive.
-    archive_player_ids = set(season_rows) | set(height_group_season_rows) | set(top1000_ranks_by_player)
+    # Include all Top-1000 members and every player seen in ATP, Challenger, qualifying
+    # or Davis Cup singles history, including players with no recorded height/stat line.
+    archive_player_ids = (
+        set(season_rows) | set(davis_cup_season_rows) |
+        set(height_group_season_rows) | set(top1000_ranks_by_player)
+    )
     for player_id in archive_player_ids:
         record = players[player_id]
         height = record.get("heightCm")
@@ -1691,6 +1744,7 @@ def build() -> dict:
                     for year, rank in sorted(top1000_ranks_by_player.get(player_id, {}).items())
                 ],
                 "seasons": season_rows.get(player_id, []),
+                "davisCupSeasons": davis_cup_season_rows.get(player_id, []),
                 "heightGroupSeasons": height_group_season_rows.get(player_id, []),
             }
         )
@@ -1703,6 +1757,18 @@ def build() -> dict:
         for season in player["seasons"]
         if season["b"].get("all", {}).get("sm", 0) > 0
     })
+    davis_cup_result_seasons = sorted({
+        season["y"]
+        for player in player_rows
+        for season in player["davisCupSeasons"]
+        if season["b"].get("all", {}).get("mp", 0) > 0
+    })
+    davis_cup_stat_seasons = sorted({
+        season["y"]
+        for player in player_rows
+        for season in player["davisCupSeasons"]
+        if season["b"].get("all", {}).get("sm", 0) > 0
+    })
     payload = {
         "meta": {
             "generated": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
@@ -1712,6 +1778,8 @@ def build() -> dict:
             "tournamentIndoorById": compact_tournament_indoor_settings(tournament_indoor_by_id),
             "currentSeasonMatchKeys": sorted(current_season_match_keys),
             "currentSeasonStatMatchKeys": sorted(current_season_stat_match_keys),
+            "currentSeasonDavisCupMatchKeys": sorted(current_davis_cup_match_keys),
+            "currentSeasonDavisCupStatMatchKeys": sorted(current_davis_cup_stat_match_keys),
             "heightGroupCurrentSeasonMatchKeys": sorted(height_group_current_match_keys),
             "heightGroupCurrentSeasonStatMatchKeys": sorted(height_group_current_stat_match_keys),
             "currentSeasonChallengerSourceMtime": extra_source_mtimes.get("challenger", ""),
@@ -1720,6 +1788,11 @@ def build() -> dict:
                 "tour": totals,
                 "challengerAndQualifying": extra_coverage,
             },
+            "davisCupCoverage": davis_cup_totals,
+            "davisCupPlayers": sum(1 for player in player_rows if player["davisCupSeasons"]),
+            "davisCupFirstSeason": 1968,
+            "davisCupResultsAvailableSeasons": davis_cup_result_seasons,
+            "davisCupStatsAvailableSeasons": davis_cup_stat_seasons,
             "players": len(player_rows),
             "playersWithHeight": height_count,
             "heightEnrichment": {
@@ -1788,7 +1861,7 @@ def build() -> dict:
             "sourceUrl": DATA_SOURCE_URL,
             "seasonDefinition": "Calendar year in the TML tournament ID; not a rolling 52-week window.",
             "statistics": "Hold% = service games won / service games played. Break% = return games won / return games played. Combined = Hold% + Break%.",
-            "sampleNote": "Ranking tables use ATP Tour-level singles main-draw results. Height-group statistics use the separate heightGroupSeasons scope: ATP Tour main draws plus ATP Challenger main draws and ATP Tour qualifying where the source is available. Results include retirements in W-L; walkovers and no-play defaults are excluded. Retirement match statistics are not used for Hold/Break because the match sample is partial. Missing or inconsistent stat lines contribute results but no service/return games.",
+            "sampleNote": "ATP Tour rankings use Grand Slam, Masters, ATP Finals, ATP 500 and ATP 250 main-draw singles. The separate Davis Cup ledger includes every identified Davis Cup singles result in the annual archive from 1968 onward. Davis Cup and ATP rows remain separately stored and are combined only when the Players screen's All competitions scope is selected. Height-group ATP scope includes ATP Tour, Challenger and qualifying results. Retirements count in W-L but partial-match service/return statistics are excluded; walkovers and no-play defaults are excluded. Missing or inconsistent stat lines contribute results but no service/return games.",
             "environmentNote": "TML indoor Yes/No values and equivalent I/O, Boolean and 1/0 encodings are normalized. Unknown hard-court settings stay in All hard but not in Indoor hard or Outdoor hard.",
             "statsAvailableSeasons": stat_seasons,
             "heightGroupStatsAvailableSeasons": sorted({
@@ -1799,7 +1872,10 @@ def build() -> dict:
             }),
             "tourLevels": sorted(TOUR_LEVELS),
             "coverage": totals,
-            "playersWithEligibleArchiveResults": len(season_rows),
+            "playersWithEligibleArchiveResults": sum(
+                1 for player in player_rows
+                if player["seasons"] or player["heightGroupSeasons"] or player["davisCupSeasons"]
+            ),
             "usage": "Personal, educational and non-commercial research only. Keep TML-derived assets private and do not redistribute or use commercially. Supplementary biographical heights from Jeff Sackmann / Tennis Abstract are under CC BY-NC-SA 4.0; credit Jeff Sackmann and preserve applicable share-alike terms for permitted redistribution.",
             "heightBandsCm": [
                 {"id": "under183", "minCm": None, "maxCm": 182, "label": "Under 1.83 m"},
