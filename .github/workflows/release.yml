@@ -1,15 +1,16 @@
 name: Release signed Android APK
 
 on:
-  # Wait for the full historical and bundled dataset refresh after a code/version push.
-  # This prevents the signed APK from racing ahead with the previous pace_dataset.json.
+  # Wait for whichever production data refreshes are triggered by a main-branch push.
+  # The release job waits for a sibling refresh with the same head SHA before packaging.
   workflow_run:
-    workflows: ["Refresh dataset"]
+    workflows: ["Refresh dataset", "Refresh Player Stats"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: write
 
 concurrency:
@@ -27,6 +28,59 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+
+      - name: Wait for sibling production data refresh
+        if: ${{ github.event_name == 'workflow_run' }}
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const current = context.payload.workflow_run;
+            const siblingName = current.name === "Refresh Player Stats"
+              ? "Refresh dataset"
+              : "Refresh Player Stats";
+            const { owner, repo } = context.repo;
+            const workflows = await github.paginate(github.rest.actions.listRepoWorkflows, {
+              owner, repo, per_page: 100,
+            });
+            const siblingWorkflow = workflows.find((workflow) => workflow.name === siblingName);
+            if (!siblingWorkflow) {
+              throw new Error(`Could not locate sibling workflow: ${siblingName}`);
+            }
+
+            const findSiblingRun = async () => {
+              const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
+                owner, repo, workflow_id: siblingWorkflow.id,
+                branch: "main", event: "push", per_page: 100,
+              });
+              return runs.find((run) => run.head_sha === current.head_sha) ?? null;
+            };
+
+            // Both workflows are created by the same push. Allow the sibling run
+            // to appear in the Actions API before treating it as not applicable.
+            const discoveryDeadline = Date.now() + 10 * 60 * 1000;
+            let siblingRun = await findSiblingRun();
+            while (!siblingRun && Date.now() < discoveryDeadline) {
+              await new Promise((resolve) => setTimeout(resolve, 15000));
+              siblingRun = await findSiblingRun();
+            }
+            if (!siblingRun) {
+              core.info(`No ${siblingName} run was triggered for ${current.head_sha}; no sibling refresh is required.`);
+              return;
+            }
+
+            core.info(`Waiting for ${siblingName} run #${siblingRun.run_number} at ${current.head_sha}.`);
+            while (siblingRun.status !== "completed") {
+              await new Promise((resolve) => setTimeout(resolve, 15000));
+              siblingRun = await github.rest.actions.getWorkflowRun({
+                owner, repo, run_id: siblingRun.id,
+              }).then((response) => response.data);
+            }
+            if (siblingRun.conclusion !== "success") {
+              throw new Error(
+                `${siblingName} run #${siblingRun.run_number} finished with ${siblingRun.conclusion}; refusing to release from a partial data refresh.`,
+              );
+            }
+            core.info(`${siblingName} run #${siblingRun.run_number} succeeded.`);
 
       - name: Verify bundled Davis Cup schedule and no provisional live rating
         shell: bash
@@ -153,6 +207,41 @@ jobs:
               + "; TML 2026 annual/Final 8 CALC="
               + ("present" if davis_2026 and final8_2026 else "withheld")
               + "; only Final 8 is live; no provisional rating is packaged."
+          )
+          PY
+
+      - name: Verify bundled Player Stats includes Davis Cup history
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          bundled = Path("app/src/main/assets/player_stats.json")
+          published = Path("data/player_stats.json")
+          if not bundled.is_file() or not published.is_file():
+              raise SystemExit("Player Stats asset or published source file is missing.")
+          if bundled.read_bytes() != published.read_bytes():
+              raise SystemExit("Bundled and published Player Stats files differ.")
+
+          payload = json.loads(bundled.read_text(encoding="utf-8"))
+          meta = payload.get("meta", {})
+          coverage = meta.get("davisCupCoverage", {})
+          players = payload.get("players", [])
+          assert coverage.get("level") == "D", "Player Stats asset does not identify Davis Cup level D."
+          assert coverage.get("matchResults", 0) > 0, "Player Stats asset contains no Davis Cup match results."
+          assert coverage.get("matchesWithValidStats", 0) > 0, "Davis Cup Hold/Break coverage is missing."
+          assert coverage.get("firstResultSeason") is not None
+          assert coverage.get("lastResultSeason") >= coverage.get("firstResultSeason")
+          assert coverage.get("lastResultSeason") <= meta.get("lastSeason", 0)
+          assert coverage.get("seasonsWithResults", 0) > 0
+          dc_players = sum(bool(player.get("davisCupSeasons")) for player in players)
+          assert dc_players > 0, "No player has a Davis Cup seasonal ledger."
+          print(
+              f"Verified Player Stats: {len(players)} players, {dc_players} with Davis Cup seasons, "
+              f"{coverage['matchResults']} Davis Cup results across "
+              f"{coverage['firstResultSeason']}–{coverage['lastResultSeason']}."
           )
           PY
 

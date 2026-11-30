@@ -89,7 +89,10 @@ data class PlayerStatsMeta(
     val seasonDefinition: String = "",
     val statistics: String = "",
     val sampleNote: String = "",
+    /** Seasons with valid ATP Tour + Davis Cup service/return inputs (Rankings scope). */
     val statsAvailableSeasons: List<Int> = emptyList(),
+    /** Seasons with valid ATP Tour-only service/return inputs (ATP Tour-only Height Groups). */
+    val atpTourStatsAvailableSeasons: List<Int> = emptyList(),
     val tourLevels: List<String> = emptyList(),
     val usage: String = "",
     val playersWithEligibleArchiveResults: Int = 0,
@@ -98,7 +101,7 @@ data class PlayerStatsMeta(
     val tournamentIndoorById: Map<String, String> = emptyMap(),
     val currentSeasonMatchKeys: List<String> = emptyList(),
     val currentSeasonStatMatchKeys: List<String> = emptyList(),
-    /** Dedupe keys for ATP Tour + Challenger + qualifying matches used only by Height Groups. */
+    /** Dedupe keys for ATP Tour + Davis Cup + Challenger + qualifying matches used by the all-levels Height Groups ledger. */
     val heightGroupCurrentSeasonMatchKeys: List<String> = emptyList(),
     val heightGroupCurrentSeasonStatMatchKeys: List<String> = emptyList(),
     val currentSeasonChallengerSourceMtime: String = "",
@@ -112,6 +115,8 @@ data class PlayerStatsMeta(
     val liveUpdatedAt: String? = null,
     val liveMatchCount: Int = 0,
     val liveEnrichedMatchCount: Int = 0,
+    val davisCupLiveMatchCount: Int = 0,
+    val davisCupLiveEnrichedMatchCount: Int = 0,
 )
 
 @Serializable
@@ -122,11 +127,14 @@ data class PlayerStatsPlayer(
     val heightCm: Int? = null,
     val heightSource: String? = null,
     val currentRank: Int? = null,
+    /** ATP Tour-level main-draw singles statistics. */
     val seasons: List<PlayerSeasonStats> = emptyList(),
+    /** Davis Cup singles statistics, kept separate for explicit ATP-only comparisons. */
+    val davisCupSeasons: List<PlayerSeasonStats> = emptyList(),
     val top100RanksBySeason: List<PlayerTop100SeasonRank> = emptyList(),
     /** Year-specific rank membership through rank 1000; older assets may omit this field. */
     val top1000RanksBySeason: List<PlayerTop1000SeasonRank> = emptyList(),
-    /** ATP Tour + Challenger + ATP qualifying stats, kept separate from the Tour-only Rankings view. */
+    /** ATP Tour + Davis Cup + Challenger + ATP qualifying stats, kept separate from ATP Tour-only Height Groups. */
     val heightGroupSeasons: List<PlayerSeasonStats> = emptyList(),
 )
 

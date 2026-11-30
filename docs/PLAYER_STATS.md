@@ -2,7 +2,7 @@
 
 ## Purpose and isolation
 
-Player Stats is a separate annual ATP statistics module. It does not reuse or modify CPI readings, tournament Surface Speed ratings, the live ATP calculation, its baseline, `PaceData`, or `AppViewModel`. The Android screen reads its own `player_stats.json` asset through `PlayerStatsRepository`.
+Player Stats is a separate calendar-year ATP Tour and Davis Cup singles statistics module. It does not reuse or modify CPI readings, tournament Surface Speed ratings, the live ATP calculation, its baseline, `PaceData`, or `AppViewModel`. The Android screen reads its own `player_stats.json` asset through `PlayerStatsRepository`.
 
 The independent builder is `tools/build_player_stats.py`. It downloads source CSVs into the temporary `.cache/player_stats/` directory and writes two byte-identical outputs:
 
@@ -13,11 +13,11 @@ Raw CSVs and raw ranking API responses are not committed. The dedicated Player S
 
 ## Player directory and calendar-year coverage
 
-The directory includes every player with at least one eligible ATP tour-level singles main-draw result in the source archive, plus any player appearing in a year-specific Top 100 snapshot if that player is not present in the match archive. It does not include roster-only players with no eligible archive result. Players remain searchable when their match result exists but their height or service/return statistics are missing.
+The directory includes every player with at least one eligible ATP Tour-level singles main-draw or Davis Cup singles result in the source archive, plus players appearing in a year-specific Top 1000 ranking snapshot even when they have no match result in that archive. It is not limited to the current Top 100 or Top 1000. Players remain searchable when their result exists but their height or service/return statistics are missing.
 
-Included ATP competition levels are Grand Slams, Masters, ATP 500, ATP 250 and the ATP Finals. Qualifying, Challenger, Futures, doubles, Davis Cup and exhibitions are excluded. This keeps the population consistent with the ATP tour-level main-draw analysis.
+The main Rankings ledger contains ATP Tour main draws and Davis Cup singles. It includes Grand Slams, Masters, ATP 500, ATP 250, ATP Finals and Davis Cup level D. The separate Davis Cup ledger preserves those results for auditability and ATP-only comparisons. The all-levels Height Groups scope combines ATP Tour main draws, Davis Cup singles, ATP Challenger main draws and ATP Tour qualifying where source files are available. The explicit ATP Tour-only Height Groups scope excludes Davis Cup, Challenger and qualifying. Doubles, Futures and exhibitions are not included.
 
-The year selector uses the calendar year in the tournament ID, with the tournament date as fallback only when that ID has no valid year. It is not a rolling 52-week view. Tour-level match results are available across the historical archive; reliable service/return box-score fields are much more complete from the modern match-stat era, generally 1991 onward. Each season and surface retains its real denominators, and unavailable values are left blank rather than estimated.
+The year selector uses the calendar year in the tournament ID, with the tournament date as fallback only when that ID has no valid year. It is not a rolling 52-week view. Davis Cup and ATP Tour result rows are included as far back as the source archive records them (the source describes historical ATP match data from 1968 onward). Reliable service/return box-score fields are much more complete from the modern match-stat era, generally 1991 onward, and Davis Cup service/return counters are available only for some recent matches/seasons. Each season and surface retains its real denominators; unavailable values are left blank rather than estimated.
 
 Played retirements count in W–L, but partial-match service/return statistics are excluded. Walkovers, no-play defaults and abandoned matches are excluded. A played result with missing or inconsistent service/return counters still contributes to W–L but not to Hold% or Break%.
 
@@ -39,7 +39,15 @@ The match archive supplies service games played and break points faced/saved for
 
 The six service-game / break-point counters must be present and internally consistent. Breaks conceded cannot exceed service games played, and break points saved cannot exceed break points faced. Invalid or missing counters never become zeroes. Aggregation uses total game numerators and denominators across the season; it does not average percentages match by match.
 
-The three descending leaderboards are Hold%, Break% and H+B. The default qualification threshold is 100 relevant games: service games for Hold, return games for Break, and at least 100 of each for H+B. The UI allows 0, 50, 100 or 250 games. Players below the selected threshold remain searchable and are labelled low-sample/unranked.
+The three descending leaderboards are Hold%, Break% and H+B. Rankings combine ATP Tour and Davis Cup singles by summing the actual game totals and denominators from both source ledgers before computing the percentages. Davis Cup is not given a separate weight or averaged as a percentage. The default qualification threshold is 100 relevant games: service games for Hold, return games for Break, and at least 100 of each for H+B. The UI allows 0, 50, 100 or 250 games. Players below the selected threshold remain searchable and are labelled low-sample/unranked.
+
+## Davis Cup data coverage
+
+Davis Cup singles are identified by the source's `tourney_level = D` rows in the annual ATP match CSVs and kept in the `davisCupSeasons` ledger for every player and calendar year where the archive has a completed result. The `meta.davisCupCoverage` block reports the exact first and last calendar seasons with a completed Davis Cup result in the selected annual files, the number of result-bearing seasons, total match results, matches with valid Hold/Break inputs, matches without valid stats and year-by-year totals. The range is derived from the actual downloaded records rather than inferred from the source's advertised historical span. This is source coverage, not a claim that every historical rubber has a service box score.
+
+Played retirements count in Davis Cup W–L but do not contribute partial-match Hold/Break inputs. Walkovers and no-play rows are excluded. Missing/inconsistent service-game or break-point counters never become zeroes and are never inferred from the score. As a result, older Davis Cup seasons can have W–L data while their Hold%, Break% and H+B values remain unavailable.
+
+The default Rankings leaderboard combines ATP Tour and Davis Cup. The default all-levels Height Groups ledger also includes Davis Cup; selecting ATP Tour only switches back to the ATP-only `seasons` ledger.
 
 ## Surface and indoor/outdoor filters
 
@@ -104,12 +112,12 @@ The archive workflow runs weekly and refreshes the repository's generated Player
 
 The app uses a separate Player Stats-only updater. It reads TennisMyLife's `api/data-files` manifest and compares the published modification time for:
 
-- `ongoing_tourneys.csv` — newly completed ATP matches from ongoing tour events.
+- `ongoing_tourneys.csv` — newly completed ATP Tour and Davis Cup singles matches from ongoing events.
 - `YYYY.csv` for the current calendar year — results once they are included in the annual archive.
 
 The two feeds are reconciled using the same stable identity key: tournament ID, match number and the two sorted ATP player IDs. The static archive builder records the current-season keys it already contains. The on-device updater stores the keys it has applied in a private app cache, so moving a match from the ongoing feed into the annual file cannot double-count it.
 
-When a new eligible match appears, both players' W–L, service-game and return-game counters are updated for All surfaces and the corresponding surface/environment buckets. New player IDs are added to the directory automatically; this is not limited to the current Top 100. The updater validates `best_of` and the completed set score before counting a normal result, so partial/in-progress scores are ignored. Explicit played retirements count in W–L but partial-match game statistics are excluded. Walkovers/no-play results are excluded. Invalid or missing game counters contribute W–L only and are never guessed. The updater tracks result keys separately from valid-stat keys: when a final score arrives before the provider's game counters, W–L is counted once and Hold%/Break% are enriched later when those counters appear.
+When a new eligible ATP Tour or Davis Cup singles match appears, both players' W–L, service-game and return-game counters are updated in the correct source ledger for All surfaces and the corresponding surface/environment buckets. Davis Cup results also update the expanded all-levels Height Groups ledger, but never the ATP Tour-only ledger. New player IDs are added to the directory automatically; this is not limited to the current Top 100. The updater validates `best_of` and the completed set score before counting a normal result, so partial/in-progress scores are ignored. Explicit played retirements count in W–L but partial-match game statistics are excluded. Walkovers/no-play results are excluded. Invalid or missing game counters contribute W–L only and are never guessed. The updater tracks result keys separately from valid-stat keys: when a final score arrives before the provider's game counters, W–L is counted once and Hold%/Break% are enriched later when those counters appear.
 
 While any app screen is in the foreground, the app checks the source immediately and approximately every 15 seconds after each check completes. The Player Stats screen observes the shared live state, so updates continue while another tab is selected. WorkManager also schedules an immediate one-time check on app launch and connected-network background checks with a 15-minute periodic interval. Android may defer background work for battery and system scheduling reasons; foreground checks are more frequent. If the device is offline or the provider is unavailable, the last saved statistics remain visible and the app retries automatically.
 

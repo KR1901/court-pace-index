@@ -98,7 +98,7 @@ fun PlayerStatsHost() {
                     " · +" + live.addedMatches + " results · " + live.enrichedMatches + " stats enriched"
             } ?: "Automatic sync scheduled"
             providerStatus = live.providerDataUpdatedAt?.let {
-                "ATP files last changed " +
+                "ATP/Davis Cup source files last changed " +
                     (PlayerStatsDateTime.formatTimestamp(it, includeSeconds = false) ?: "time unavailable")
             } ?: "ATP source timestamp unavailable"
             providerIsStale = live.providerDataIsStale
@@ -130,7 +130,7 @@ fun PlayerStatsScreen(
     val colors = PaceTheme.colors
     val years = remember(asset) {
         asset.players.asSequence()
-            .flatMap { (it.seasons + it.heightGroupSeasons).asSequence() }
+            .flatMap { (it.seasons + it.davisCupSeasons + it.heightGroupSeasons).asSequence() }
             .map { it.y }
             .distinct()
             .sortedDescending()
@@ -306,12 +306,25 @@ fun PlayerStatsScreen(
             }
         }
 
+        if (mode == PlayerStatsMode.RANKINGS) {
+            item {
+                Text(
+                    text = "Rankings include ATP Tour and Davis Cup singles.",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = TextStyle(fontSize = 10.5.sp),
+                    color = colors.textFaint,
+                )
+            }
+        }
+
         if (
             (mode == PlayerStatsMode.RANKINGS && year !in asset.meta.statsAvailableSeasons) ||
             (mode == PlayerStatsMode.HEIGHT_GROUPS &&
                 year !in (if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
                     asset.meta.heightGroupStatsAvailableSeasons.ifEmpty { asset.meta.statsAvailableSeasons }
-                } else asset.meta.statsAvailableSeasons))
+                } else asset.meta.atpTourStatsAvailableSeasons.ifEmpty {
+                    asset.meta.statsAvailableSeasons
+                }))
         ) {
             item {
                 GlassNote(
@@ -357,9 +370,9 @@ fun PlayerStatsScreen(
                     }
                     Text(
                         text = if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
-                            "Includes ATP Tour main draws, ATP Challenger main draws and ATP Tour qualifying."
+                            "Includes ATP Tour main draws, Davis Cup singles, ATP Challenger main draws and ATP Tour qualifying."
                         } else {
-                            "ATP Tour main-draw singles only. Challenger and qualifying matches are excluded."
+                            "ATP Tour main-draw singles only. Davis Cup, Challenger and qualifying matches are excluded."
                         },
                         style = TextStyle(fontSize = 10.5.sp),
                         color = colors.textFaint,

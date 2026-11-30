@@ -4,6 +4,9 @@ from datetime import date
 
 from build_player_stats import (
     add_player_match,
+    aggregate_match_rows,
+    _coverage_totals,
+    merge_aggregates,
     add_tournament_indoor_setting,
     compact_tournament_indoor_settings,
     height_band_id,
@@ -133,6 +136,91 @@ class PlayerStatsFormulaTest(unittest.TestCase):
         self.assertEqual(stats["rw"], 1)
         self.assertEqual(stats["sm"], 1)
         self.assertNotIn(2025, aggregate["P1"])
+
+    def test_davis_cup_singles_are_kept_separate_and_included_in_all_level_aggregates(self):
+        row = {
+            "tourney_id": "2026-DC-01",
+            "tourney_name": "Davis Cup Qualifier",
+            "surface": "Clay",
+            "indoor": "No",
+            "tourney_date": "20260206",
+            "tourney_level": "D",
+            "match_num": "1",
+            "winner_id": "P1",
+            "winner_name": "Davis Cup Winner",
+            "winner_ht": "188",
+            "winner_ioc": "IND",
+            "loser_id": "P2",
+            "loser_name": "Davis Cup Loser",
+            "loser_ht": "190",
+            "loser_ioc": "USA",
+            "score": "6-4 6-3",
+            "w_SvGms": "9",
+            "w_bpFaced": "2",
+            "w_bpSaved": "2",
+            "l_SvGms": "8",
+            "l_bpFaced": "4",
+            "l_bpSaved": "2",
+        }
+        players = {}
+        aliases = defaultdict(set)
+        atp_aggregate = defaultdict(dict)
+        davis_cup_aggregate = defaultdict(dict)
+        totals = _coverage_totals()
+        seen = set()
+        dc_coverage = {}
+        current_keys = set()
+        current_stat_keys = set()
+
+        aggregate_match_rows(
+            [row], "2026.csv", "tour", atp_aggregate, players, aliases, totals, seen,
+            current_year=2026,
+            current_match_keys=current_keys,
+            current_stat_match_keys=current_stat_keys,
+            davis_cup_aggregate=davis_cup_aggregate,
+            davis_cup_coverage_by_season=dc_coverage,
+        )
+
+        self.assertEqual(dict(atp_aggregate), {})
+        winner = davis_cup_aggregate["P1"][2026]["all"]
+        loser = davis_cup_aggregate["P2"][2026]["all"]
+        self.assertEqual((winner["mp"], winner["w"], winner["l"]), (1, 1, 0))
+        self.assertEqual((winner["sp"], winner["sw"], winner["rp"], winner["rw"]), (9, 9, 8, 2))
+        self.assertEqual((loser["mp"], loser["w"], loser["l"]), (1, 0, 1))
+        self.assertEqual((loser["sp"], loser["sw"], loser["rp"], loser["rw"]), (8, 6, 9, 0))
+
+        expanded = merge_aggregates(atp_aggregate, davis_cup_aggregate)
+        self.assertEqual(expanded["P1"][2026]["all"]["mp"], 1)
+        self.assertEqual(expanded["P2"][2026]["all"]["mp"], 1)
+        self.assertEqual(current_keys, {"2026-DC-01|1|P1|P2"})
+        self.assertEqual(current_stat_keys, current_keys)
+        self.assertEqual(dc_coverage[2026]["sourceRows"], 1)
+        self.assertEqual(dc_coverage[2026]["matchResults"], 1)
+        self.assertEqual(dc_coverage[2026]["matchesWithValidStats"], 1)
+        self.assertEqual(dc_coverage[2026]["matchesWithoutValidStats"], 0)
+
+    def test_davis_cup_results_without_valid_box_scores_still_count_in_win_loss(self):
+        row = {
+            "tourney_id": "2026-DC-02", "tourney_name": "Davis Cup Tie",
+            "surface": "Hard", "indoor": "I", "tourney_date": "20260207",
+            "tourney_level": "D", "match_num": "2",
+            "winner_id": "P1", "winner_name": "Winner", "winner_ht": "188", "winner_ioc": "IND",
+            "loser_id": "P2", "loser_name": "Loser", "loser_ht": "190", "loser_ioc": "USA",
+            "score": "6-4 6-3", "w_SvGms": "", "w_bpFaced": "", "w_bpSaved": "",
+            "l_SvGms": "", "l_bpFaced": "", "l_bpSaved": "",
+        }
+        dc_aggregate = defaultdict(dict)
+        coverage = {}
+        aggregate_match_rows(
+            [row], "2026.csv", "tour", defaultdict(dict), {}, defaultdict(set),
+            _coverage_totals(), set(), davis_cup_aggregate=dc_aggregate,
+            davis_cup_coverage_by_season=coverage,
+        )
+        bucket = dc_aggregate["P1"][2026]["all"]
+        self.assertEqual((bucket["mp"], bucket["w"], bucket["sp"], bucket["sm"]), (1, 1, 0, 0))
+        self.assertEqual(coverage[2026]["matchResults"], 1)
+        self.assertEqual(coverage[2026]["matchesWithValidStats"], 0)
+        self.assertEqual(coverage[2026]["matchesWithoutValidStats"], 1)
 
     def test_match_identity_is_stable_across_winner_loser_order(self):
         first = match_identity_key("2026-429", "38", "M0QI", "C0C8")
