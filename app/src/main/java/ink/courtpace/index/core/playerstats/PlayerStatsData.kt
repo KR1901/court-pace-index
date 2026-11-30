@@ -89,7 +89,10 @@ data class PlayerStatsMeta(
     val seasonDefinition: String = "",
     val statistics: String = "",
     val sampleNote: String = "",
+    /** Seasons with valid ATP Tour + Davis Cup service/return inputs (Rankings scope). */
     val statsAvailableSeasons: List<Int> = emptyList(),
+    /** Seasons with valid ATP Tour-only service/return inputs (ATP Tour-only Height Groups). */
+    val atpTourStatsAvailableSeasons: List<Int> = emptyList(),
     val tourLevels: List<String> = emptyList(),
     val usage: String = "",
     val playersWithEligibleArchiveResults: Int = 0,
