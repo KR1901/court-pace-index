@@ -49,4 +49,10 @@ Existing `actions: write` permissions are intentionally retained where already c
 
 Push-triggered build and refresh workflows use `main` as the production branch. Research workflows retain manual dispatch and schedules; their pull-request triggers target `main` rather than the historical merged development branch. The distinct PR/path filters remain in place so expensive audits run only for relevant changes. The Player Stats refresh does not self-trigger from edits to its workflow file; its build still runs for changes to the Player Stats builder, tests or source overrides, and on its existing weekly schedule or manual dispatch.
 
-No production release trigger, release asset name, signing secret name, job name or calculation implementation is changed by this maintenance policy.
+## Branch retirement
+
+The repository-native `delete_branch_on_merge` setting is currently disabled. The checked-in `.github/workflows/branch-retirement.yml` supplies guarded automation for eligible same-repository merged PR head branches. It skips protected branches, fork-owned branches and any branch referenced by an open PR.
+
+The initial retirement allowlist contains the 17 stale refs recorded in `docs/BRANCH_RETIREMENT_AUDIT.md`. Each candidate is re-fetched and is deleted only when its exact current tip is an ancestor of current `main`, with a final SHA and open-PR check immediately before deletion. The squash-merged `chore/cleanup` branch is handled separately by validating the exact merged PR #54 and matching head SHA. No other historical or unique-work branches are targeted.
+
+The release asset name, signing secret names, job name and calculation implementation are unchanged. Production releases are handed off only after a successful push-triggered dataset refresh, with manual dispatch retained for an explicit recovery run.

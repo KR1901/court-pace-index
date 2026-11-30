@@ -1,0 +1,236 @@
+name: Retire merged and stale branches
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/branch-retirement.yml"
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: branch-retirement-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  retire:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.merged == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out current main and branch history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Retire only verified merged or obsolete branch refs
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { execFileSync } = require("node:child_process");
+            const { owner, repo } = context.repo;
+            const fullName = `${owner}/${repo}`;
+            const isNotFound = (error) => error.status === 404;
+
+            const staleCandidates = [
+              "analysis/expected-aces-formula-comparison",
+              "fix/chronological-loeo-davis-cup-coverage",
+              "fix/completed-events-use-final-loeo-calc",
+              "fix/davis-cup-source-coverage-diagnostics",
+              "fix/davis-cup-tml-live-and-loeo-research",
+              "fix/davis-cup-validated-history-window",
+              "fix/daviscup-calc-window-2016-2024",
+              "fix/dynamic-current-season-ta-comparison-tests",
+              "fix/exclude-davis-cup-ta-fallback",
+              "fix/live-tournament-discovery-and-refresh",
+              "fix/match-level-chronology-utc",
+              "fix/serialize-dataset-publish-workflows",
+              "maintenance/actions-quota-guardrails-2026-11-17",
+              "maintenance/actions-usage-2026-11-17",
+              "maintenance/keep-test-only-changes-out-of-full-refresh",
+              "release/4.1.5-and-version-refresh-trigger",
+              "research/loeo-normalisation-crossfit-audit",
+            ];
+
+            async function getRef(branch) {
+              try {
+                return (await github.rest.git.getRef({
+                  owner, repo, ref: `heads/${branch}`,
+                })).data;
+              } catch (error) {
+                if (isNotFound(error)) return null;
+                throw error;
+              }
+            }
+
+            async function openPullsReferencing(branch) {
+              const pulls = await github.paginate(github.rest.pulls.list, {
+                owner, repo, state: "open", per_page: 100,
+              });
+              return pulls.filter((pull) =>
+                pull.head.ref === branch || pull.base.ref === branch
+              );
+            }
+
+            async function deleteIfSafe(branch, expectedSha, requireMergedPr = null) {
+              const current = await getRef(branch);
+              if (!current) {
+                core.info(`SKIP ${branch}: ref is already absent.`);
+                return false;
+              }
+              if (current.object.sha !== expectedSha) {
+                core.warning(`SKIP ${branch}: tip changed after it was reviewed.`);
+                return false;
+              }
+
+              const references = await openPullsReferencing(branch);
+              if (references.length) {
+                core.warning(`SKIP ${branch}: referenced by open PR(s) ${references.map(p => p.number).join(", ")}.`);
+                return false;
+              }
+
+              let branchInfo;
+              try {
+                branchInfo = await github.rest.repos.getBranch({
+                  owner, repo, branch,
+                });
+              } catch (error) {
+                if (isNotFound(error)) {
+                  core.info(`SKIP ${branch}: ref disappeared during verification.`);
+                  return false;
+                }
+                throw error;
+              }
+              if (branchInfo.data.protected) {
+                core.warning(`SKIP ${branch}: branch is protected.`);
+                return false;
+              }
+
+              if (requireMergedPr !== null) {
+                const pr = (await github.rest.pulls.get({
+                  owner, repo, pull_number: requireMergedPr,
+                })).data;
+                if (
+                  !pr.merged ||
+                  pr.head.ref !== branch ||
+                  pr.head.repo?.full_name !== fullName ||
+                  pr.head.sha !== expectedSha
+                ) {
+                  core.warning(`SKIP ${branch}: expected merged PR #${requireMergedPr} does not match this exact branch tip.`);
+                  return false;
+                }
+              } else {
+                // Fetch the exact current tip and main. Delete only if the entire
+                // branch tip is already reachable from current main.
+                try {
+                  execFileSync("git", [
+                    "fetch", "--no-tags", "origin",
+                    `+refs/heads/${branch}:refs/remotes/origin/${branch}`,
+                    "refs/heads/main:refs/remotes/origin/main",
+                  ], { stdio: "ignore" });
+                } catch {
+                  core.warning(`SKIP ${branch}: could not fetch the exact remote ref for verification.`);
+                  return false;
+                }
+
+                const fetchedSha = execFileSync("git", [
+                  "rev-parse", `refs/remotes/origin/${branch}`,
+                ], { encoding: "utf8" }).trim();
+                const mainSha = execFileSync("git", [
+                  "rev-parse", "refs/remotes/origin/main",
+                ], { encoding: "utf8" }).trim();
+
+                if (fetchedSha !== expectedSha) {
+                  core.warning(`SKIP ${branch}: remote tip changed during verification.`);
+                  return false;
+                }
+
+                try {
+                  execFileSync("git", [
+                    "merge-base", "--is-ancestor", fetchedSha, mainSha,
+                  ], { stdio: "ignore" });
+                } catch {
+                  core.warning(`SKIP ${branch}: contains commits not reachable from main.`);
+                  return false;
+                }
+              }
+
+              // Final lease-like check immediately before deletion.
+              const finalRef = await getRef(branch);
+              if (!finalRef || finalRef.object.sha !== expectedSha) {
+                core.warning(`SKIP ${branch}: ref moved during final verification.`);
+                return false;
+              }
+
+              const finalReferences = await openPullsReferencing(branch);
+              if (finalReferences.length) {
+                core.warning(`SKIP ${branch}: a new open PR now references it.`);
+                return false;
+              }
+
+              await github.rest.git.deleteRef({
+                owner, repo, ref: `heads/${branch}`,
+              });
+              core.info(`DELETED ${branch} (${expectedSha}).`);
+              return true;
+            }
+
+            let deleted = 0;
+            let skipped = 0;
+
+            if (context.eventName === "pull_request") {
+              const pr = context.payload.pull_request;
+              const branch = pr.head.ref;
+              const headRepo = pr.head.repo?.full_name;
+              if (
+                pr.merged &&
+                headRepo === fullName &&
+                branch !== "main" &&
+                pr.head.sha
+              ) {
+                if (await deleteIfSafe(branch, pr.head.sha)) deleted += 1;
+                else skipped += 1;
+              } else {
+                core.info("No eligible same-repository merged PR head branch to delete.");
+              }
+            } else {
+              // PR #54 was squash-merged. Its branch tip is not an ancestor of
+              // main by design, so verify its exact merged PR record separately.
+              const candidates = [
+                ...staleCandidates.map((name) => ({ name, mergedPr: null })),
+                { name: "chore/cleanup", mergedPr: 54 },
+              ];
+
+              for (const candidate of candidates) {
+                const ref = await getRef(candidate.name);
+                if (!ref) {
+                  core.info(`SKIP ${candidate.name}: ref is already absent.`);
+                  continue;
+                }
+                const ok = await deleteIfSafe(
+                  candidate.name,
+                  ref.object.sha,
+                  candidate.mergedPr,
+                );
+                if (ok) deleted += 1;
+                else skipped += 1;
+              }
+            }
+
+            await core.summary
+              .addHeading("Branch retirement result")
+              .addTable([
+                [{ data: "Metric", header: true }, { data: "Count", header: true }],
+                ["Deleted", String(deleted)],
+                ["Skipped / protected", String(skipped)],
+              ])
+              .addRaw("Branches are deleted only after fresh open-PR, protection and commit-reachability checks.\n")
+              .write();
+
+            core.info(`Branch retirement finished: ${deleted} deleted, ${skipped} skipped.`);
