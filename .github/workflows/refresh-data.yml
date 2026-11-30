@@ -10,7 +10,7 @@ name: Refresh dataset
 
 on:
   push:
-    branches: [main, chore/cleanup]
+    branches: [main]
     paths:
       # Calculation, dataset, test-guard and refresh-workflow changes run a full data rebuild.
       - 'tools/compute_speed.py'
