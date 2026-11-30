@@ -506423,19 +506423,7 @@
    "venueCountry": "ITA"
   }
  ],
- "live": [
-  {
-   "t": "daviscupfinal8",
-   "s": 2026,
-   "status": "in_progress",
-   "start": "2026-11-24",
-   "end": "2026-11-29",
-   "round": "Final 8",
-   "matches": null,
-   "asOf": "2026-11-25T00:00:00Z",
-   "slug": "davis-cup-final-8-2026"
-  }
- ],
+ "live": [],
  "liveSchedule": [
   {
    "t": "paris",
