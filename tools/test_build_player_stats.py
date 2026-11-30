@@ -4,6 +4,8 @@ from datetime import date
 
 from build_player_stats import (
     add_player_match,
+    aggregate_match_rows,
+    _coverage_totals,
     add_tournament_indoor_setting,
     compact_tournament_indoor_settings,
     height_band_id,
@@ -141,6 +143,103 @@ class PlayerStatsFormulaTest(unittest.TestCase):
         self.assertEqual(first, reversed_players)
         with self.assertRaises(ValueError):
             match_identity_key("2026-429", "", "M0QI", "C0C8")
+
+    def test_davis_cup_rows_have_a_separate_all_years_ledger_and_keep_missing_stats_blank(self):
+        rows = [
+            {
+                "tourney_id": "2026-DC-01", "tourney_name": "Davis Cup tie",
+                "surface": "Hard", "indoor": "O", "tourney_date": "20261115",
+                "tourney_level": "D", "match_num": "1",
+                "winner_id": "P1", "winner_name": "Davis Cup Winner",
+                "winner_ht": "190", "winner_ioc": "USA",
+                "loser_id": "P2", "loser_name": "Davis Cup Opponent",
+                "loser_ht": "185", "loser_ioc": "ESP",
+                "score": "6-4 6-4",
+                "w_SvGms": "9", "w_bpFaced": "2", "w_bpSaved": "1",
+                "l_SvGms": "8", "l_bpFaced": "3", "l_bpSaved": "2",
+            },
+            {
+                "tourney_id": "2026-DC-01", "tourney_name": "Davis Cup tie",
+                "surface": "Hard", "indoor": "O", "tourney_date": "20261115",
+                "tourney_level": "D", "match_num": "2",
+                "winner_id": "P1", "winner_name": "Davis Cup Winner",
+                "winner_ht": "190", "winner_ioc": "USA",
+                "loser_id": "P3", "loser_name": "Davis Cup Opponent Two",
+                "loser_ht": "188", "loser_ioc": "GBR",
+                "score": "6-3 6-4",
+                "w_SvGms": "", "w_bpFaced": "", "w_bpSaved": "",
+                "l_SvGms": "", "l_bpFaced": "", "l_bpSaved": "",
+            },
+            {
+                "tourney_id": "2026-DC-01", "tourney_name": "Davis Cup tie",
+                "surface": "Hard", "indoor": "O", "tourney_date": "20261115",
+                "tourney_level": "D", "match_num": "3",
+                "winner_id": "P4", "winner_name": "No Play Winner",
+                "winner_ht": "", "winner_ioc": "USA",
+                "loser_id": "P5", "loser_name": "No Play Opponent",
+                "loser_ht": "", "loser_ioc": "ESP",
+                "score": "W/O",
+                "w_SvGms": "", "w_bpFaced": "", "w_bpSaved": "",
+                "l_SvGms": "", "l_bpFaced": "", "l_bpSaved": "",
+            },
+            {
+                "tourney_id": "2026-250-01", "tourney_name": "ATP 250",
+                "surface": "Clay", "indoor": "O", "tourney_date": "20261115",
+                "tourney_level": "250", "match_num": "4",
+                "winner_id": "P6", "winner_name": "ATP Tour Winner",
+                "winner_ht": "188", "winner_ioc": "USA",
+                "loser_id": "P7", "loser_name": "ATP Tour Opponent",
+                "loser_ht": "185", "loser_ioc": "ESP",
+                "score": "6-4 6-4",
+                "w_SvGms": "9", "w_bpFaced": "1", "w_bpSaved": "1",
+                "l_SvGms": "8", "l_bpFaced": "2", "l_bpSaved": "1",
+            },
+        ]
+
+        players = {}
+        aliases = defaultdict(set)
+        davis_aggregate = {}
+        davis_totals = _coverage_totals()
+        davis_seen = set()
+        current_keys = set()
+        current_stat_keys = set()
+        venue = defaultdict(set)
+        aggregate_match_rows(
+            rows, "2026.csv", "davis_cup", davis_aggregate, players, aliases,
+            davis_totals, davis_seen,
+            current_year=2026,
+            current_match_keys=current_keys,
+            current_stat_match_keys=current_stat_keys,
+            tournament_indoor_by_id=venue,
+        )
+
+        winner = davis_aggregate["P1"][2026]["hardOutdoor"]
+        self.assertEqual((winner["mp"], winner["w"], winner["l"]), (2, 2, 0))
+        self.assertEqual((winner["sp"], winner["sw"], winner["rp"], winner["rw"], winner["sm"]),
+                         (9, 8, 8, 1, 1))
+        opponent_without_stats = davis_aggregate["P3"][2026]["hardOutdoor"]
+        self.assertEqual((opponent_without_stats["mp"], opponent_without_stats["l"]), (1, 1))
+        self.assertEqual((opponent_without_stats["sp"], opponent_without_stats["rp"], opponent_without_stats["sm"]),
+                         (0, 0, 0))
+        self.assertEqual(davis_totals["sourceRows"], 3)
+        self.assertEqual(davis_totals["matchResults"], 2)
+        self.assertEqual(davis_totals["matchesWithValidStats"], 1)
+        self.assertEqual(davis_totals["matchesWithoutValidStats"], 1)
+        self.assertEqual(davis_totals["excludedNoPlay"], 1)
+        self.assertEqual(len(current_keys), 2)
+        self.assertEqual(len(current_stat_keys), 1)
+
+        # The ATP Tour ledger must continue to exclude every Davis Cup row.
+        tour_aggregate = {}
+        tour_totals = _coverage_totals()
+        tour_seen = set()
+        aggregate_match_rows(
+            rows, "2026.csv", "tour", tour_aggregate, {}, defaultdict(set),
+            tour_totals, tour_seen,
+        )
+        self.assertNotIn("P1", tour_aggregate)
+        self.assertIn("P6", tour_aggregate)
+        self.assertEqual(tour_totals["matchResults"], 1)
 
     def test_name_matching_ignores_accents_and_punctuation(self):
         self.assertEqual(normalize_name("João Fonseca"), "joaofonseca")
