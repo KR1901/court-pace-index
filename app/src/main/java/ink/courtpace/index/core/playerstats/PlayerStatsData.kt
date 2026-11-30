@@ -90,6 +90,13 @@ data class PlayerStatsMeta(
     val statistics: String = "",
     val sampleNote: String = "",
     val statsAvailableSeasons: List<Int> = emptyList(),
+    /** Calendar seasons with Davis Cup played results in the annual archive. */
+    val davisCupResultsAvailableSeasons: List<Int> = emptyList(),
+    /** Calendar seasons with at least one Davis Cup match with valid service/return counters. */
+    val davisCupStatsAvailableSeasons: List<Int> = emptyList(),
+    val davisCupPlayers: Int = 0,
+    val davisCupFirstSeason: Int = 1968,
+    val davisCupCoverage: Map<String, Int> = emptyMap(),
     val tourLevels: List<String> = emptyList(),
     val usage: String = "",
     val playersWithEligibleArchiveResults: Int = 0,
@@ -98,6 +105,11 @@ data class PlayerStatsMeta(
     val tournamentIndoorById: Map<String, String> = emptyMap(),
     val currentSeasonMatchKeys: List<String> = emptyList(),
     val currentSeasonStatMatchKeys: List<String> = emptyList(),
+    /** Independent result/stat dedupe keys for Davis Cup rubbers in the live annual feed. */
+    val currentSeasonDavisCupMatchKeys: List<String> = emptyList(),
+    val currentSeasonDavisCupStatMatchKeys: List<String> = emptyList(),
+    val davisCupLiveMatchCount: Int = 0,
+    val davisCupLiveEnrichedMatchCount: Int = 0,
     /** Dedupe keys for ATP Tour + Challenger + qualifying matches used only by Height Groups. */
     val heightGroupCurrentSeasonMatchKeys: List<String> = emptyList(),
     val heightGroupCurrentSeasonStatMatchKeys: List<String> = emptyList(),
@@ -123,6 +135,8 @@ data class PlayerStatsPlayer(
     val heightSource: String? = null,
     val currentRank: Int? = null,
     val seasons: List<PlayerSeasonStats> = emptyList(),
+    /** Davis Cup singles results/stats, kept separate from ATP Tour season aggregates. */
+    val davisCupSeasons: List<PlayerSeasonStats> = emptyList(),
     val top100RanksBySeason: List<PlayerTop100SeasonRank> = emptyList(),
     /** Year-specific rank membership through rank 1000; older assets may omit this field. */
     val top1000RanksBySeason: List<PlayerTop1000SeasonRank> = emptyList(),
