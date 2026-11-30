@@ -1,0 +1,52 @@
+# GitHub Actions maintenance policy
+
+**Reviewed: 30 November 2026**
+
+## Workflow execution limits
+
+Every workflow job has a timeout of at least 120 minutes. Longer, workload-specific limits are preserved rather than shortened:
+
+| Workflow | Job timeout |
+|---|---:|
+| Android CI | 120 minutes |
+| Refresh dataset | 120 minutes |
+| Refresh live snapshot | 120 minutes |
+| Refresh Player Stats | 120 minutes |
+| Release | 120 minutes |
+| ACE probability calibration | 120 minutes |
+| Calculation research audit | 180 minutes |
+| Deep calculation audit | 120 minutes |
+| Event population audit | 180 minutes |
+| Lower-tier profile backfill | 210 minutes |
+| Next Gen sensitivity study | 120 minutes |
+| Speed variant analysis | 120 minutes |
+| Surface-specific lower-tier backfill | 180 minutes |
+
+A timeout is a maximum execution boundary, not a target runtime. Existing workflow schedules, concurrency rules, artifact retention, release hand-offs and job names are preserved.
+
+## Action pinning and dependency updates
+
+All third-party actions are pinned to immutable full commit SHAs. The inline version comments identify the reviewed upstream release. Dependabot checks GitHub Actions weekly and groups compatible updates into one maintenance PR.
+
+| Action | Pinned release |
+|---|---|
+| `actions/checkout` | v7.0.1 |
+| `actions/setup-python` | v7.1.0 |
+| `actions/setup-java` | v6.3.0 |
+| `actions/cache` | v6.1.0 |
+| `actions/upload-artifact` | v7.0.2 |
+| `actions/github-script` | v9.0.0 |
+| `gradle/actions/setup-gradle` | v6.4.1 |
+| `softprops/action-gh-release` | v3.0.5 |
+
+Review Dependabot changes before merging, including action inputs, Node runtime requirements, artifact behaviour and permissions.
+
+## Permissions
+
+Existing `actions: write` permissions are intentionally retained where already configured because repository automation uses the Actions API for artifact maintenance. Workflow permissions are otherwise preserved; this policy does not add broad write permissions to workflows that did not already require them.
+
+## Trigger hygiene
+
+Push-triggered build and refresh workflows use `main` as the production branch. Research workflows retain manual dispatch and schedules; their pull-request triggers target `main` rather than the historical merged development branch. The distinct PR/path filters remain in place so expensive audits run only for relevant changes.
+
+No production release trigger, release asset name, signing secret name, job name or calculation implementation is changed by this maintenance policy.
