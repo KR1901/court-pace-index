@@ -41,7 +41,7 @@ Official references:
 
 ## Importing an authorised event-period export
 
-The registry contract is in `tools/atp_event_periods.schema.json`; the empty starter registry is `data/atp_event_periods.json`.
+The registry contract is in `tools/atp_event_periods.schema.json`; the checked-in populated registry is `data/atp_event_periods.json`.
 
 For future corrections or additions, use an ATP-authorised export or another expressly authorised delivery and convert it to CSV with these columns:
 
