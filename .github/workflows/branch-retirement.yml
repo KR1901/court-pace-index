@@ -194,7 +194,7 @@ jobs:
                 branch !== "main" &&
                 pr.head.sha
               ) {
-                if (await deleteIfSafe(branch, pr.head.sha)) deleted += 1;
+                if (await deleteIfSafe(branch, pr.head.sha, pr.number)) deleted += 1;
                 else skipped += 1;
               } else {
                 core.info("No eligible same-repository merged PR head branch to delete.");
@@ -205,6 +205,7 @@ jobs:
               const candidates = [
                 ...staleCandidates.map((name) => ({ name, mergedPr: null })),
                 { name: "chore/cleanup", mergedPr: 54 },
+                { name: "chore/retire-stale-refs-release-4.2.4", mergedPr: 55 },
               ];
 
               for (const candidate of candidates) {
