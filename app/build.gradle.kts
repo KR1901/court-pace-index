@@ -21,14 +21,14 @@ android {
     namespace = "ink.courtpace.index"
     compileSdk = 37
 
-// Public app identity and signing certificate remain unchanged for this 4.2.3 visual-fix release.
+// Public app identity and signing certificate remain unchanged for this 4.2.4 maintenance/data refresh release.
 // Keep the existing public-release signing certificate for in-place updates.
     defaultConfig {
         applicationId = "ink.courtpace.index.public"
         minSdk = 26
         targetSdk = 37
-        versionCode = 65
-        versionName = "4.2.3"
+        versionCode = 66
+        versionName = "4.2.4"
     }
 
     signingConfigs {
