@@ -10,7 +10,7 @@ name: Refresh dataset
 
 on:
   push:
-    branches: [main, fix/live-tournament-discovery-and-refresh, analysis/expected-aces-formula-comparison, fix/nextgen-finals-live-and-archive-calcs, fix/courtspeed-rome-cpi-alias, fix/davis-cup-tml-live-and-loeo-research, fix/chronological-loeo-davis-cup-coverage, fix/match-day-chronology-no-arbitrary-quarantine, fix/exact-match-date-loeo-chronology, feature/davis-cup-final8-separation]
+    branches: [main]
     paths:
       # Calculation, dataset, test-guard and refresh-workflow changes run a full data rebuild.
       - 'tools/compute_speed.py'
@@ -47,7 +47,8 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    steps:
+    timeout-minutes: 60
+    steps: 
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
