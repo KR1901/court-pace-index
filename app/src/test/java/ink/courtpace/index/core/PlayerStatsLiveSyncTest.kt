@@ -338,6 +338,74 @@ class PlayerStatsLiveSyncTest {
     }
 
     @Test
+    fun davisCupResultsUseSeparateLiveKeysAndDoNotLeakIntoAtpOrHeightGroupStats() {
+        val csv = listOf(
+            header,
+            row(
+                "2026-DC-01", "Davis Cup Tie", "Hard", "O", "1",
+                "P001", "Davis Cup Winner", "190", "P002", "Davis Cup Loser", "185",
+                "6-4 6-3", "9", "1", "2", "8", "2", "3",
+                level = "D",
+            ),
+            row(
+                "2026-DC-01", "Davis Cup Tie", "Hard", "O", "2",
+                "P001", "Davis Cup Winner", "190", "P003", "Davis Cup Loser Two", "188",
+                "6-4 6-4", "", "", "", "", "", "",
+                level = "D",
+            ),
+        ).joinToString("\n") + "\n"
+
+        val first = PlayerStatsLiveAggregator.apply(
+            baseline = baseline(),
+            rows = PlayerStatsLiveCsvParser.parse(csv),
+            season = 2026,
+            updatedAt = "2026-11-29T12:00:00Z",
+        )
+
+        assertEquals(2, first.addedMatches)
+        assertEquals(1, first.matchesWithValidStats)
+        assertEquals(0, first.data.meta.liveMatchCount)
+        assertEquals(0, first.data.meta.heightGroupLiveMatchCount)
+        assertEquals(2, first.data.meta.davisCupLiveMatchCount)
+        assertEquals(1, first.data.meta.davisCupLiveEnrichedMatchCount)
+        assertEquals(0, first.data.meta.currentSeasonMatchKeys.size)
+        assertEquals(0, first.data.meta.heightGroupCurrentSeasonMatchKeys.size)
+        assertEquals(2, first.data.meta.currentSeasonDavisCupMatchKeys.size)
+        assertEquals(1, first.data.meta.currentSeasonDavisCupStatMatchKeys.size)
+        assertTrue(2026 in first.data.meta.davisCupResultsAvailableSeasons)
+        assertTrue(2026 in first.data.meta.davisCupStatsAvailableSeasons)
+
+        val winner = first.data.players.single { it.id == "P001" }
+        assertTrue(winner.seasons.isEmpty())
+        assertTrue(winner.heightGroupSeasons.isEmpty())
+        val davisCup = winner.davisCupSeasons.single { it.y == 2026 }.b.getValue("hardOutdoor")
+        assertEquals(2, davisCup.mp)
+        assertEquals(2, davisCup.w)
+        assertEquals(9, davisCup.sp)
+        assertEquals(8, davisCup.sw)
+        assertEquals(8, davisCup.rp)
+        assertEquals(1, davisCup.rw)
+        assertEquals(1, davisCup.sm)
+
+        val missingStatsOpponent = first.data.players.single { it.id == "P003" }
+        val missingStats = missingStatsOpponent.davisCupSeasons.single { it.y == 2026 }.b.getValue("hardOutdoor")
+        assertEquals(1, missingStats.mp)
+        assertEquals(1, missingStats.l)
+        assertEquals(0, missingStats.sp)
+        assertEquals(0, missingStats.rp)
+        assertEquals(0, missingStats.sm)
+
+        val replay = PlayerStatsLiveAggregator.apply(
+            baseline = first.data,
+            rows = PlayerStatsLiveCsvParser.parse(csv),
+            season = 2026,
+            updatedAt = "2026-11-29T12:01:00Z",
+        )
+        assertEquals(0, replay.addedMatches)
+        assertEquals(first.data, replay.data)
+    }
+
+    @Test
     fun parserHandlesCrLfAndRejectsBrokenQuotedRecords() {
         val valid = header + "\r\n" + row(
             "2026-429", "Stockholm, ATP", "Hard", "I", "30",
