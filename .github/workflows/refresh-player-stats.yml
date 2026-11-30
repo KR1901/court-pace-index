@@ -10,7 +10,6 @@ on:
       - 'tools/test_build_player_stats.py'
       - 'tools/player_identity_overrides.json'
       - 'tools/player_height_overrides.json'
-      - '.github/workflows/refresh-player-stats.yml'
   schedule:
     - cron: '0 9 * * 1'
   pull_request:
@@ -20,7 +19,6 @@ on:
       - 'tools/test_build_player_stats.py'
       - 'tools/player_identity_overrides.json'
       - 'tools/player_height_overrides.json'
-      - '.github/workflows/refresh-player-stats.yml'
   workflow_dispatch:
 
 permissions:
