@@ -24,9 +24,17 @@ enum class HeightGroupCohort(val limit: Int, val label: String) {
     TOP_1000(1000, "Top 1000"),
 }
 
+enum class PlayerCompetitionScope(val label: String) {
+    ALL("ATP + Davis Cup"),
+    ATP_TOUR_ONLY("ATP Tour"),
+    DAVIS_CUP_ONLY("Davis Cup"),
+}
+
 enum class HeightGroupMatchScope(val label: String) {
+    ALL_COMPETITIONS("All competitions"),
     ALL_ATP_LEVELS("All ATP levels"),
     ATP_TOUR_ONLY("ATP Tour only"),
+    DAVIS_CUP_ONLY("Davis Cup only"),
 }
 
 private data class HeightBand(
@@ -102,6 +110,50 @@ object PlayerStatsAnalytics {
         HeightBand("195plus", "1.95 m+ / approximately 6′5″+", 195, null),
     )
 
+    private fun combineBuckets(
+        first: PlayerStatsBucket?,
+        second: PlayerStatsBucket?,
+    ): PlayerStatsBucket? {
+        if (first == null) return second
+        if (second == null) return first
+        return PlayerStatsBucket(
+            mp = first.mp + second.mp,
+            w = first.w + second.w,
+            l = first.l + second.l,
+            sp = first.sp + second.sp,
+            sw = first.sw + second.sw,
+            rp = first.rp + second.rp,
+            rw = first.rw + second.rw,
+            sm = first.sm + second.sm,
+        )
+    }
+
+    private fun combineSeasons(
+        first: List<PlayerSeasonStats>,
+        second: List<PlayerSeasonStats>,
+    ): List<PlayerSeasonStats> {
+        val firstByYear = first.associateBy { it.y }
+        val secondByYear = second.associateBy { it.y }
+        return (firstByYear.keys + secondByYear.keys).sorted().map { year ->
+            val firstBuckets = firstByYear[year]?.b.orEmpty()
+            val secondBuckets = secondByYear[year]?.b.orEmpty()
+            val buckets = (firstBuckets.keys + secondBuckets.keys).distinct().sorted()
+                .mapNotNull { key ->
+                    combineBuckets(firstBuckets[key], secondBuckets[key])?.let { key to it }
+                }.toMap()
+            PlayerSeasonStats(year, buckets)
+        }
+    }
+
+    private fun seasonRowsForCompetition(
+        player: PlayerStatsPlayer,
+        scope: PlayerCompetitionScope,
+    ): List<PlayerSeasonStats> = when (scope) {
+        PlayerCompetitionScope.ALL -> combineSeasons(player.seasons, player.davisCupSeasons)
+        PlayerCompetitionScope.ATP_TOUR_ONLY -> player.seasons
+        PlayerCompetitionScope.DAVIS_CUP_ONLY -> player.davisCupSeasons
+    }
+
     fun percentage(numerator: Int, denominator: Int): Double? =
         if (denominator > 0 && numerator >= 0) numerator.toDouble() * 100.0 / denominator else null
 
@@ -130,9 +182,11 @@ object PlayerStatsAnalytics {
         surface: PlayerSurfaceFilter,
         metric: PlayerRankingMetric,
         minimumGames: Int,
+        scope: PlayerCompetitionScope = PlayerCompetitionScope.ALL,
     ): List<PlayerRankingRow> {
         val all = data.players.map { player ->
-            val bucket = player.seasons.firstOrNull { it.y == year }?.b?.get(surface.id)
+            val bucket = seasonRowsForCompetition(player, scope)
+                .firstOrNull { it.y == year }?.b?.get(surface.id)
             val hold = bucket?.let { percentage(it.sw, it.sp) }
             val breakRate = bucket?.let { percentage(it.rw, it.rp) }
             val combined = if (hold != null && breakRate != null) hold + breakRate else null
@@ -182,7 +236,7 @@ object PlayerStatsAnalytics {
         year: Int,
         surface: PlayerSurfaceFilter,
         cohort: HeightGroupCohort = HeightGroupCohort.TOP_100,
-        matchScope: HeightGroupMatchScope = HeightGroupMatchScope.ALL_ATP_LEVELS,
+        matchScope: HeightGroupMatchScope = HeightGroupMatchScope.ALL_COMPETITIONS,
     ): HeightGroupsResult {
         val expandedSnapshot = data.meta.top1000SeasonSnapshots.firstOrNull { it.year == year }
         val legacySnapshot = data.meta.top100SeasonSnapshots.firstOrNull { it.year == year }
@@ -234,10 +288,15 @@ object PlayerStatsAnalytics {
             var withData = 0
             var withValidStats = 0
             players.forEach { player ->
-                val seasonRows = when {
-                    matchScope == HeightGroupMatchScope.ATP_TOUR_ONLY -> player.seasons
-                    player.heightGroupSeasons.isNotEmpty() -> player.heightGroupSeasons
-                    else -> player.seasons // Backward compatibility with pre-expanded assets.
+                val seasonRows = when (matchScope) {
+                    HeightGroupMatchScope.ATP_TOUR_ONLY -> player.seasons
+                    HeightGroupMatchScope.ALL_ATP_LEVELS ->
+                        player.heightGroupSeasons.ifEmpty { player.seasons }
+                    HeightGroupMatchScope.DAVIS_CUP_ONLY -> player.davisCupSeasons
+                    HeightGroupMatchScope.ALL_COMPETITIONS -> combineSeasons(
+                        player.heightGroupSeasons.ifEmpty { player.seasons },
+                        player.davisCupSeasons,
+                    )
                 }
                 val bucket = seasonRows.firstOrNull { it.y == year }?.b?.get(surface.id)
                 if (bucket != null && bucket.mp > 0) withData += 1
