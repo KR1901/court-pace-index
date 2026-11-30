@@ -308,6 +308,8 @@ object PlayerStatsLiveAggregator {
         val availableSeasons = (baseline.meta.statsAvailableSeasons +
             if (validTourMatches > 0 || validDavisCupMatches > 0) listOf(season) else emptyList())
             .distinct().sorted()
+        val atpTourAvailableSeasons = (baseline.meta.atpTourStatsAvailableSeasons +
+            if (validTourMatches > 0) listOf(season) else emptyList()).distinct().sorted()
         val heightAvailableSeasons = (baseline.meta.heightGroupStatsAvailableSeasons +
             if (validHeightMatches > 0) listOf(season) else emptyList()).distinct().sorted()
 
@@ -318,6 +320,7 @@ object PlayerStatsLiveAggregator {
                 playersWithHeight = heightCount,
                 playersWithEligibleArchiveResults = eligibleArchivePlayerCount,
                 statsAvailableSeasons = availableSeasons,
+                atpTourStatsAvailableSeasons = atpTourAvailableSeasons,
                 heightGroupStatsAvailableSeasons = heightAvailableSeasons,
                 tournamentIndoorById = tournamentIndoorById.toSortedMap(),
                 currentSeasonMatchKeys = seenTourKeys.sorted(),
