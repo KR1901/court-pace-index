@@ -124,6 +124,26 @@ object PlayerStatsAnalytics {
         return metres + " · " + feet + "′" + String.format(Locale.US, "%.1f", inches) + "″"
     }
 
+    private fun combinedTourAndDavisCupBucket(
+        player: PlayerStatsPlayer,
+        year: Int,
+        surfaceId: String,
+    ): PlayerStatsBucket? {
+        val tour = player.seasons.firstOrNull { it.y == year }?.b?.get(surfaceId)
+        val davisCup = player.davisCupSeasons.firstOrNull { it.y == year }?.b?.get(surfaceId)
+        if (tour == null && davisCup == null) return null
+        return PlayerStatsBucket(
+            mp = (tour?.mp ?: 0) + (davisCup?.mp ?: 0),
+            w = (tour?.w ?: 0) + (davisCup?.w ?: 0),
+            l = (tour?.l ?: 0) + (davisCup?.l ?: 0),
+            sp = (tour?.sp ?: 0) + (davisCup?.sp ?: 0),
+            sw = (tour?.sw ?: 0) + (davisCup?.sw ?: 0),
+            rp = (tour?.rp ?: 0) + (davisCup?.rp ?: 0),
+            rw = (tour?.rw ?: 0) + (davisCup?.rw ?: 0),
+            sm = (tour?.sm ?: 0) + (davisCup?.sm ?: 0),
+        )
+    }
+
     fun rankings(
         data: PlayerStatsData,
         year: Int,
@@ -132,7 +152,9 @@ object PlayerStatsAnalytics {
         minimumGames: Int,
     ): List<PlayerRankingRow> {
         val all = data.players.map { player ->
-            val bucket = player.seasons.firstOrNull { it.y == year }?.b?.get(surface.id)
+            // Rankings represent all main-team competition: ATP Tour plus Davis Cup.
+            // Keep both source ledgers so ATP-only Height Groups remain available.
+            val bucket = combinedTourAndDavisCupBucket(player, year, surface.id)
             val hold = bucket?.let { percentage(it.sw, it.sp) }
             val breakRate = bucket?.let { percentage(it.rw, it.rp) }
             val combined = if (hold != null && breakRate != null) hold + breakRate else null
