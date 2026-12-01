@@ -159,11 +159,14 @@ The event-population audit writes local CSV and JSON reports under build/event-p
 
 ## Limitations and licensing
 
+Court Pace is a personal hobby project. Its original code and materials are **proprietary and all rights reserved**; no licence to copy, modify or redistribute them is granted. The repository and APK may be visible or downloadable for personal use, but that visibility does not grant redistribution rights. See [LICENSE](LICENSE).
+
+
 CPI covers a limited set of instrumented courts. Surface Speed can be noisy in small samples and is not a direct measure of physical friction or restitution. Strong physical validation requires a larger independent CPI dataset with court identity, measurement date, source and environmental metadata.
 
 Court Pace is independent and is not affiliated with, endorsed by or connected to the ATP or ITF.
 
-- Original project code: MIT; see [LICENSE](LICENSE).
+- Original project code and materials: proprietary, all rights reserved; see [LICENSE](LICENSE). This is a personal hobby project, not an open-source release. Public visibility of the repository or APK does not grant permission to copy, modify, or redistribute the project.
 - Jeff Sackmann historical match data: CC BY-NC-SA 4.0, including attribution, non-commercial and share-alike conditions.
 - TennisMyLife data: source-specific personal/non-commercial terms; no raw database redistribution/resale permission is asserted.
 - Tennis Abstract reference values and Court Speed CPI readings: no blanket open-data licence is asserted.
