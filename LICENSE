@@ -1,21 +1,24 @@
-MIT License
+Court Pace Index — Proprietary Hobby Project
 
-Copyright (c) 2026 KR1901
+Copyright (c) 2026 KR1901. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Court Pace Index is a personal hobby project. The source code in this repository
+is made visible for inspection and personal reference only. No open-source licence
+or other licence to use, copy, modify, merge, publish, distribute, sublicense,
+or sell this software, or substantial portions of it, is granted.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+You may not redistribute this project, modified versions of it, or builds derived
+from it without prior written permission from the copyright holder.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+This notice applies only to original project code and materials owned by the
+copyright holder. Third-party components, datasets, statistics, measurements,
+references, and assets remain subject to their own licences and terms, which
+may impose additional restrictions. Nothing in this notice grants rights to
+third-party material.
+
+THE SOFTWARE AND ORIGINAL PROJECT MATERIALS ARE PROVIDED "AS IS", WITHOUT
+WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF, OR IN CONNECTION
+WITH THE SOFTWARE OR ITS USE.
