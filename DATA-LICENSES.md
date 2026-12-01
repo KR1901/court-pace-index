@@ -1,12 +1,12 @@
 # Data licences, terms and attribution
 
-**Last checked: 25 November 2026.** This document distinguishes the MIT licence for project software from the separate rights that may apply to source data, published ratings and generated datasets. It is a provenance and risk guide, not legal advice.
+**Last checked: 25 November 2026.** This document distinguishes the project's proprietary hobby-project notice from the separate rights that may apply to source data, published ratings and generated datasets. It is a provenance and risk guide, not legal advice.
 
-There is no single licence that covers every data point in this repository. Do not infer that the MIT licence, or one third-party data licence, applies to the entire bundled dataset.
+There is no single licence that covers every data point in this repository. Do not infer that the project's proprietary notice, or one third-party data licence, applies to the entire bundled dataset.
 
 ## 1. Original software
 
-Original project code is licensed under the MIT License in [LICENSE](LICENSE), subject to third-party software and asset licences. The MIT grant does not grant ownership of or rights to external datasets and published website content.
+Original Court Pace project code and materials are proprietary and all rights reserved under [LICENSE](LICENSE). This repository is visible for inspection and personal reference only; no licence is granted to copy, modify, publish, distribute, sublicense or sell the original project, or builds derived from it, without prior written permission. This notice applies only to project-owned materials. It does not change any third-party software or data licence and does not grant rights in external datasets or published website content.
 
 ## 2. Historical ATP match archive
 
@@ -69,13 +69,13 @@ Android/Gradle dependencies, fonts, icons, graphics and any separately sourced a
 
 ## 9. Public repository status does not change source rights
 
-This repository is public. Public access to the original project code does not grant rights to third-party data or derived datasets. The MIT licence applies to original software only; it does not override the non-commercial, attribution, share-alike, redistribution or systematic-retrieval restrictions described above. Review each data provider's terms before publishing generated datasets or distributing data-derived functionality, and obtain written permission where the terms require it.
+This repository is public. Public access to the original project code does not grant rights to third-party data or derived datasets. The project's proprietary notice applies to original software only; it does not override the non-commercial, attribution, share-alike, redistribution or systematic-retrieval restrictions described above. Review each data provider's terms before publishing generated datasets or distributing data-derived functionality, and obtain written permission where the terms require it.
 
 ## 10. Player Stats dataset
 
 The dedicated Player Stats feature uses the annual ATP match files, player roster, heights and dated ranking endpoint published by the [TennisMyLife ATP Match Database](https://stats.tennismylife.org/tennis-match-database). It derives calendar-year player Hold%, Break%, H+B, match results, surface/environment splits and height-group summaries. Its match ledger includes ATP Tour main draws and Davis Cup singles for every season present in the annual ATP files (1968 onward in the currently documented archive). Davis Cup results are kept in a separate player-season ledger so the Rankings screen can combine ATP Tour and Davis Cup while the ATP Tour-only Height Groups scope remains genuinely ATP-only. Hold/Break uses only Davis Cup match rows with valid service-game and break-point counters; missing counters are not imputed. Each calendar year's Top 100 cohort is loaded from the TML dated ranking API by stable player ID: completed years use that year's final ranking snapshot, while the live year uses its latest available snapshot. Co-ranked players are preserved, so the membership may exceed 100 when the source has ties. Rows with placeholder IDs are counted as unresolved source entries and excluded from player-level height calculations. Each exact snapshot date and identified/unresolved counts are recorded in the asset.
 
-The source's public terms describe use as personal, educational and non-commercial research and do not authorise raw database redistribution or resale. The repository is public, so any committed or released TML-derived asset is publicly accessible; that public visibility does not itself grant redistribution rights. Raw TML CSVs and API responses are temporary build inputs and should not be committed. Do not publish or distribute TML-derived assets or an APK containing them unless the source terms and any applicable third-party permissions allow that use. The MIT licence applies to original software, not to this dataset.
+The source's public terms describe use as personal, educational and non-commercial research and do not authorise raw database redistribution or resale. The repository is public, so any committed or released TML-derived asset is publicly accessible; that public visibility does not itself grant redistribution rights. Raw TML CSVs and API responses are temporary build inputs and should not be committed. Do not publish or distribute TML-derived assets or an APK containing them unless the source terms and any applicable third-party permissions allow that use. The project's proprietary notice applies to original software, not to this dataset.
 
 The annual source files, player roster and current ranking snapshot are fetched by `tools/build_player_stats.py`. Indoor/outdoor hard splits use the explicit source environment flag; unknown values remain unknown. Heights are stored in canonical centimetres; the app derives metric and imperial display strings from that one value.
 
