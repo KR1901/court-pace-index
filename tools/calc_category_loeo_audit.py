@@ -586,6 +586,11 @@ def run_category_audit(start_year=START_YEAR, end_year=None, bootstrap_iteration
         target_groups = grouped_target_rows(rows, year, source)
         chronology_groups = grouped_target_chronology_rows(rows, year, source)
         production_ratings = _strict_production_ratings(year, rows, registry)
+        prior_cache[year] = {
+            "rows": rows,
+            "ratings": production_ratings,
+            "chronology": chronology_groups,
+        }
         year_items = []
 
         for event_id, event_rows in sorted(target_groups.items()):
