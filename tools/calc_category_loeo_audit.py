@@ -281,6 +281,12 @@ def _bootstrap_differences(items, left_method, right_method, iterations, seed):
 def _method_coverage(items, method):
     methods = [item[method] for item in items]
     matches = sum(value["matches"] for value in methods)
+    profile_training_matches = sum(
+        item["profileTrainingMatches"].get(
+            "retrospective" if method == "retrospective" else "chronological", 0,
+        )
+        for item in items
+    )
     adjusted = sum(value["adjustedServerSides"] for value in methods)
     total_sides = sum(value["totalServerSides"] for value in methods)
     server_matched = sum(value["serverProfilesMatched"] for value in methods)
@@ -291,6 +297,7 @@ def _method_coverage(items, method):
     profile_fallbacks = server_fallback + returner_fallback
     return {
         "matches": matches,
+        "profileTrainingMatches": profile_training_matches,
         "totalServerSides": total_sides,
         "adjustedServerSides": adjusted,
         "adjustedSideCoverage": adjusted / total_sides if total_sides else None,
@@ -407,7 +414,9 @@ def _event_period(year, event_id, chronology_rows, registry):
     return period
 
 
-def _strict_chronological_record(year, rows, event_id, event_rows, chronology_rows, period, registry):
+def _strict_chronological_record(
+    year, rows, event_id, event_rows, chronology_rows, period, registry, production_ratings,
+):
     profiles, tour_rate, training_rows = compute_speed._strict_chronological_profiles_and_anchor(
         year, rows, period, registry,
     )
@@ -429,7 +438,7 @@ def _strict_chronological_record(year, rows, event_id, event_rows, chronology_ro
     anchor_events, anchor_matches, anchor_sides = _anchor_totals(anchor_scores)
 
     # Compare the independently recomputed research score with the production output.
-    production_item = _strict_production_ratings(year, rows, registry).get(event_id)
+    production_item = production_ratings.get(event_id)
     if production_item is None:
         return None, "strict_production_rating_missing"
     diagnostics = production_item.get("calculationDiagnostics") or {}
@@ -510,7 +519,11 @@ def _retrospective_record(year, event_id, event_rows, standard_rows):
     }, None
 
 
-def _cross_fitted_record(year, event_id, period, production_item, chronology_groups, registry, prior_cache):
+def _cross_fitted_record(
+    year, event_id, period, production_ratings, chronology_groups, registry, prior_cache,
+    chronological_record,
+):
+    production_item = production_ratings.get(event_id)
     diagnostics = (production_item or {}).get("calculationDiagnostics") or {}
     raw = diagnostics.get("rawAdjustedEventScore")
     if not isinstance(raw, (int, float)) or not math.isfinite(raw):
@@ -518,7 +531,7 @@ def _cross_fitted_record(year, event_id, period, production_item, chronology_gro
     anchor_ids = completed_standard_event_ids_before_target(
         chronology_groups, event_id, period, year, registry,
     )
-    anchor = cross_fitted_normalisation(anchor_ids, _strict_production_ratings(year, _CURRENT_ROWS[year], registry))
+    anchor = cross_fitted_normalisation(anchor_ids, production_ratings)
     if anchor["normalisation"] is None and year > compute_speed.PROFILE_HISTORY_START_YEAR:
         prior_year = year - 1
         try:
@@ -546,30 +559,15 @@ def _cross_fitted_record(year, event_id, period, production_item, chronology_gro
     if not math.isfinite(rating):
         return None, "invalid_cross_fitted_rating"
     return {
+        **chronological_record,
         "rating": float(rating),
         "raw": float(raw),
         "normalisation": float(anchor["normalisation"]),
-        "matches": 0,
-        "adjustedServerSides": 0,
-        "totalServerSides": 0,
-        "totalServicePoints": 0.0,
-        "logLoss": 0.0,
-        "serverProfilesMatched": 0,
-        "returnerProfilesMatched": 0,
-        "serverProfilesFallback": 0,
-        "returnerProfilesFallback": 0,
-        "tourPriorServerSideUses": 0,
-        "tourPriorReturnerSideUses": 0,
-        "careerHistoryServerSides": 0,
-        "careerHistoryReturnerSides": 0,
         "normalisationAnchorEvents": len(anchor["eventIds"]),
         "normalisationAnchorMatches": anchor["matches"],
         "normalisationAnchorAdjustedServerSides": anchor["adjustedServerSides"],
         "normalisationAnchorMode": anchor["mode"],
     }, None
-
-
-_CURRENT_ROWS = {}
 
 
 def run_category_audit(start_year=START_YEAR, end_year=None, bootstrap_iterations=2000):
@@ -583,7 +581,6 @@ def run_category_audit(start_year=START_YEAR, end_year=None, bootstrap_iteration
     for year in range(int(start_year), end_year + 1):
         print(f"Category audit: loading {year}", flush=True)
         rows = compute_speed.load(year)
-        _CURRENT_ROWS[year] = rows
         source = compute_speed.SOURCE_BY_YEAR.get(year)
         standard_rows = compute_speed.calculation_eligible_rows(compute_speed.valid_rows(rows))
         target_groups = grouped_target_rows(rows, year, source)
@@ -610,14 +607,15 @@ def run_category_audit(start_year=START_YEAR, end_year=None, bootstrap_iteration
 
             chronological, chronological_error = _strict_chronological_record(
                 year, rows, event_id, event_rows, chronology_rows, period, registry,
+                production_ratings,
             )
             if chronological is None:
                 unrated.append({"year": year, "event": event_id, "reason": chronological_error})
                 continue
 
             cross_fitted, crossfit_error = _cross_fitted_record(
-                year, event_id, period, production_ratings.get(event_id),
-                chronology_groups, registry, prior_cache,
+                year, event_id, period, production_ratings,
+                chronology_groups, registry, prior_cache, chronological["record"],
             )
             if cross_fitted is None:
                 unrated.append({"year": year, "event": event_id, "reason": crossfit_error})
