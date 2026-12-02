@@ -118,15 +118,21 @@ fun MethodScreen(data: PaceData) {
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "Historical event ratings are calculated leave-one-tournament-out: every match from " +
-                    "the event being rated is excluded from its player profiles and tour-average anchor. " +
+                text = "Historical CALC is an as-of-event estimate. Only source editions with verified " +
+                    "actual ATP Results Archive periods ending no later than the target event start can train " +
+                    "player profiles or the season-normalisation anchor. The target event never trains itself; " +
+                    "overlapping and scheduled-only editions are excluded, and its own valid completed matches " +
+                    "form the observed sample. A target with no eligible prior anchor is not rated. This differs " +
+                    "from retrospective full-season leave-one-event-out (LOEO), which can use later same-season " +
+                    "tournaments and is a research comparison only, not production CALC. " +
                     "Qualified server and returner rates use at least three matches per surface bucket and " +
                     "are shrunk toward the season's surface-wide rate with a 150-service-point prior before " +
                     "the neutral blend: clay one third, hard/grass two thirds. If only one surface qualifies, " +
                     "that rate is used. A returner without a qualified surface profile uses a pooled " +
                     "ace-concession rate shrunk toward the tour-wide average with the same prior. Positive " +
                     "expected-ace counts below 0.5 are floored at 0.5. The event score is the equal-weight " +
-                    "mean of actual/expected ace ratios, then season-normalised to a mean of 1.00. Live " +
+                    "mean of actual/expected ace ratios, then divided by the eligible completed-event " +
+                    "anchor; 1.00 is the anchor reference. Live " +
                     "baselines exclude active tournament matches when a fresh event manifest is available; " +
                     "if that manifest is stale or unavailable, the previous completed season is used. " +
                     "Live low-sample profiles use the same 150-service-point prior. A CALC point estimate is " +
