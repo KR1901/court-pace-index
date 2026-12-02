@@ -96,7 +96,12 @@ class CategoryAuditTests(unittest.TestCase):
         self.assertGreater(
             result["coverage"]["chronological"]["profileFallbackRate"], 0,
         )
-        self.assertEqual(6, result["normalisationAnchorDistribution"]["chronological"]["n"])
+        self.assertEqual(
+            6, result["normalisationAnchorDistribution"]["chronological"]["normalisation"]["n"],
+        )
+        self.assertEqual(
+            6, result["normalisationAnchorDistribution"]["chronological"]["anchorEvents"]["n"],
+        )
 
     def test_small_single_event_cohort_does_not_publish_spurious_bootstrap_interval(self):
         items = [{
