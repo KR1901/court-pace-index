@@ -99,13 +99,16 @@ def completed_standard_event_ids_before_target(chronology_groups, target_event_i
         }
         if not source_ids:
             continue
-        if all(
-            compute_speed.completed_before(
-                by_source.get((int(year), source_id)),
-                target_period,
-            )
+        source_periods = [
+            by_source.get((int(year), source_id))
             for source_id in source_ids
+        ]
+        if any(
+            period is None or period.get("tournamentId") != event_id
+            for period in source_periods
         ):
+            continue
+        if all(compute_speed.completed_before(period, target_period) for period in source_periods):
             completed.add(event_id)
     return completed
 
