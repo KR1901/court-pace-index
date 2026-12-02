@@ -131,7 +131,8 @@ fun MethodScreen(data: PaceData) {
                     "that rate is used. A returner without a qualified surface profile uses a pooled " +
                     "ace-concession rate shrunk toward the tour-wide average with the same prior. Positive " +
                     "expected-ace counts below 0.5 are floored at 0.5. The event score is the equal-weight " +
-                    "mean of actual/expected ace ratios, then season-normalised to a mean of 1.00. Live " +
+                    "mean of actual/expected ace ratios, then divided by the eligible completed-event " +
+                    "anchor; 1.00 is the anchor reference. Live " +
                     "baselines exclude active tournament matches when a fresh event manifest is available; " +
                     "if that manifest is stale or unavailable, the previous completed season is used. " +
                     "Live low-sample profiles use the same 150-service-point prior. A CALC point estimate is " +
