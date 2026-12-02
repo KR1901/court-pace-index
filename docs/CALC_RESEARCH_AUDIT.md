@@ -114,7 +114,7 @@ The probability-level audit strengthens the evidence for the current expected-ac
 
 The successful GitHub research run completed:
 1. 254 Python tooling tests.
-2. Production-equivalent chronology/parity checks for 564 event-seasons (2016–2026), including a 100-draw Rio full-pipeline cross-fit bootstrap.
+2. Source-date chronology/parity sensitivity checks for 564 event-seasons (2016–2026), including a 100-draw Rio full-pipeline cross-fit bootstrap. This is the non-strict compatibility path, not the official event-period production audit.
 3. Archive-wide shrinkage, empirical-Bayes, surface-weighting, conditional/profile/full-pipeline bootstrap and physical CPI diagnostics.
 4. Expected-aces formula comparisons against Tennis Abstract with 2,000 season-stratified paired bootstrap draws.
 
@@ -125,7 +125,7 @@ No formula, prior strength, surface weighting, minimum-side threshold, or publis
 
 ## 9. Final main-synced verification (2026-11-27)
 
-The final research run was executed on synced head `8c36ecccf76b0ddda90e883c98e3ec4cd1c5d0f2`, based on main `d59a66b56980bf34c5fbf1fa89a0b2faebc03316`. GitHub Actions run [45943832349](https://github.com/KR1901/court-pace-index/actions/runs/45943832349) completed successfully. The complete run passed all **254 Python tooling tests**, the 2016–2026 production-equivalent chronology/cross-fit study, the archive-wide LOEO/shrinkage/surface/full-pipeline audit, and the Tennis Abstract formula comparison. On the same head, [Android CI](https://github.com/KR1901/court-pace-index/actions/runs/45943832385) and [ACE probability calibration](https://github.com/KR1901/court-pace-index/actions/runs/45943832286) also passed.
+The final research run was executed on synced head `8c36ecccf76b0ddda90e883c98e3ec4cd1c5d0f2`, based on main `d59a66b56980bf34c5fbf1fa89a0b2faebc03316`. GitHub Actions run [45943832349](https://github.com/KR1901/court-pace-index/actions/runs/45943832349) completed successfully. The complete run passed all **254 Python tooling tests**, the 2016–2026 source-date chronology/cross-fit sensitivity study (non-strict compatibility path), the archive-wide LOEO/shrinkage/surface/full-pipeline audit, and the Tennis Abstract formula comparison. On the same head, [Android CI](https://github.com/KR1901/court-pace-index/actions/runs/45943832385) and [ACE probability calibration](https://github.com/KR1901/court-pace-index/actions/runs/45943832286) also passed.
 
 The refreshed 2026 source run validated the TML Davis Cup supplement: **8 supplement rows were incorporated as 8 new annual rows**. The 2026 archive-wide event-detail selector reported all five requested IDs as matched (`lavercup`, `marrakech`, `montpellier`, `parismasters`, and `riodejaneiro`), with `not_found=none`. Rio was therefore present in the detailed output, rather than silently omitted.
 
@@ -133,8 +133,20 @@ The latest archive-wide report confirms the main comparisons above on the synced
 
 ### Rio uncertainty estimates: keep the estimands separate
 
-The production-equivalent chronology study continues to reproduce Rio 2026 exactly: **1.5324** (raw 1.524634 / normaliser 0.994929), with zero raw-score, normaliser and rating differences against `season_ratings()`. Its cross-fitted-anchor sensitivity is **1.0640** (seven independently scored completed anchors; mean raw anchor 1.432992), with a 100-draw full-pipeline 95% interval of **0.725–1.604**.
+The older source-date sensitivity reproduces Rio 2026 as **1.5324** (raw 1.524634 / normaliser 0.994929), with zero differences against the non-strict `season_ratings()` compatibility path. This is not, by itself, a strict official-registry production-parity check; issue #38 adds that separate verification. Its cross-fitted-anchor sensitivity is **1.0640** (seven independently scored completed anchors; mean raw anchor 1.432992), with a 100-draw full-pipeline 95% interval of **0.725–1.604**.
 
-The separate archive-wide deep LOEO audit reports a different secondary Rio result: **0.974**, with a 250-draw full-pipeline interval of **0.821–1.153**. That secondary audit uses its own same-season LOEO estimand and 50 eligible server sides for the 2026 Rio event; the production-equivalent chronology study scores 62 sides. These figures answer different research questions and must not be combined or presented as competing estimates of the same production calculation. Neither result is a proposal to replace the production normaliser.
+The separate archive-wide deep LOEO audit reports a different secondary Rio result: **0.974**, with a 250-draw full-pipeline interval of **0.821–1.153**. That secondary audit uses its own same-season LOEO estimand and 50 eligible server sides for the 2026 Rio event; the source-date sensitivity scores 62 sides. These figures answer different research questions and must not be combined or presented as competing estimates of the same production calculation. Neither result is a proposal to replace the production normaliser.
 
 The final synced-head evidence supports leaving the production formula, 150-point prior, 1/3–2/3 surface blend, expected-ace probability and published ratings unchanged. The cross-fitted normaliser remains a research sensitivity, not an approved production replacement.
+
+
+## 10. Issue #38: strict chronology and category-level comparison (2 Dec 2026)
+
+The earlier source-date study described above uses match-day/timestamp evidence where available and conservative maximum event windows for archive-only dates. It is retained as a legacy sensitivity, but its non-strict compatibility-path parity must not be presented as verification of the production official-date contract.
+
+The strict production contract is defined in README and CHRONOLOGY.md: whole source editions must have an actual official ATP Results Archive period ending no later than the target start. The issue #38 category study now runs separately in tools/calc_category_loeo_audit.py, checks exact raw-score/normalisation/rating parity against season_ratings(..., require_official_periods=True), and compares:
+- strict chronological production CALC;
+- retrospective target-excluded full-season LOEO;
+- the cross-fitted earlier-event anchor sensitivity.
+
+The category report predefines low-sample ATP 250s as fewer than 20 adjusted server sides, keeps Laver Cup, Next Gen and the two Davis Cup phases separate, provides within-season ranking-reversal counts and 2,000 season-stratified paired bootstrap intervals where the cohort is sufficiently large, and splits 2016–2025 development years from the 2026 holdout. Its workflow artifact is calc-category-loeo-audit.json. This research does not alter production formula, profiles, normalisation, thresholds, historical ratings or live baselines. Numeric category conclusions are pending the successful issue #38 workflow run and inspection of that artifact.
