@@ -61,7 +61,7 @@ jobs:
             --output calc-crossfit-study.json | tee calc-crossfit-study.log
           cat calc-crossfit-study.log >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Run issue #38 category-level strict chronology / LOEO audit
+      - name: "Run issue #38 category-level strict chronology / LOEO audit"
         run: |
           set -euo pipefail
           python3 tools/calc_category_loeo_audit.py \
