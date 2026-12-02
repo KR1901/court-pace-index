@@ -684,7 +684,11 @@ def run_category_audit(start_year=START_YEAR, end_year=None, bootstrap_iteration
             flush=True,
         )
 
-    categories = sorted({item["category"] for item in report_items})
+    categories = list(CATEGORY_EVENT_IDS) + [
+        "ATP 250 — low sample (<20 adjusted sides)",
+        "ATP 250 — 20+ adjusted sides",
+        "Other standard ATP",
+    ]
     category_reports = {}
     for category_index, category in enumerate(categories):
         items = [item for item in report_items if item["category"] == category]
