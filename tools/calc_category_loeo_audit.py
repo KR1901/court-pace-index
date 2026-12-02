@@ -337,7 +337,14 @@ def summarize_category(items, bootstrap_iterations=2000, seed=BOOTSTRAP_SEED):
             for method in ("retrospective", "chronological", "crossFitted")
         },
         "normalisationAnchorDistribution": {
-            method: _distribution(item[method]["normalisation"] for item in items)
+            method: {
+                "normalisation": _distribution(item[method]["normalisation"] for item in items),
+                "anchorEvents": _distribution(item[method]["normalisationAnchorEvents"] for item in items),
+                "anchorMatches": _distribution(item[method]["normalisationAnchorMatches"] for item in items),
+                "anchorAdjustedServerSides": _distribution(
+                    item[method]["normalisationAnchorAdjustedServerSides"] for item in items
+                ),
+            }
             for method in ("retrospective", "chronological", "crossFitted")
         },
         "comparisons": {},
