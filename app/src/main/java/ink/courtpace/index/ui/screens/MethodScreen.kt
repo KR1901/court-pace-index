@@ -118,8 +118,13 @@ fun MethodScreen(data: PaceData) {
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "Historical event ratings are calculated leave-one-tournament-out: every match from " +
-                    "the event being rated is excluded from its player profiles and tour-average anchor. " +
+                text = "Historical CALC is an as-of-event estimate. Only source editions with verified " +
+                    "actual ATP Results Archive periods ending no later than the target event start can train " +
+                    "player profiles or the season-normalisation anchor. The target event never trains itself; " +
+                    "overlapping and scheduled-only editions are excluded, and its own valid completed matches " +
+                    "form the observed sample. A target with no eligible prior anchor is not rated. This differs " +
+                    "from retrospective full-season leave-one-event-out (LOEO), which can use later same-season " +
+                    "tournaments and is a research comparison only, not production CALC. " +
                     "Qualified server and returner rates use at least three matches per surface bucket and " +
                     "are shrunk toward the season's surface-wide rate with a 150-service-point prior before " +
                     "the neutral blend: clay one third, hard/grass two thirds. If only one surface qualifies, " +
