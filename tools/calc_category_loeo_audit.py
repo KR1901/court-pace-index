@@ -471,13 +471,20 @@ def _strict_chronological_record(
 
 
 def _strict_production_ratings(year, rows, registry):
-    return compute_speed.season_ratings(
-        year,
-        rows,
-        source=compute_speed.SOURCE_BY_YEAR.get(year),
-        event_period_registry=registry,
-        require_official_periods=True,
-    )
+    # The category bootstrap below estimates paired rating deltas. Per-event conditional
+    # CIs are not part of the comparison, so skip their nested 1,000-draw calculation.
+    original_bootstrap = compute_speed.bootstrap_event_interval
+    try:
+        compute_speed.bootstrap_event_interval = lambda *args, **kwargs: None
+        return compute_speed.season_ratings(
+            year,
+            rows,
+            source=compute_speed.SOURCE_BY_YEAR.get(year),
+            event_period_registry=registry,
+            require_official_periods=True,
+        )
+    finally:
+        compute_speed.bootstrap_event_interval = original_bootstrap
 
 
 def _retrospective_record(year, event_id, event_rows, standard_rows):
