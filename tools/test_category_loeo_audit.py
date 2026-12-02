@@ -1,11 +1,13 @@
 import sys
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from calc_category_loeo_audit import (
     classify_event,
+    completed_standard_event_ids_before_target,
     summarize_category,
 )
 
@@ -61,6 +63,63 @@ class CategoryAuditTests(unittest.TestCase):
 
     def test_tierless_atp_umbrella_is_not_guessed_to_be_a_250(self):
         self.assertEqual("Other standard ATP", classify_event("someevent", {"A"}, 8))
+
+    def test_cross_fitted_anchor_requires_all_alias_sources_to_be_officially_complete(self):
+        def event_period(tournament_id, event_id, end_exclusive):
+            return {
+                "season": 2019,
+                "tournamentId": tournament_id,
+                "eventId": event_id,
+                "sourceKind": "results_archive",
+                "dateStatus": "actual",
+                "_start_utc": datetime(2019, 1, 1, tzinfo=timezone.utc),
+                "_end_utc_exclusive": end_exclusive,
+            }
+
+        target = {
+            "season": 2019,
+            "eventId": "target",
+            "_event_keys": {(2019, "target")},
+            "_start_utc": datetime(2019, 2, 1, tzinfo=timezone.utc),
+        }
+        chronology = {
+            "madrid": [{"tourney_id": "m1"}, {"tourney_id": "m2"}],
+            "later": [{"tourney_id": "later1"}],
+            "mismatch": [{"tourney_id": "bad1"}],
+            "nextgen": [{"tourney_id": "ng1"}],
+            "daviscup": [{"tourney_id": "dc1"}],
+            "target": [{"tourney_id": "target1"}],
+        }
+        registry = {
+            "by_source_id": {
+                (2019, "m1"): event_period(
+                    "madrid", "madrid-edition-1", datetime(2019, 1, 15, tzinfo=timezone.utc),
+                ),
+                (2019, "m2"): event_period(
+                    "madrid", "madrid-edition-2", datetime(2019, 1, 18, tzinfo=timezone.utc),
+                ),
+                (2019, "later1"): event_period(
+                    "later", "later-edition", datetime(2019, 2, 2, tzinfo=timezone.utc),
+                ),
+                (2019, "bad1"): event_period(
+                    "other", "other-edition", datetime(2019, 1, 20, tzinfo=timezone.utc),
+                ),
+                (2019, "ng1"): event_period(
+                    "nextgen", "nextgen-edition", datetime(2019, 1, 10, tzinfo=timezone.utc),
+                ),
+                (2019, "dc1"): event_period(
+                    "daviscup", "daviscup-edition", datetime(2019, 1, 12, tzinfo=timezone.utc),
+                ),
+                (2019, "target1"): event_period(
+                    "target", "target", datetime(2019, 1, 30, tzinfo=timezone.utc),
+                ),
+            },
+        }
+
+        completed = completed_standard_event_ids_before_target(
+            chronology, "target", target, 2019, registry,
+        )
+        self.assertEqual({"madrid"}, completed)
 
     def test_paired_stratified_summary_reports_reversals_coverage_and_uncertainty(self):
         items = []
