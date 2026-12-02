@@ -7,11 +7,14 @@ on:
       - ".github/workflows/calculation-research-audit.yml"
       - "tools/compute_speed.py"
       - "tools/chronological_loeo_study.py"
+      - "tools/calc_category_loeo_audit.py"
       - "tools/deep_calculation_audit.py"
       - "tools/compare_speed_variants.py"
       - "tools/test_compute_speed.py"
       - "tools/test_chronological_loeo_study.py"
+      - "tools/test_category_loeo_audit.py"
       - "docs/CALC_RESEARCH_AUDIT.md"
+      - "docs/ISSUE_38_CATEGORY_AUDIT.md"
   workflow_dispatch:
 
 permissions:
@@ -38,7 +41,7 @@ jobs:
           path: |
             .cache/atp
             .cache/tennisabstract
-          key: calc-methodology-research-${{ runner.os }}-${{ hashFiles('tools/compute_speed.py', 'tools/chronological_loeo_study.py', 'tools/deep_calculation_audit.py', 'tools/compare_speed_variants.py') }}
+          key: calc-methodology-research-${{ runner.os }}-${{ hashFiles('tools/compute_speed.py', 'tools/chronological_loeo_study.py', 'tools/calc_category_loeo_audit.py', 'tools/deep_calculation_audit.py', 'tools/compare_speed_variants.py') }}
           restore-keys: |
             calc-methodology-research-${{ runner.os }}-
             tennis-history-${{ runner.os }}-
@@ -57,6 +60,16 @@ jobs:
             --detail rio \
             --output calc-crossfit-study.json | tee calc-crossfit-study.log
           cat calc-crossfit-study.log >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run issue #38 category-level strict chronology / LOEO audit
+        run: |
+          set -euo pipefail
+          python3 tools/calc_category_loeo_audit.py \
+            --start-year 2016 \
+            --end-year "$(date -u +%Y)" \
+            --bootstrap 2000 \
+            --output calc-category-loeo-audit.json | tee calc-category-loeo-audit.log
+          cat calc-category-loeo-audit.log >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run LOEO, empirical-Bayes, surface-weighting and full-pipeline audit
         run: |
@@ -88,5 +101,7 @@ jobs:
             calc-crossfit-study.log
             deep-calculation-audit.txt
             formula-comparison.txt
+            calc-category-loeo-audit.json
+            calc-category-loeo-audit.log
           if-no-files-found: error
           retention-days: 90
