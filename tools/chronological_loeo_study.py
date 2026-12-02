@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Research-only comparison of retrospective LOEO and chronological pre-event CALC.
+"""Research-only legacy source-date chronology sensitivity.
 
-This script does not change production ratings. It compares the retrospective cross-fit
-with the production as-of-event chronology policy. Sources with verified per-match
-timestamps use strict UTC ordering; sources with per-match calendar days use strict
-day-before ordering (same-day matches are excluded when no clock is available). Legacy
-archives containing only tournament-start dates use conservative maximum event windows
-by source level (15 days for Grand Slams, 12 for Masters/ATP umbrella, 8 for Finals/500/250).
+This script does not change production ratings. It compares retrospective LOEO with a
+source-date chronology approximation using available match timestamps/days and conservative
+maximum event windows where the archive exposes only tournament-start dates. It is NOT the
+strict official event-period production audit: legacy duration bounds are not actual event
+end dates, and parity here applies only to the non-strict compatibility path in season_ratings().
+
+For the strict production comparison, category cohorts, season-stratified paired uncertainty
+and official ATP Results Archive date handling, use calc_category_loeo_audit.py.
 
 The target event's complete sample is included in its observed score. Only training
-profiles and the normalisation anchor are restricted to information available before it.
+profiles and the normalisation anchor are restricted by this script's source-date rule.
 """
 import argparse
 import json
