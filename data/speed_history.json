@@ -412,7 +412,7 @@
   "2026": {
    "source": "TennisMyLife ATP Match Database",
    "url": "https://stats.tennismylife.org/data/2026.csv",
-   "fetchedAtUtc": "2026-12-06T06:48:01.035324+00:00",
+   "fetchedAtUtc": "2026-12-06T20:17:47.739714+00:00",
    "latestMatchDate": "20261122",
    "matchRows": 2816,
    "bytes": 595598,
@@ -420,7 +420,7 @@
    "ongoingDavisCup": {
     "source": "TennisMyLife ATP Match Database ongoing tournament feed",
     "url": "https://stats.tennismylife.org/data/ongoing_tourneys.csv",
-    "fetchedAtUtc": "2026-12-06T06:48:01.551491+00:00",
+    "fetchedAtUtc": "2026-12-06T20:17:48.275571+00:00",
     "bytes": 3902,
     "sha256": "42483b086fdc3bf13c4d7d3b45ae4ec7f9ccf27c41df54b9e83c73832957abc2",
     "matchRows": 14,
