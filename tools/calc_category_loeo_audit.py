@@ -90,7 +90,10 @@ def completed_standard_event_ids_before_target(chronology_groups, target_event_i
     completed = set()
     by_source = registry.get("by_source_id", {})
     for event_id, event_rows in chronology_groups.items():
-        if event_id == target_event_id or event_id in compute_speed.CALC_TARGET_ONLY_EVENT_IDS:
+        # The official registry is edition- and season-specific. Let it exclude the
+        # actual target edition in the current season, but keep a prior-year edition
+        # of the same tournament eligible for the documented prior-season fallback.
+        if event_id in compute_speed.CALC_TARGET_ONLY_EVENT_IDS:
             continue
         source_ids = {
             str(row.get("tourney_id") or "").strip()
