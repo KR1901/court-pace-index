@@ -778,9 +778,10 @@ def run_category_audit(start_year=START_YEAR, end_year=None, bootstrap_iteration
             ),
             "holdout": "2016–2025 is the development-period summary; 2026 is reported separately as a later-season holdout.",
             "bootstrap": (
-                "Paired event-season bootstrap, stratified by season, preserving each season's "
-                "sample size; 95% percentile intervals are reported for mean signed and absolute "
-                "rating deltas where at least five paired event-seasons across three seasons exist."
+                "Paired season-cluster bootstrap: resample seasons with replacement, then paired "
+                "event-seasons within each selected season while preserving its event count. "
+                "95% percentile intervals are reported for mean signed and absolute rating deltas "
+                "where at least five paired event-seasons across three seasons exist."
             ),
             "productionChanges": "None. This study is research-only and does not write production data or ratings.",
         },
