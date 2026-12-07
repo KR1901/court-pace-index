@@ -153,6 +153,48 @@ class CategoryAuditTests(unittest.TestCase):
         )
         self.assertEqual({"madrid"}, completed)
 
+    def test_same_tournament_from_prior_season_can_anchor_current_target(self):
+        def event_period(tournament_id, event_id, season, start, end):
+            return {
+                "season": season,
+                "tournamentId": tournament_id,
+                "eventId": event_id,
+                "sourceKind": "results_archive",
+                "dateStatus": "actual",
+                "_start_utc": start,
+                "_end_utc_exclusive": end,
+            }
+
+        target_start = datetime(2026, 11, 15, tzinfo=timezone.utc)
+        previous_end = datetime(2025, 11, 24, tzinfo=timezone.utc)
+        target = {
+            "season": 2026,
+            "eventId": "atpfinals-2026",
+            "_event_keys": {(2026, "atpfinals-2026")},
+            "_start_utc": target_start,
+        }
+        chronology = {
+            "atpfinals": [{"tourney_id": "2025-605"}],
+            "atpfinals-target": [{"tourney_id": "2026-605"}],
+        }
+        registry = {
+            "by_source_id": {
+                (2025, "2025-605"): event_period(
+                    "atpfinals", "atpfinals-2025", 2025,
+                    datetime(2025, 11, 16, tzinfo=timezone.utc), previous_end,
+                ),
+                (2026, "2026-605"): event_period(
+                    "atpfinals-target", "atpfinals-2026", 2026,
+                    target_start, datetime(2026, 11, 23, tzinfo=timezone.utc),
+                ),
+            },
+        }
+
+        completed = completed_standard_event_ids_before_target(
+            chronology, "atpfinals-target", target, 2025, registry,
+        )
+        self.assertEqual({"atpfinals"}, completed)
+
     def test_paired_stratified_summary_reports_reversals_coverage_and_uncertainty(self):
         items = []
         for year in (2019, 2020, 2021):
