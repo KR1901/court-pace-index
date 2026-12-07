@@ -118,12 +118,17 @@ def classify_event(event_id, source_levels, adjusted_server_sides=None):
     for label, event_ids in CATEGORY_EVENT_IDS.items():
         if event_id in event_ids:
             return label
-    if "250" in set(source_levels):
+    levels = set(source_levels)
+    if "250" in levels:
         if adjusted_server_sides is None:
             return "ATP 250 — sample unavailable"
         if adjusted_server_sides < LOW_SAMPLE_250_THRESHOLD:
             return "ATP 250 — low sample (<20 adjusted sides)"
         return "ATP 250 — 20+ adjusted sides"
+    if "500" in levels:
+        return "ATP 500"
+    if "A" in levels:
+        return "ATP Tour — legacy level A (250/500 not separated)"
     return "Other standard ATP"
 
 
@@ -251,8 +256,12 @@ def _bootstrap_differences(items, left_method, right_method, iterations, seed):
     absolute_draws = []
     years = sorted(by_year)
     for _ in range(iterations):
+        # Resample season clusters first, then paired event-seasons within each selected
+        # season. This preserves the original season-stratum size while retaining
+        # between-season variation for one-event cohorts such as ATP Finals and Next Gen.
+        sampled_years = rng.choices(years, k=len(years))
         sampled = []
-        for year in years:
+        for year in sampled_years:
             stratum = by_year[year]
             sampled.extend(rng.choices(stratum, k=len(stratum)))
         deltas = [
@@ -264,9 +273,12 @@ def _bootstrap_differences(items, left_method, right_method, iterations, seed):
 
     def interval(draws):
         draws.sort()
-        low_index = max(0, int(0.025 * (len(draws) - 1)))
-        high_index = min(len(draws) - 1, int(0.975 * (len(draws) - 1)))
-        return [draws[low_index], draws[high_index]]
+        def percentile(q):
+            position = q * (len(draws) - 1)
+            lower = int(math.floor(position))
+            upper = int(math.ceil(position))
+            return draws[lower] + (draws[upper] - draws[lower]) * (position - lower)
+        return [percentile(0.025), percentile(0.975)]
 
     return {
         "iterations": iterations,
@@ -277,7 +289,8 @@ def _bootstrap_differences(items, left_method, right_method, iterations, seed):
         "meanSignedDifference95CI": interval(signed_draws),
         "meanAbsoluteDifference": statistics.fmean(absolute_differences),
         "meanAbsoluteDifference95CI": interval(absolute_draws),
-        "method": "paired-event-season-bootstrap-stratified-by-season",
+        "method": "paired-season-cluster-bootstrap-within-season-event-resampling",
+        "resampledSeasonClusters": len(years),
     }
 
 
@@ -704,6 +717,8 @@ def run_category_audit(start_year=START_YEAR, end_year=None, bootstrap_iteration
     categories = list(CATEGORY_EVENT_IDS) + [
         "ATP 250 — low sample (<20 adjusted sides)",
         "ATP 250 — 20+ adjusted sides",
+        "ATP 500",
+        "ATP Tour — legacy level A (250/500 not separated)",
         "Other standard ATP",
     ]
     category_reports = {}
@@ -771,7 +786,53 @@ def run_category_audit(start_year=START_YEAR, end_year=None, bootstrap_iteration
         },
         "yearSummaries": yearly_summaries,
         "categorySummaries": category_reports,
+        "sourceCategoryCoverage": {
+            "explicit250EventSeasons": sum(
+                1 for item in report_items if "250" in item["sourceLevels"]
+            ),
+            "explicit500EventSeasons": sum(
+                1 for item in report_items if "500" in item["sourceLevels"]
+            ),
+            "legacyLevelAEventSeasons": sum(
+                1 for item in report_items
+                if "A" in item["sourceLevels"]
+                and item["category"] == "ATP Tour — legacy level A (250/500 not separated)"
+            ),
+            "byYear": [
+                {
+                    "year": year,
+                    "explicit250": sum(
+                        1 for item in report_items
+                        if item["year"] == year and "250" in item["sourceLevels"]
+                    ),
+                    "explicit500": sum(
+                        1 for item in report_items
+                        if item["year"] == year and "500" in item["sourceLevels"]
+                    ),
+                    "legacyLevelAUnclassified": sum(
+                        1 for item in report_items
+                        if item["year"] == year
+                        and item["category"] == "ATP Tour — legacy level A (250/500 not separated)"
+                    ),
+                }
+                for year in sorted({item["year"] for item in report_items})
+            ],
+            "historicalATP250500Limitation": (
+                "The 2016–2025 Sackmann archive labels these ATP Tour events as level A and "
+                "does not distinguish ATP 250 from ATP 500. They are reported in a separate "
+                "unclassified cohort rather than guessed into either tier. Explicit 250/500 "
+                "levels are available in the 2026 TML feed only."
+            ),
+            "lowSampleATP250Interpretation": (
+                "An empty low-sample ATP 250 cohort does not prove there were no low-sample "
+                "250 events in 2016–2025; those historical rows have no explicit 250/500 tier."
+            ),
+        },
         "unratedTargets": unrated,
+        "unratedReasonCounts": {
+            reason: sum(1 for item in unrated if item["reason"] == reason)
+            for reason in sorted({item["reason"] for item in unrated})
+        },
         "events": report_items,
     }
     return report
