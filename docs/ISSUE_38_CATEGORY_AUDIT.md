@@ -33,7 +33,7 @@ Paired comparisons are:
 
 The report includes signed and absolute event-rating differences, within-season Spearman rank agreement, and pairwise within-season ranking reversals. Ranking reversals are not estimable for a cohort with only one event per season.
 
-Uncertainty uses 2,000 paired event-season bootstrap draws, stratified by season and preserving each season's sample size. A 95% percentile interval is emitted only when there are at least five paired event-seasons across at least three seasons. Smaller cohorts are explicitly marked as too small rather than being given a misleading interval. Tiny event cohorts such as ATP Finals, Laver Cup, Next Gen and Davis Cup require particular caution.
+Uncertainty uses 2,000 paired season-cluster bootstrap draws. Seasons are resampled with replacement, then paired event-seasons are resampled within each selected season while preserving that season's original event count. This captures between-season variation even for one-event-per-season cohorts such as ATP Finals and Next Gen. A 95% percentile interval is emitted only when there are at least five paired event-seasons across at least three seasons. Smaller cohorts are explicitly marked as too small rather than being given a misleading interval. Tiny event cohorts such as ATP Finals, Laver Cup, Next Gen and Davis Cup require particular caution.
 
 The 2016–2025 results are the development-period summary; 2026 is reported separately as the later-season holdout. The JSON retains event-level records and exclusions so every aggregate can be traced to its source event-seasons.
 
