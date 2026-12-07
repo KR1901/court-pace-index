@@ -19,7 +19,9 @@ The older 14-day-quarantine study is not used as the category audit's chronology
 The report groups event-seasons into ATP Finals, Grand Slams, Masters 1000, low-sample ATP 250, other ATP 250, Laver Cup, Next Gen ATP Finals, Davis Cup earlier ties and Davis Cup Final 8. Remaining standard ATP targets are retained in an Other standard ATP cohort so the selection is transparent.
 
 - **Low-sample ATP 250:** a target whose source explicitly identifies it as level 250 and whose strict production sample has fewer than 20 adjusted server sides. The cutoff is fixed before inspecting category results and matches the production stable-normaliser cohort threshold. Exactly 20 sides is not low-sample.
-- Historical source rows labelled only with the broad ATP umbrella level A are not guessed to be ATP 250s. They remain in Other standard ATP unless the source provides an explicit 250 level.
+- Historical source rows labelled only with ATP tour level A are not guessed to be ATP 250 or ATP 500. They are reported in a dedicated legacy level-A (250/500 not separated) cohort.
+- In the current frozen source snapshot, explicit 250/500 level codes are available for 2026 only. Consequently, the 2016–2025 ATP 250/500 split and the historical low-sample ATP 250 prevalence cannot be estimated from these archive labels; an empty low-sample cohort is not evidence that no historical 250s had small samples.
+- The report includes source-tier coverage by year and counts for explicit 250, explicit 500 and unclassified level-A event-seasons. The 2026 holdout currently identifies 29 ATP 250 event-seasons, all with at least 20 adjusted server sides.
 - Laver Cup is reported independently but is not given a new training or anchor exclusion; the study preserves its current production eligibility.
 - Next Gen ATP Finals is a target-only format. Davis Cup is also target-only, is never part of standard ATP profile training or normalisation, and is included only for years/phases supported by the repository's source policy and official date registry. Davis Cup earlier ties and Final 8 are separate cohorts.
 
