@@ -62,7 +62,39 @@ class CategoryAuditTests(unittest.TestCase):
         )
 
     def test_tierless_atp_umbrella_is_not_guessed_to_be_a_250(self):
-        self.assertEqual("Other standard ATP", classify_event("someevent", {"A"}, 8))
+        self.assertEqual(
+            "ATP Tour — legacy level A (250/500 not separated)",
+            classify_event("someevent", {"A"}, 8),
+        )
+        self.assertEqual("ATP 500", classify_event("some500", {"500"}, 24))
+
+    def test_one_event_per_season_bootstrap_captures_between_season_variation(self):
+        items = []
+        for year, chronological_rating in zip(
+            (2019, 2020, 2021, 2022, 2023),
+            (1.10, 1.20, 1.30, 1.40, 1.50),
+        ):
+            items.append({
+                "year": year,
+                "event": "atpfinals",
+                "matches": 8,
+                "profileTrainingMatches": {"retrospective": 100, "chronological": 60},
+                "retrospective": method_record(1.0),
+                "chronological": method_record(chronological_rating),
+                "crossFitted": method_record(chronological_rating),
+            })
+
+        result = summarize_category(items, bootstrap_iterations=2000, seed=381)
+        bootstrap = result["comparisons"]["retrospective_vs_chronological"]["pairedBootstrap95"]
+        self.assertEqual(
+            "paired-season-cluster-bootstrap-within-season-event-resampling",
+            bootstrap["method"],
+        )
+        self.assertEqual(5, bootstrap["resampledSeasonClusters"])
+        self.assertLess(
+            bootstrap["meanSignedDifference95CI"][0],
+            bootstrap["meanSignedDifference95CI"][1],
+        )
 
     def test_cross_fitted_anchor_requires_all_alias_sources_to_be_officially_complete(self):
         def event_period(tournament_id, event_id, end_exclusive):
