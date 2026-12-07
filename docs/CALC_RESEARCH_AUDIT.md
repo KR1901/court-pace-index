@@ -150,3 +150,12 @@ The strict production contract is defined in README and CHRONOLOGY.md: whole sou
 - the cross-fitted earlier-event anchor sensitivity.
 
 The category report predefines low-sample ATP 250s as fewer than 20 adjusted server sides, keeps Laver Cup, Next Gen and the two Davis Cup phases separate, provides within-season ranking-reversal counts and 2,000 season-stratified paired bootstrap intervals where the cohort is sufficiently large, and splits 2016–2025 development years from the 2026 holdout. Its workflow artifact is calc-category-loeo-audit.json. This research does not alter production formula, profiles, normalisation, thresholds, historical ratings or live baselines. Numeric category conclusions are pending the successful issue #38 workflow run and inspection of that artifact.
+
+
+### Issue #38 category coverage limitation and revised uncertainty method
+
+The category report's first successful run exposed a source-data limitation: historical ATP archive records (2016–2025) use the broad A level for ATP tour events and do not distinguish 250 from 500. The report therefore separates these into an explicit unclassified legacy cohort. The 2026 TennisMyLife feed contains explicit 250/500 levels; in the audited snapshot it has 29 ATP 250 event-seasons, all with at least 20 adjusted server sides. The empty low-sample 250 cohort must not be interpreted as proof that no earlier 250s had small samples.
+
+The first bootstrap implementation resampled event-seasons only inside each year. That degenerates for cohorts with one observation per year. The revised 2,000-draw procedure resamples season clusters with replacement and then resamples paired event-seasons within each selected season, preserving each selected season's original event count. This retains both between-season and within-season variability. Small-cohort limits still apply, and 2026's one-year holdout does not receive an inferential confidence interval.
+
+The initial successful artifact (workflow run https://github.com/KR1901/court-pace-index/actions/runs/46799641123) remains the first-pass result, not the final revised report. The updated implementation is rerun in the follow-up PR workflow before category-level conclusions are treated as final.
