@@ -26,6 +26,7 @@ The app is an analysis tool, not a court-measuring instrument. It does not use t
 | Language and UI | Kotlin, Jetpack Compose |
 | Build tools | AGP 9.5.0, Gradle 9.8.2, Kotlin 2.4.21 |
 | Android SDK | compileSdk 37, targetSdk 37, minSdk 26 |
+| Production APK native ABI | `arm64-v8a` only; `armeabi-v7a`, `x86` and `x86_64` excluded |
 | Data | Bundled CPI, CALC and Tennis Abstract reference readings, player-statistics data and event metadata |
 
 The public app uses its own release signing certificate and installs alongside the legacy app; it does not update or replace the legacy package. Android keeps the two installations' private settings and cached data separate.
