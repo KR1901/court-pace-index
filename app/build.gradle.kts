@@ -25,13 +25,19 @@ android {
         }
     }
 
-// Public app identity and signing certificate remain unchanged for this 4.2.6 dependency refresh.
+// Public app identity and signing certificate remain unchanged for this ARM64-only 4.2.7 release.
     defaultConfig {
         applicationId = "ink.courtpace.index.public"
         minSdk = 26
         targetSdk = 37
-        versionCode = 68
-        versionName = "4.2.6"
+        versionCode = 69
+        versionName = "4.2.7"
+
+        // Production and debug APKs contain native code only for modern 64-bit ARM devices.
+        // armeabi-v7a, x86 and x86_64 are intentionally excluded.
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     signingConfigs {

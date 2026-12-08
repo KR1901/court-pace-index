@@ -391,6 +391,33 @@ jobs:
           grep -F "versionCode='$VERSION_CODE'" package.txt
           grep -F "versionName='$VERSION'" package.txt
 
+          # Fail the production release if any 32-bit ARM or x86 native library
+          # is accidentally reintroduced by an app dependency.
+          grep -F 'abiFilters += "arm64-v8a"' app/build.gradle.kts
+          python3 - "$apk" <<'PY'
+          import sys
+          import zipfile
+
+          apk = sys.argv[1]
+          with zipfile.ZipFile(apk) as archive:
+              abis = sorted({
+                  name.split("/")[1]
+                  for name in archive.namelist()
+                  if name.startswith("lib/") and len(name.split("/")) >= 3
+                  and name.split("/")[2]
+              })
+          unsupported = sorted(set(abis) - {"arm64-v8a"})
+          if unsupported:
+              raise SystemExit(
+                  "Unsupported native ABIs found in production APK: " + ", ".join(unsupported)
+              )
+          print(
+              "Verified production native ABI set: "
+              + (", ".join(abis) if abis else "no packaged native libraries")
+              + "; Gradle is restricted to arm64-v8a."
+          )
+          PY
+
           mkdir -p "$RUNNER_TEMP/release"
           cp "$apk" "$RUNNER_TEMP/release/court-pace-$VERSION.apk"
           sha256sum "$RUNNER_TEMP/release/court-pace-$VERSION.apk" | tee "$RUNNER_TEMP/release/SHA256SUMS.txt"
