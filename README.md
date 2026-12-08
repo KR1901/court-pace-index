@@ -76,7 +76,9 @@ Production CALC uses the checked-in official event-period registry `data/atp_eve
 
 A source edition can train player profiles or the season normalisation anchor only when its actual Results Archive period ends no later than the target event's official start. The target itself, overlapping events and scheduled-only periods are excluded. No match-day inference, level-based duration estimate or arbitrary quarantine is used as a production fallback. If there is no completed eligible event to establish a normalisation anchor, the calculation does not emit a CALC rating. The app does not scrape ATP archive pages at runtime; the checked-in registry contains the derived period metadata and source links.
 
-See [CHRONOLOGY.md](docs/CHRONOLOGY.md) and [ATP_EVENT_PERIODS_MIGRATION.md](docs/ATP_EVENT_PERIODS_MIGRATION.md) for the chronology contract, registry schema and import procedure.
+A retrospective full-season leave-one-event-out comparison may use later matches and is therefore a research sensitivity, not the production historical rating. The issue #38 category audit reports that sensitivity separately from chronological CALC and the cross-fitted-anchor sensitivity; it does not change production ratings. Historical ATP archive rows labelled level A do not distinguish ATP 250 from ATP 500, so those years are explicitly grouped as unclassified rather than assigned a tier by guesswork.
+
+See [CHRONOLOGY.md](docs/CHRONOLOGY.md), [ISSUE_38_CATEGORY_AUDIT.md](docs/ISSUE_38_CATEGORY_AUDIT.md) and [ATP_EVENT_PERIODS_MIGRATION.md](docs/ATP_EVENT_PERIODS_MIGRATION.md) for the chronology contract, category-audit protocol, registry schema and import procedure.
 
 Surface Speed is behavioural, not a pure physical measurement. Balls, weather, altitude, player tactics and sample size can affect it. CPI and Surface Speed should not be treated as interchangeable measurements.
 
@@ -147,6 +149,7 @@ The event-population audit writes local CSV and JSON reports under build/event-p
 - [Data provenance and calculation details](docs/DATA.md)
 - [Source-specific data terms](DATA-LICENSES.md)
 - [Chronology rules](docs/CHRONOLOGY.md)
+- [Issue #38 category-level chronology audit](docs/ISSUE_38_CATEGORY_AUDIT.md)
 - [Consolidated CALC research audit](docs/CALC_RESEARCH_AUDIT.md)
 - [Player Stats methodology](docs/PLAYER_STATS.md)
 - [Physical validation protocol](docs/PHYSICAL_VALIDATION.md)
