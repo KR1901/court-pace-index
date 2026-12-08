@@ -263,7 +263,11 @@ jobs:
             sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
           fi
           test -x "$sdkmanager_path"
+          set +o pipefail
           yes | "$sdkmanager_path" --licenses >/dev/null
+          licenses_status="${PIPESTATUS[1]}"
+          set -o pipefail
+          test "$licenses_status" -eq 0
           "$sdkmanager_path" --install "platforms;android-37.2"
 
       - name: Read version metadata
