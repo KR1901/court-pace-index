@@ -19,16 +19,19 @@ val minifyRelease: Boolean = providers.gradleProperty("courtpace.minify").orNull
 
 android {
     namespace = "ink.courtpace.index"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
-// Public app identity and signing certificate remain unchanged for this 4.2.5 Davis Cup Player Stats release.
-// Keep the existing public-release signing certificate for in-place updates.
+// Public app identity and signing certificate remain unchanged for this 4.2.6 dependency refresh.
     defaultConfig {
         applicationId = "ink.courtpace.index.public"
         minSdk = 26
         targetSdk = 37
-        versionCode = 67
-        versionName = "4.2.5"
+        versionCode = 68
+        versionName = "4.2.6"
     }
 
     signingConfigs {
