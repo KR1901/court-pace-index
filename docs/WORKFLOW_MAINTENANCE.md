@@ -1,6 +1,6 @@
 # GitHub Actions maintenance policy
 
-**Reviewed: 30 November 2026**
+**Reviewed: 9 December 2026**
 
 ## Workflow execution limits
 
@@ -56,3 +56,28 @@ The repository-native `delete_branch_on_merge` setting is currently disabled. Th
 The initial retirement allowlist contains the 17 stale refs recorded in `docs/BRANCH_RETIREMENT_AUDIT.md`. Each candidate is re-fetched and is deleted only when its exact current tip is an ancestor of current `main`, with a final SHA and open-PR check immediately before deletion. The squash-merged `chore/cleanup` branch is handled separately by validating the exact merged PR #54 and matching head SHA. No other historical or unique-work branches are targeted.
 
 The release asset name, signing secret names, job name and calculation implementation are unchanged. Production releases are handed off after successful push-triggered production data refreshes. When both `Refresh dataset` and `Refresh Player Stats` are triggered by the same main-branch push, the release job waits for the sibling run with the same head SHA to succeed before packaging. The release also verifies the bundled Player Stats Davis Cup ledger and matching published asset. Manual dispatch remains available for an explicit recovery run, and the same asset verification applies.
+
+
+## Actions history and artifact retention
+
+The scheduled \`.github/workflows/actions-history-cleanup.yml\` runs daily at 03:15 UTC and can also be dispatched manually. It uses the GitHub Actions API with the repository's Actions write permission. It deletes completed history and artifacts only; it never cancels or deletes an active workflow.
+
+| History / artifact type | Retention rule |
+|---|---|
+| Skipped workflow runs | Delete after 1 day |
+| Cancelled Android CI runs | Delete after 1 day |
+| Failed pull-request workflow runs | Delete after 1 day |
+| Successful Android CI on \`main\` | Keep newest 20 |
+| Successful Android CI PR validation | Keep 14 days; preserve the current head of any open PR |
+| Successful Refresh dataset / Refresh Player Stats / Publish app dataset snapshot | Keep newest 10 per workflow |
+| Successful production release runs and GitHub Release APK assets | Preserve all |
+| Other workflow-run history | Preserve by default |
+| Generated dataset and test diagnostics | Keep newest 10 artifacts |
+| Dataset policy audits | Keep newest 10 artifacts |
+| Named research reports | Keep newest artifact for each known report name |
+| Optional debug APK | Keep newest artifact |
+| Unknown/new artifact types | Preserve by default |
+
+Deleting a completed workflow run also removes its run logs and attached artifacts. The cleanup therefore protects production release history, recent production refresh hand-offs, active runs and open-PR validation. It removes stale CI noise while retaining the latest usable research report for each known report type. No source files, commits, tags, branches, GitHub Releases or APK release assets are deleted by this policy.
+
+The daily cleanup reports scanned/deleted run counts, artifact counts and observed artifact-storage reduction in its Actions job summary. Failed deletion attempts are logged and retried on the next daily run where appropriate.
