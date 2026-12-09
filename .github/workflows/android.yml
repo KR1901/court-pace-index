@@ -299,6 +299,17 @@ jobs:
         if: always()
         run: ./gradlew :app:detekt --stacktrace
 
+      - name: Print ktlint report for initial baseline
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -d app/build/reports/ktlint ]]; then
+            find app/build/reports/ktlint -type f -print -exec cat {} \\;
+          else
+            echo "No ktlint report directory was generated."
+          fi
+
       - name: Upload Detekt baseline and reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
