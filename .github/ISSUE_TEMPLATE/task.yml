@@ -1,7 +1,7 @@
 name: Task or improvement
 description: Propose a bounded maintenance task or improvement.
 title: "[Task]: "
-labels: ["task"]
+labels: ["enhancement"]
 body:
   - type: textarea
     id: goal
