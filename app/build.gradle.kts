@@ -29,7 +29,8 @@ val hasReleaseSigning =
 // R8 is on by default. Small build machines can pass -Pcourtpace.minify=false to skip it;
 // CI and normal developer machines should leave this alone.
 val minifyRelease: Boolean =
-    providers.gradleProperty("courtpace.minify")
+    providers
+        .gradleProperty("courtpace.minify")
         .orNull
         ?.toBooleanStrictOrNull() ?: true
 
@@ -38,8 +39,8 @@ android {
     compileSdk {
         version =
             release(37) {
-            minorApiLevel = 2
-        }
+                minorApiLevel = 2
+            }
     }
 
 // Use the app's canonical package identity; distribution channel is not part of the package name.
@@ -82,10 +83,10 @@ android {
             )
             signingConfig =
                 if (hasReleaseSigning) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+                    signingConfigs.getByName("release")
+                } else {
+                    signingConfigs.getByName("debug")
+                }
         }
     }
 
