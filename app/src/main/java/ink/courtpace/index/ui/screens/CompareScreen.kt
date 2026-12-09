@@ -571,29 +571,7 @@ fun CompareScreen(
 }
 
 
-@Composable
-private fun CompareContentSurface(
-    modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(16.dp),
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val colors = PaceTheme.colors
-    val shape = RoundedCornerShape(22.dp)
-    val fill = if (colors.isDark) {
-        Color.White.copy(alpha = 0.055f)
-    } else {
-        Color.White.copy(alpha = 0.76f)
-    }
-    val rim = Color.White.copy(alpha = if (colors.isDark) 0.10f else 0.88f)
-    Column(
-        modifier = modifier
-            .clip(shape)
-            .background(fill, shape)
-            .border(1.dp, rim, shape)
-            .padding(contentPadding),
-        content = content,
-    )
-}
+
 
 @Composable
 fun SurfacesScreen(
