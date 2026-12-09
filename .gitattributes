@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.json linguist-generated=true
+*.jks binary
+*.keystore binary
+gradlew text eol=lf
