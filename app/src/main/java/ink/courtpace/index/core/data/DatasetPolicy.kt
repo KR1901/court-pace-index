@@ -199,7 +199,8 @@ private object SpeedBaselineProfilePolicy {
     private fun isInvalidSeason(
         profileSeason: Int?,
         baselineSeason: Int,
-    ): Boolean = profileSeason != null && profileSeason !in MIN_BASELINE_SEASON..baselineSeason
+    ): Boolean =
+        profileSeason != null && profileSeason !in MIN_BASELINE_SEASON..baselineSeason
 
     private fun hasInvalidSample(
         sampleCount: Int?,
@@ -219,7 +220,8 @@ private object SpeedBaselineProfilePolicy {
     private fun isInvalidSource(
         source: String?,
         allowed: Set<String>,
-    ): Boolean = source != null && source !in allowed
+    ): Boolean =
+        source != null && source !in allowed
 
     private val VALID_SERVE_RATE_SOURCES =
         setOf(
@@ -241,4 +243,3 @@ private object SpeedBaselineProfilePolicy {
             "tour-average-prior-only",
         )
 }
-
