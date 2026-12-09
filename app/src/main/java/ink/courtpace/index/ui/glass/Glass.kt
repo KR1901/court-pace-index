@@ -83,6 +83,7 @@ fun rememberReduceMotion(): Boolean {
     }
 }
 
+/** Slow-drifting mesh gradient that the glass surfaces sit on top of. */
 @Composable
 fun MeshBackground(
     modifier: Modifier = Modifier,
