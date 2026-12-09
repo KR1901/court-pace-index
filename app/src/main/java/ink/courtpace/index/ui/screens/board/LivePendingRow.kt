@@ -28,6 +28,11 @@ import ink.courtpace.index.core.model.Tournament
 import ink.courtpace.index.ui.glass.GlassSurface
 import ink.courtpace.index.ui.theme.PaceTheme
 
+private const val MAX_DISPLAYED_ADJUSTMENT_ISSUES = 4
+private const val PERCENTAGE_SCALE = 100
+
+// Keep the multi-branch status summary together so every live-data state is rendered consistently.
+@Suppress("detekt:CyclomaticComplexMethod")
 @Composable
 internal fun LivePendingRow(
     tournament: Tournament,
@@ -98,14 +103,14 @@ internal fun LivePendingRow(
                                 if (ace.adjustmentIssues.isNotEmpty()) {
                                     append("\nNot adjusted: ")
                                     append(
-                                        ace.adjustmentIssues.take(4).joinToString("; ") { issue ->
+                                        ace.adjustmentIssues.take(MAX_DISPLAYED_ADJUSTMENT_ISSUES).joinToString("; ") { issue ->
                                             val id = issue.matchId?.let { "$it " }.orEmpty()
                                             "$id${issue.server} → ${issue.returner} (${adjustmentIssueLabel(issue.reason)})"
                                         },
                                     )
-                                    if (ace.adjustmentIssues.size > 4) {
+                                    if (ace.adjustmentIssues.size > MAX_DISPLAYED_ADJUSTMENT_ISSUES) {
                                         append(" +")
-                                        append(ace.adjustmentIssues.size - 4)
+                                        append(ace.adjustmentIssues.size - MAX_DISPLAYED_ADJUSTMENT_ISSUES)
                                         append(" more")
                                     }
                                 }
@@ -156,7 +161,7 @@ internal fun LivePendingRow(
                             append(" · ")
                             append(pace.matches)
                             append(" matches · ")
-                            append(String.format(java.util.Locale.UK, "%.0f", pace.tiebreakShare * 100))
+                            append(String.format(java.util.Locale.UK, "%.0f", pace.tiebreakShare * PERCENTAGE_SCALE))
                             append("% tie-break sets")
                         } else if (progress != null) {
                             append(" · ")
