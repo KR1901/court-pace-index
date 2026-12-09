@@ -252,7 +252,10 @@ fun PlayerStatsScreen(
                 )
                 if (providerIsStale) {
                     GlassNote(
-                        text = "The ATP match-data provider has not changed its current-season files for at least 12 hours. The app keeps checking automatically; new results and game statistics will appear after the provider publishes them.",
+                        text =
+                            "The ATP match-data provider has not changed its current-season files for at least 12 hours. " +
+                                "The app keeps checking automatically; new results and game statistics will appear " +
+                                "after the provider publishes them.",
                     )
                 }
                 val lastUpdatedLabel =
@@ -519,9 +522,11 @@ fun PlayerStatsScreen(
             item {
                 GlassNote(
                     text =
-                        "Every player with an archive result for the selected year and surface is included. Qualified players receive ranks; those below " +
+                        "Every player with an archive result for the selected year and surface is included. " +
+                            "Qualified players receive ranks; those below " +
                             minimumGames +
-                            " relevant games remain visible but are labelled low sample and left unranked. Combined is H+B: Hold% plus Break%.",
+                            " relevant games remain visible but are labelled low sample and left unranked. " +
+                            "Combined is H+B: Hold% plus Break%.",
                 )
             }
         } else {
@@ -698,7 +703,9 @@ fun PlayerStatsScreen(
                 color = colors.textFaint,
             )
             Text(
-                text = "Calendar years · automatic foreground checks about every 15 seconds · Android background checks at 15-minute intervals or later · source publication may lag",
+                text =
+                    "Calendar years · automatic foreground checks about every 15 seconds · " +
+                        "Android background checks at 15-minute intervals or later · source publication may lag",
                 style = TextStyle(fontSize = 10.5.sp),
                 color = colors.textFaint,
             )
