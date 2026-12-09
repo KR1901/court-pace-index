@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -52,7 +54,7 @@ val generatePaceDatasetAsset =
             }
 
             fun sha256(file: java.io.File): String {
-                val digest = java.security.MessageDigest.getInstance("SHA-256")
+                val digest = MessageDigest.getInstance("SHA-256")
                 file.inputStream().buffered().use { input ->
                     val buffer = ByteArray(64 * 1024)
                     while (true) {
@@ -61,7 +63,7 @@ val generatePaceDatasetAsset =
                         digest.update(buffer, 0, count)
                     }
                 }
-                return digest.digest().joinToString("") { "%02x".format(it) }
+                return digest.digest().joinToString("") { byte -> byte.toUByte().toString(16).padStart(2, '0') }
             }
 
             val alreadyCurrent =
