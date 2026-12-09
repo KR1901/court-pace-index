@@ -38,25 +38,6 @@ jobs:
             const fullName = `${owner}/${repo}`;
             const isNotFound = (error) => error.status === 404;
 
-            const staleCandidates = [
-              "analysis/expected-aces-formula-comparison",
-              "fix/chronological-loeo-davis-cup-coverage",
-              "fix/completed-events-use-final-loeo-calc",
-              "fix/davis-cup-source-coverage-diagnostics",
-              "fix/davis-cup-tml-live-and-loeo-research",
-              "fix/davis-cup-validated-history-window",
-              "fix/daviscup-calc-window-2016-2024",
-              "fix/dynamic-current-season-ta-comparison-tests",
-              "fix/exclude-davis-cup-ta-fallback",
-              "fix/live-tournament-discovery-and-refresh",
-              "fix/match-level-chronology-utc",
-              "fix/serialize-dataset-publish-workflows",
-              "maintenance/actions-quota-guardrails-2026-11-17",
-              "maintenance/actions-usage-2026-11-17",
-              "maintenance/keep-test-only-changes-out-of-full-refresh",
-              "release/4.1.5-and-version-refresh-trigger",
-            ];
-
             async function getRef(branch) {
               try {
                 return (await github.rest.git.getRef({
@@ -66,6 +47,13 @@ jobs:
                 if (isNotFound(error)) return null;
                 throw error;
               }
+            }
+
+            async function remoteBranchCount() {
+              const output = execFileSync("git", ["ls-remote", "--heads", "origin"], {
+                encoding: "utf8",
+              });
+              return output.split("\n").filter(Boolean).length;
             }
 
             async function openPullsReferencing(branch) {
@@ -193,8 +181,18 @@ jobs:
                 branch !== "main" &&
                 pr.head.sha
               ) {
-                if (await deleteIfSafe(branch, pr.head.sha, pr.number)) deleted += 1;
-                else skipped += 1;
+                const before = await remoteBranchCount();
+                if (await deleteIfSafe(branch, pr.head.sha, pr.number)) {
+                  let after = before;
+                  for (let attempt = 0; attempt < 5 && after !== before - 1; attempt += 1) {
+                    after = await remoteBranchCount();
+                    if (after !== before - 1) await new Promise((resolve) => setTimeout(resolve, 1000));
+                  }
+                  if (after !== before - 1) {
+                    throw new Error(`Remote branch count changed from ${before} to ${after}; expected exactly one deletion for ${branch}.`);
+                  }
+                  deleted += 1;
+                } else skipped += 1;
               } else {
                 core.info("No eligible same-repository merged PR head branch to delete.");
               }
@@ -202,11 +200,6 @@ jobs:
               // PR #54 was squash-merged. Its branch tip is not an ancestor of
               // main by design, so verify its exact merged PR record separately.
               const candidates = [
-                ...staleCandidates.map((name) => ({ name, mergedPr: null })),
-                { name: "chore/cleanup", mergedPr: 54 },
-                { name: "chore/retire-stale-refs-release-4.2.4", mergedPr: 55 },
-
-                // Exact current branch tips matched to merged PR heads; squash merges are not ancestors of main.
                 { name: "feature/atp-event-period-contract-pace-year-picker-20261127", mergedPr: 48 },
                 { name: "feature/davis-cup-final8-separation", mergedPr: 45 },
                 { name: "feature/davis-cup-surface-speed-2026", mergedPr: 30 },
@@ -237,19 +230,61 @@ jobs:
                 { name: "security/new-public-app-signing-identity", mergedPr: 23 },
               ];
 
+              const rankedCandidates = [];
               for (const candidate of candidates) {
+                const pr = (await github.rest.pulls.get({
+                  owner, repo, pull_number: candidate.mergedPr,
+                })).data;
+                if (
+                  !pr.merged ||
+                  pr.head.ref !== candidate.name ||
+                  pr.head.repo?.full_name !== fullName ||
+                  !pr.merged_at
+                ) {
+                  core.warning(`DRY-RUN SKIP ${candidate.name}: PR #${candidate.mergedPr} is no longer the exact merged PR recorded in the audit.`);
+                  skipped += 1;
+                  continue;
+                }
+                rankedCandidates.push({
+                  ...candidate,
+                  mergedAt: Date.parse(pr.merged_at),
+                });
+              }
+
+              // Oldest merged branches first, with every deletion checked against the
+              // remote head count before moving to the next candidate.
+              rankedCandidates.sort((a, b) => a.mergedAt - b.mergedAt);
+
+              for (const candidate of rankedCandidates) {
                 const ref = await getRef(candidate.name);
                 if (!ref) {
                   core.info(`SKIP ${candidate.name}: ref is already absent.`);
                   continue;
                 }
+
+                const before = await remoteBranchCount();
                 const ok = await deleteIfSafe(
                   candidate.name,
                   ref.object.sha,
                   candidate.mergedPr,
                 );
-                if (ok) deleted += 1;
-                else skipped += 1;
+                if (!ok) {
+                  skipped += 1;
+                  continue;
+                }
+
+                let after = before;
+                for (let attempt = 0; attempt < 5 && after !== before - 1; attempt += 1) {
+                  after = await remoteBranchCount();
+                  if (after !== before - 1) {
+                    await new Promise((resolve) => setTimeout(resolve, 1000));
+                  }
+                }
+                if (after !== before - 1) {
+                  throw new Error(`Remote branch count changed from ${before} to ${after}; expected exactly one deletion for ${candidate.name}.`);
+                }
+                core.info(`VERIFIED ${candidate.name}: remote branch count ${before} -> ${after}.`);
+                deleted += 1;
               }
             }
 
@@ -260,7 +295,7 @@ jobs:
                 ["Deleted", String(deleted)],
                 ["Skipped / protected", String(skipped)],
               ])
-              .addRaw("Branches are deleted only after fresh open-PR, protection and commit-reachability checks.\n")
+              .addRaw("This cleanup uses exact merged-PR head refs, sorts oldest-first, and verifies that the remote branch count decreases by exactly one after every deletion. Open-PR and protected branches are skipped.\n")
               .write();
 
             core.info(`Branch retirement finished: ${deleted} deleted, ${skipped} skipped.`);
