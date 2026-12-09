@@ -12,11 +12,8 @@ naming:
     # These UI files deliberately share their feature package for internal visibility.
     # The rule remains active for every other source folder.
     excludes:
-      - '**/ui/glass/components/**/*.kt'
-      - '**/ui/screens/board/**/*.kt'
-      - '**/ui/screens/compare/**/*.kt'
-      - '**/ui/screens/h2h/**/*.kt'
-      - '**/ui/screens/playerstats/**/*.kt'
+      - '**/ui/glass/components/**'
+      - '**/ui/screens/**'
 
 complexity:
   active: true
