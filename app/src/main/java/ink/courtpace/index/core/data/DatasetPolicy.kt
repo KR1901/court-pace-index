@@ -193,14 +193,14 @@ private object SpeedBaselineProfilePolicy {
         isInvalidSource(profile.serveRateSource, VALID_SERVE_RATE_SOURCES) ||
             isInvalidSource(profile.concedeRateSource, VALID_CONCEDE_RATE_SOURCES)
 
-    private fun isInvalidRate(rate: Double?): Boolean =
-        rate != null && (!rate.isFinite() || rate !in 0.0..1.0)
+    private fun isInvalidRate(rate: Double?): Boolean = rate != null && (!rate.isFinite() || rate !in 0.0..1.0)
 
     private fun isInvalidSeason(
         profileSeason: Int?,
         baselineSeason: Int,
-    ): Boolean =
-        profileSeason != null && profileSeason !in MIN_BASELINE_SEASON..baselineSeason
+    ): Boolean {
+        return profileSeason != null && profileSeason !in MIN_BASELINE_SEASON..baselineSeason
+    }
 
     private fun hasInvalidSample(
         sampleCount: Int?,
@@ -214,14 +214,14 @@ private object SpeedBaselineProfilePolicy {
             else -> false
         }
 
-    private fun hasInvalidPrior(prior: Double?): Boolean =
-        prior != null && (!prior.isFinite() || prior <= 0.0)
+    private fun hasInvalidPrior(prior: Double?): Boolean = prior != null && (!prior.isFinite() || prior <= 0.0)
 
     private fun isInvalidSource(
         source: String?,
         allowed: Set<String>,
-    ): Boolean =
-        source != null && source !in allowed
+    ): Boolean {
+        return source != null && source !in allowed
+    }
 
     private val VALID_SERVE_RATE_SOURCES =
         setOf(
