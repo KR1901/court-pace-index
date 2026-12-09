@@ -6,7 +6,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TabBarBehaviourTest {
-
     private val threshold = 30f
 
     @Test

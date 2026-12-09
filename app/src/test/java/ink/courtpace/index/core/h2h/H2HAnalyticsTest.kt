@@ -9,7 +9,6 @@ import org.junit.Test
 import java.time.LocalDate
 
 class H2HAnalyticsTest {
-
     private fun match(
         id: String,
         year: Int,
@@ -36,46 +35,51 @@ class H2HAnalyticsTest {
         score = "6-4 6-4",
     )
 
-    private fun statsPlayer() = PlayerStatsPlayer(
-        id = "p1",
-        name = "Player One",
-        seasons = listOf(
-            PlayerSeasonStats(
-                y = 2026,
-                b = mapOf(
-                    "all" to PlayerStatsBucket(mp = 5, w = 3, l = 2),
-                    "hardAll" to PlayerStatsBucket(mp = 3, w = 2, l = 1),
-                    "hardIndoor" to PlayerStatsBucket(mp = 1, w = 1, l = 0),
-                    "hardOutdoor" to PlayerStatsBucket(mp = 1, w = 1, l = 0),
-                    "hardUnknown" to PlayerStatsBucket(mp = 1, w = 0, l = 1),
-                    "grass" to PlayerStatsBucket(mp = 1, w = 1, l = 0),
-                    "clay" to PlayerStatsBucket(mp = 1, w = 0, l = 1),
+    private fun statsPlayer() =
+        PlayerStatsPlayer(
+            id = "p1",
+            name = "Player One",
+            seasons =
+                listOf(
+                    PlayerSeasonStats(
+                        y = 2026,
+                        b =
+                            mapOf(
+                                "all" to PlayerStatsBucket(mp = 5, w = 3, l = 2),
+                                "hardAll" to PlayerStatsBucket(mp = 3, w = 2, l = 1),
+                                "hardIndoor" to PlayerStatsBucket(mp = 1, w = 1, l = 0),
+                                "hardOutdoor" to PlayerStatsBucket(mp = 1, w = 1, l = 0),
+                                "hardUnknown" to PlayerStatsBucket(mp = 1, w = 0, l = 1),
+                                "grass" to PlayerStatsBucket(mp = 1, w = 1, l = 0),
+                                "clay" to PlayerStatsBucket(mp = 1, w = 0, l = 1),
+                            ),
+                    ),
+                    PlayerSeasonStats(
+                        y = 2025,
+                        b =
+                            mapOf(
+                                "all" to PlayerStatsBucket(mp = 4, w = 2, l = 2),
+                                "hardAll" to PlayerStatsBucket(mp = 2, w = 1, l = 1),
+                                "hardIndoor" to PlayerStatsBucket(mp = 1, w = 1, l = 0),
+                                "hardOutdoor" to PlayerStatsBucket(mp = 1, w = 0, l = 1),
+                                "grass" to PlayerStatsBucket(mp = 1, w = 1, l = 0),
+                                "clay" to PlayerStatsBucket(mp = 1, w = 0, l = 1),
+                            ),
+                    ),
                 ),
-            ),
-            PlayerSeasonStats(
-                y = 2025,
-                b = mapOf(
-                    "all" to PlayerStatsBucket(mp = 4, w = 2, l = 2),
-                    "hardAll" to PlayerStatsBucket(mp = 2, w = 1, l = 1),
-                    "hardIndoor" to PlayerStatsBucket(mp = 1, w = 1, l = 0),
-                    "hardOutdoor" to PlayerStatsBucket(mp = 1, w = 0, l = 1),
-                    "grass" to PlayerStatsBucket(mp = 1, w = 1, l = 0),
-                    "clay" to PlayerStatsBucket(mp = 1, w = 0, l = 1),
-                ),
-            ),
-        ),
-    )
+        )
 
     @Test
     fun hard_combines_indoor_outdoor_and_unknown_environment_hard_matches() {
         val player = statsPlayer()
-        val meetings = listOf(
-            match("indoor-final", 2026, "hard", round = "F"),
-            match("outdoor", 2026, "hard"),
-            match("unknown-hard", 2026, "hard", winner = "p2"),
-            match("grass", 2026, "grass"),
-            match("clay", 2026, "clay"),
-        )
+        val meetings =
+            listOf(
+                match("indoor-final", 2026, "hard", round = "F"),
+                match("outdoor", 2026, "hard"),
+                match("unknown-hard", 2026, "hard", winner = "p2"),
+                match("grass", 2026, "grass"),
+                match("clay", 2026, "clay"),
+            )
 
         val hard = H2HAnalytics.record("p1", player, meetings, 2026, H2HSurfaceFilter.HARD)
         val indoor = H2HAnalytics.record("p1", player, meetings, 2026, H2HSurfaceFilter.INDOOR_HARD)
@@ -99,10 +103,11 @@ class H2HAnalyticsTest {
     @Test
     fun ytd_filters_current_calendar_year_while_career_sums_all_seasons() {
         val player = statsPlayer()
-        val matches = listOf(
-            match("current-final", 2026, "hard", round = "F"),
-            match("past-final", 2025, "clay", round = "F", winner = "p2"),
-        )
+        val matches =
+            listOf(
+                match("current-final", 2026, "hard", round = "F"),
+                match("past-final", 2025, "clay", round = "F", winner = "p2"),
+            )
 
         val ytd = H2HAnalytics.record("p1", player, matches, 2026, H2HSurfaceFilter.ALL)
         val career = H2HAnalytics.record("p1", player, matches, null, H2HSurfaceFilter.ALL)
@@ -120,42 +125,59 @@ class H2HAnalyticsTest {
 
     @Test
     fun titles_follow_each_surface_filter_and_unique_final_wins() {
-        val indoorFinal = match("indoor-final", 2026, "hard", round = "F", eventName = "Indoor Open")
-            .copy(eventId = "2026-001")
-        val sameIndoorEvent = match(
-            "same-indoor-event-final", 2026, "hard", round = "F", eventName = "Indoor Open",
-        ).copy(eventId = indoorFinal.eventId)
-        val outdoorFinal = match("outdoor-final", 2026, "hard", round = "F", eventName = "Outdoor Open")
-            .copy(eventId = "2026-002")
-        val unknownHardFinal = match("unknown-hard-final", 2026, "hard", round = "F", eventName = "Unknown Venue Open")
-            .copy(eventId = "2026-003")
+        val indoorFinal =
+            match("indoor-final", 2026, "hard", round = "F", eventName = "Indoor Open")
+                .copy(eventId = "2026-001")
+        val sameIndoorEvent =
+            match(
+                "same-indoor-event-final",
+                2026,
+                "hard",
+                round = "F",
+                eventName = "Indoor Open",
+            ).copy(eventId = indoorFinal.eventId)
+        val outdoorFinal =
+            match("outdoor-final", 2026, "hard", round = "F", eventName = "Outdoor Open")
+                .copy(eventId = "2026-002")
+        val unknownHardFinal =
+            match("unknown-hard-final", 2026, "hard", round = "F", eventName = "Unknown Venue Open")
+                .copy(eventId = "2026-003")
         val grassFinal = match("grass-final", 2026, "grass", round = "F", eventName = "Queens Club")
         val clayFinal = match("clay-final", 2026, "clay", round = "F", eventName = "Rome Open")
-        val nextSeasonSameEvent = match(
-            "next-season-final", 2025, "hard", round = "F", eventName = "Indoor Open",
-        ).copy(eventId = indoorFinal.eventId)
-        val matches = listOf(
-            indoorFinal,
-            sameIndoorEvent,
-            outdoorFinal,
-            unknownHardFinal,
-            grassFinal,
-            clayFinal,
-            nextSeasonSameEvent,
-            match("davis-final", 2026, "hard", round = "F", eventName = "Davis Cup", level = "D"),
-            match("challenger-final", 2026, "clay", round = "F", eventName = "Challenger Open", level = "C"),
-            match("team-final", 2026, "hard", round = "F", eventName = "Laver Cup", teamEvent = true),
-            match("semifinal", 2026, "clay", round = "SF", eventName = "Rome Open"),
-            match("loss-final", 2026, "grass", round = "F", winner = "p2", eventName = "Queens Club"),
-        )
-        val venues = mapOf(
-            "2026-001" to "indoor",
-            "2026-002" to "outdoor",
-            "2025-001" to "outdoor",
-        )
+        val nextSeasonSameEvent =
+            match(
+                "next-season-final",
+                2025,
+                "hard",
+                round = "F",
+                eventName = "Indoor Open",
+            ).copy(eventId = indoorFinal.eventId)
+        val matches =
+            listOf(
+                indoorFinal,
+                sameIndoorEvent,
+                outdoorFinal,
+                unknownHardFinal,
+                grassFinal,
+                clayFinal,
+                nextSeasonSameEvent,
+                match("davis-final", 2026, "hard", round = "F", eventName = "Davis Cup", level = "D"),
+                match("challenger-final", 2026, "clay", round = "F", eventName = "Challenger Open", level = "C"),
+                match("team-final", 2026, "hard", round = "F", eventName = "Laver Cup", teamEvent = true),
+                match("semifinal", 2026, "clay", round = "SF", eventName = "Rome Open"),
+                match("loss-final", 2026, "grass", round = "F", winner = "p2", eventName = "Queens Club"),
+            )
+        val venues =
+            mapOf(
+                "2026-001" to "indoor",
+                "2026-002" to "outdoor",
+                "2025-001" to "outdoor",
+            )
 
-        fun record(surface: H2HSurfaceFilter, year: Int? = 2026) =
-            H2HAnalytics.record("p1", statsPlayer(), matches, year, surface, venues)
+        fun record(
+            surface: H2HSurfaceFilter,
+            year: Int? = 2026,
+        ) = H2HAnalytics.record("p1", statsPlayer(), matches, year, surface, venues)
 
         assertEquals(5, record(H2HSurfaceFilter.ALL).titles)
         assertEquals(3, record(H2HSurfaceFilter.HARD).titles)
@@ -164,9 +186,18 @@ class H2HAnalyticsTest {
         assertEquals(1, record(H2HSurfaceFilter.GRASS).titles)
         assertEquals(1, record(H2HSurfaceFilter.CLAY).titles)
         assertEquals(6, record(H2HSurfaceFilter.ALL, year = null).titles)
-        assertEquals(2, H2HAnalytics.record(
-            "p1", statsPlayer(), matches, null, H2HSurfaceFilter.INDOOR_HARD, venues,
-        ).titles)
+        assertEquals(
+            2,
+            H2HAnalytics
+                .record(
+                    "p1",
+                    statsPlayer(),
+                    matches,
+                    null,
+                    H2HSurfaceFilter.INDOOR_HARD,
+                    venues,
+                ).titles,
+        )
     }
 
     @Test
@@ -174,23 +205,26 @@ class H2HAnalyticsTest {
         val ytd = H2HAnalytics.record("p1", statsPlayer(), emptyList(), 2026, H2HSurfaceFilter.ALL)
         assertEquals(60.0, ytd.winPercentage!!, 0.0001)
 
-        val zeroRecord = PlayerStatsPlayer(
-            id = "p1",
-            name = "Player One",
-            seasons = listOf(PlayerSeasonStats(2026, mapOf("all" to PlayerStatsBucket()))),
-        )
+        val zeroRecord =
+            PlayerStatsPlayer(
+                id = "p1",
+                name = "Player One",
+                seasons = listOf(PlayerSeasonStats(2026, mapOf("all" to PlayerStatsBucket()))),
+            )
         val noMatches = H2HAnalytics.record("p1", zeroRecord, emptyList(), 2026, H2HSurfaceFilter.ALL)
         assertNull(noMatches.winPercentage)
     }
 
     @Test
     fun set_scores_count_tiebreak_sets_and_map_winner_first_scores_to_each_player() {
-        val firstMatch = match("set-a", 2026, "hard").copy(
-            score = "6-4 7-6(5) 4-6 7-6(2)",
-        )
-        val secondMatch = match("set-b", 2025, "clay", winner = "p2").copy(
-            score = "6-3 3-6 6-4",
-        )
+        val firstMatch =
+            match("set-a", 2026, "hard").copy(
+                score = "6-4 7-6(5) 4-6 7-6(2)",
+            )
+        val secondMatch =
+            match("set-b", 2025, "clay", winner = "p2").copy(
+                score = "6-3 3-6 6-4",
+            )
         val meetings = listOf(firstMatch, secondMatch)
 
         val first = H2HAnalytics.setRecord("p1", meetings)
@@ -216,9 +250,10 @@ class H2HAnalyticsTest {
 
     @Test
     fun retirement_counts_completed_sets_but_ignores_the_unfinished_set() {
-        val retired = match("retired", 2026, "hard").copy(
-            score = "6-4 3-2 RET.",
-        )
+        val retired =
+            match("retired", 2026, "hard").copy(
+                score = "6-4 3-2 RET.",
+            )
         val record = H2HAnalytics.setRecord("p1", listOf(retired))
         val opponent = H2HAnalytics.setRecord("p2", listOf(retired))
 
@@ -238,9 +273,10 @@ class H2HAnalyticsTest {
 
     @Test
     fun deciding_match_tiebreak_counts_as_a_completed_set() {
-        val match = match("match-tiebreak", 2026, "hard").copy(
-            score = "6-4 4-6 [10-8]",
-        )
+        val match =
+            match("match-tiebreak", 2026, "hard").copy(
+                score = "6-4 4-6 [10-8]",
+            )
         val winner = H2HAnalytics.setRecord("p1", listOf(match))
         val loser = H2HAnalytics.setRecord("p2", listOf(match))
 
@@ -271,10 +307,11 @@ class H2HAnalyticsTest {
 
     @Test
     fun no_completed_set_scores_render_as_unavailable_instead_of_zero_record() {
-        val record = H2HAnalytics.setRecord(
-            "p1",
-            listOf(match("unfinished", 2026, "hard").copy(score = "2-1 RET.")),
-        )
+        val record =
+            H2HAnalytics.setRecord(
+                "p1",
+                listOf(match("unfinished", 2026, "hard").copy(score = "2-1 RET.")),
+            )
 
         assertNull(record.setsWon)
         assertNull(record.setsLost)
@@ -288,42 +325,51 @@ class H2HAnalyticsTest {
 
     @Test
     fun player_set_and_tiebreak_records_follow_ytd_career_and_all_surface_filters() {
-        val matches = listOf(
-            match("ih", 2026, "hard").copy(
-                eventId = "2026-001",
-                score = "7-6(4) 6-4",
-            ),
-            match("oh", 2026, "hard").copy(
-                eventId = "2026-002",
-                score = "6-7(5) 7-6(3) 6-4",
-            ),
-            match("unknown-hard", 2026, "hard", winner = "p2").copy(
-                eventId = "2026-003",
-                score = "6-4 6-7(4) 6-4",
-            ),
-            match("grass", 2026, "grass").copy(score = "6-4 6-4"),
-            match("clay", 2026, "clay", winner = "p2").copy(score = "7-6(2) 6-4"),
-            match("challenger", 2026, "hard", level = "C").copy(
-                score = "6-0 6-0",
-            ),
-            match("qualifying", 2026, "hard", round = "Q1", level = "A").copy(
-                score = "7-6(4) 6-4",
-            ),
-            match("prior-hard", 2025, "hard").copy(
-                eventId = "2025-001",
-                score = "7-6(6) 7-6(3)",
-            ),
-        )
-        val venues = mapOf(
-            "2026-001" to "indoor",
-            "2026-002" to "outdoor",
-            "2025-001" to "outdoor",
-        )
-
-        fun record(surface: H2HSurfaceFilter, year: Int? = 2026) =
-            H2HAnalytics.setRecord(
-                "p1", matches, year, surface, venues, eligibleTourMatchesOnly = true,
+        val matches =
+            listOf(
+                match("ih", 2026, "hard").copy(
+                    eventId = "2026-001",
+                    score = "7-6(4) 6-4",
+                ),
+                match("oh", 2026, "hard").copy(
+                    eventId = "2026-002",
+                    score = "6-7(5) 7-6(3) 6-4",
+                ),
+                match("unknown-hard", 2026, "hard", winner = "p2").copy(
+                    eventId = "2026-003",
+                    score = "6-4 6-7(4) 6-4",
+                ),
+                match("grass", 2026, "grass").copy(score = "6-4 6-4"),
+                match("clay", 2026, "clay", winner = "p2").copy(score = "7-6(2) 6-4"),
+                match("challenger", 2026, "hard", level = "C").copy(
+                    score = "6-0 6-0",
+                ),
+                match("qualifying", 2026, "hard", round = "Q1", level = "A").copy(
+                    score = "7-6(4) 6-4",
+                ),
+                match("prior-hard", 2025, "hard").copy(
+                    eventId = "2025-001",
+                    score = "7-6(6) 7-6(3)",
+                ),
             )
+        val venues =
+            mapOf(
+                "2026-001" to "indoor",
+                "2026-002" to "outdoor",
+                "2025-001" to "outdoor",
+            )
+
+        fun record(
+            surface: H2HSurfaceFilter,
+            year: Int? = 2026,
+        ) = H2HAnalytics.setRecord(
+            "p1",
+            matches,
+            year,
+            surface,
+            venues,
+            eligibleTourMatchesOnly = true,
+        )
 
         val all = record(H2HSurfaceFilter.ALL)
         assertEquals(7, all.setsWon)
@@ -416,10 +462,11 @@ class H2HAnalyticsTest {
         val pairMatch = match("same-match", 2026, "hard").copy(score = null)
         val playerHistoryMatch = match("same-match", 2026, "hard").copy(score = "7-6(5) 6-4")
 
-        val merged = H2HRepository.mergeMissingScores(
-            meetings = listOf(pairMatch),
-            playerHistory = listOf(playerHistoryMatch),
-        )
+        val merged =
+            H2HRepository.mergeMissingScores(
+                meetings = listOf(pairMatch),
+                playerHistory = listOf(playerHistoryMatch),
+            )
 
         assertEquals("7-6(5) 6-4", merged.single().score)
     }
@@ -429,10 +476,11 @@ class H2HAnalyticsTest {
         val pairMatch = match("retired-match", 2025, "hard").copy(score = "5-0 RET.")
         val playerHistoryMatch = match("retired-match", 2025, "hard").copy(score = "6-4 6-4")
 
-        val merged = H2HRepository.mergeMissingScores(
-            meetings = listOf(pairMatch),
-            playerHistory = listOf(playerHistoryMatch),
-        )
+        val merged =
+            H2HRepository.mergeMissingScores(
+                meetings = listOf(pairMatch),
+                playerHistory = listOf(playerHistoryMatch),
+            )
 
         assertEquals("5-0 RET.", merged.single().score)
     }
@@ -443,21 +491,23 @@ class H2HAnalyticsTest {
         val firstHistory = match("conflicting-match", 2026, "hard").copy(score = "6-4 6-4")
         val secondHistory = match("conflicting-match", 2026, "hard").copy(score = "7-6(5) 6-4")
 
-        val merged = H2HRepository.mergeMissingScores(
-            meetings = listOf(pairMatch),
-            playerHistory = listOf(firstHistory, secondHistory),
-        )
+        val merged =
+            H2HRepository.mergeMissingScores(
+                meetings = listOf(pairMatch),
+                playerHistory = listOf(firstHistory, secondHistory),
+            )
 
         assertNull(merged.single().score)
     }
 
     @Test
     fun head_to_head_win_count_follows_winner_id() {
-        val meetings = listOf(
-            match("a", 2026, "hard", winner = "p1"),
-            match("b", 2025, "clay", winner = "p2"),
-            match("c", 2024, "grass", winner = "p1"),
-        )
+        val meetings =
+            listOf(
+                match("a", 2026, "hard", winner = "p1"),
+                match("b", 2025, "clay", winner = "p2"),
+                match("c", 2024, "grass", winner = "p1"),
+            )
         assertEquals(2, H2HAnalytics.winsAgainst("p1", meetings))
         assertEquals(1, H2HAnalytics.winsAgainst("p2", meetings))
     }

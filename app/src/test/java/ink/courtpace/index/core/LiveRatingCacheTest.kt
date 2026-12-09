@@ -8,15 +8,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LiveRatingCacheTest {
-
-    private fun skippedSides(count: Int) = (1..count).map { index ->
-        AceRating.AdjustmentIssue(
-            matchId = "ms${index.toString().padStart(3, '0')}",
-            server = "A. Server",
-            returner = "B. Returner",
-            reason = "no returner concession profile",
-        )
-    }
+    private fun skippedSides(count: Int) =
+        (1..count).map { index ->
+            AceRating.AdjustmentIssue(
+                matchId = "ms${index.toString().padStart(3, '0')}",
+                server = "A. Server",
+                returner = "B. Returner",
+                reason = "no returner concession profile",
+            )
+        }
 
     @Test
     fun `a rating survives the round trip`() {
@@ -27,20 +27,21 @@ class LiveRatingCacheTest {
 
     @Test
     fun `TML Davis Cup cache records its source and is not confused with ATP caches`() {
-        val original = CachedLiveRating(
-            tournamentId = "daviscup",
-            season = 2026,
-            speed = 1.04,
-            matches = 150,
-            aceRate = 0.105,
-            asOf = "2026-11-25T14:00:00Z",
-            methodVersion = CachedLiveRating.CURRENT_METHOD_VERSION,
-            baselineGenerated = "2026-11-25T13:00:00Z",
-            discoveredMatches = 176,
-            adjustedServerSides = 300,
-            totalServerSides = 352,
-            source = CachedLiveRating.TML_DAVIS_CUP_SOURCE,
-        )
+        val original =
+            CachedLiveRating(
+                tournamentId = "daviscup",
+                season = 2026,
+                speed = 1.04,
+                matches = 150,
+                aceRate = 0.105,
+                asOf = "2026-11-25T14:00:00Z",
+                methodVersion = CachedLiveRating.CURRENT_METHOD_VERSION,
+                baselineGenerated = "2026-11-25T13:00:00Z",
+                discoveredMatches = 176,
+                adjustedServerSides = 300,
+                totalServerSides = 352,
+                source = CachedLiveRating.TML_DAVIS_CUP_SOURCE,
+            )
 
         val restored = CachedLiveRating.fromJson(original.toJson())!!
         assertEquals(original, restored)
@@ -69,22 +70,24 @@ class LiveRatingCacheTest {
         assertNull(CachedLiveRating.fromJson("not json at all"))
         assertNull(CachedLiveRating.fromJson("{\"t\":\"paris\"}"))
     }
+
     @Test
     fun `side coverage and discovered-match counts survive a cache round trip`() {
-        val original = CachedLiveRating(
-            tournamentId = "paris",
-            season = 2026,
-            speed = 1.41,
-            matches = 48,
-            aceRate = 0.112,
-            asOf = "2026-11-06T17:00:00Z",
-            baselineGenerated = "2026-11-06T16:34:12Z",
-            discoveredMatches = 48,
-            adjustedServerSides = 91,
-            totalServerSides = 96,
-            aces = 512,
-            adjustmentIssues = skippedSides(5),
-        )
+        val original =
+            CachedLiveRating(
+                tournamentId = "paris",
+                season = 2026,
+                speed = 1.41,
+                matches = 48,
+                aceRate = 0.112,
+                asOf = "2026-11-06T17:00:00Z",
+                baselineGenerated = "2026-11-06T16:34:12Z",
+                discoveredMatches = 48,
+                adjustedServerSides = 91,
+                totalServerSides = 96,
+                aces = 512,
+                adjustmentIssues = skippedSides(5),
+            )
 
         val restored = CachedLiveRating.fromJson(original.toJson())!!
 
@@ -99,21 +102,22 @@ class LiveRatingCacheTest {
 
     @Test
     fun `a first-match rating with one valid side survives the cache round trip`() {
-        val original = CachedLiveRating(
-            tournamentId = "stockholm",
-            season = 2026,
-            speed = 1.12,
-            matches = 1,
-            aceRate = 0.15,
-            asOf = "2026-11-09T16:00:00Z",
-            methodVersion = CachedLiveRating.CURRENT_METHOD_VERSION,
-            baselineGenerated = "2026-11-09T15:00:00Z",
-            discoveredMatches = 1,
-            adjustedServerSides = 1,
-            totalServerSides = 2,
-            aces = 12,
-            adjustmentIssues = skippedSides(1),
-        )
+        val original =
+            CachedLiveRating(
+                tournamentId = "stockholm",
+                season = 2026,
+                speed = 1.12,
+                matches = 1,
+                aceRate = 0.15,
+                asOf = "2026-11-09T16:00:00Z",
+                methodVersion = CachedLiveRating.CURRENT_METHOD_VERSION,
+                baselineGenerated = "2026-11-09T15:00:00Z",
+                discoveredMatches = 1,
+                adjustedServerSides = 1,
+                totalServerSides = 2,
+                aces = 12,
+                adjustmentIssues = skippedSides(1),
+            )
 
         val restored = CachedLiveRating.fromJson(original.toJson())!!
         val result = restored.toAceRatingResultOrNull()!!
@@ -125,26 +129,28 @@ class LiveRatingCacheTest {
 
     @Test
     fun `excluded player-side diagnostics survive live rating cache round trip`() {
-        val issue = ink.courtpace.index.core.live.AceRating.AdjustmentIssue(
-            matchId = "ms043",
-            server = "A. RINDERKNECH",
-            returner = "F. CERUNDOLO",
-            reason = "no returner concession profile",
-        )
-        val original = CachedLiveRating(
-            tournamentId = "paris",
-            season = 2026,
-            speed = 1.61,
-            matches = 49,
-            aceRate = 0.10,
-            asOf = "2026-11-07T00:00:00Z",
-            methodVersion = CachedLiveRating.CURRENT_METHOD_VERSION,
-            baselineGenerated = "2026-11-06T19:25:21Z",
-            discoveredMatches = 49,
-            adjustedServerSides = 97,
-            totalServerSides = 98,
-            adjustmentIssues = listOf(issue),
-        )
+        val issue =
+            ink.courtpace.index.core.live.AceRating.AdjustmentIssue(
+                matchId = "ms043",
+                server = "A. RINDERKNECH",
+                returner = "F. CERUNDOLO",
+                reason = "no returner concession profile",
+            )
+        val original =
+            CachedLiveRating(
+                tournamentId = "paris",
+                season = 2026,
+                speed = 1.61,
+                matches = 49,
+                aceRate = 0.10,
+                asOf = "2026-11-07T00:00:00Z",
+                methodVersion = CachedLiveRating.CURRENT_METHOD_VERSION,
+                baselineGenerated = "2026-11-06T19:25:21Z",
+                discoveredMatches = 49,
+                adjustedServerSides = 97,
+                totalServerSides = 98,
+                adjustmentIssues = listOf(issue),
+            )
 
         val restored = CachedLiveRating.fromJson(original.toJson())!!
 
@@ -155,20 +161,21 @@ class LiveRatingCacheTest {
 
     @Test
     fun `server-side denominator includes completed matches whose stats are still missing`() {
-        val partial = CachedLiveRating(
-            tournamentId = "paris",
-            season = 2026,
-            speed = 1.41,
-            matches = 40,
-            aceRate = 0.112,
-            asOf = "2026-11-06T17:00:00Z",
-            baselineGenerated = "2026-11-06T16:34:12Z",
-            discoveredMatches = 48,
-            adjustedServerSides = 70,
-            totalServerSides = 96,
-            aces = 420,
-            adjustmentIssues = skippedSides(10),
-        )
+        val partial =
+            CachedLiveRating(
+                tournamentId = "paris",
+                season = 2026,
+                speed = 1.41,
+                matches = 40,
+                aceRate = 0.112,
+                asOf = "2026-11-06T17:00:00Z",
+                baselineGenerated = "2026-11-06T16:34:12Z",
+                discoveredMatches = 48,
+                adjustedServerSides = 70,
+                totalServerSides = 96,
+                aces = 420,
+                adjustmentIssues = skippedSides(10),
+            )
 
         val restored = CachedLiveRating.fromJson(partial.toJson())!!
         val result = restored.toAceRatingResultOrNull()!!
@@ -191,55 +198,58 @@ class LiveRatingCacheTest {
 
     @Test
     fun `a partial 50 of 98 cache without per-side reasons is rejected for recomputation`() {
-        val stale = CachedLiveRating(
-            tournamentId = "paris",
-            season = 2026,
-            speed = 1.48,
-            matches = 49,
-            aceRate = 0.10,
-            asOf = "2026-11-07T00:00:00Z",
-            methodVersion = CachedLiveRating.CURRENT_METHOD_VERSION,
-            baselineGenerated = "2026-11-06T19:59:51Z",
-            discoveredMatches = 49,
-            adjustedServerSides = 50,
-            totalServerSides = 98,
-        )
+        val stale =
+            CachedLiveRating(
+                tournamentId = "paris",
+                season = 2026,
+                speed = 1.48,
+                matches = 49,
+                aceRate = 0.10,
+                asOf = "2026-11-07T00:00:00Z",
+                methodVersion = CachedLiveRating.CURRENT_METHOD_VERSION,
+                baselineGenerated = "2026-11-06T19:59:51Z",
+                discoveredMatches = 49,
+                adjustedServerSides = 50,
+                totalServerSides = 98,
+            )
 
         assertNull(stale.toAceRatingResultOrNull())
     }
 
     @Test
     fun `cache rejects impossible adjusted-side coverage`() {
-        val invalid = CachedLiveRating(
-            tournamentId = "paris",
-            season = 2026,
-            speed = 1.41,
-            matches = 48,
-            aceRate = 0.112,
-            asOf = "2026-11-06T17:00:00Z",
-            discoveredMatches = 48,
-            adjustedServerSides = 97,
-            totalServerSides = 96,
-        )
+        val invalid =
+            CachedLiveRating(
+                tournamentId = "paris",
+                season = 2026,
+                speed = 1.41,
+                matches = 48,
+                aceRate = 0.112,
+                asOf = "2026-11-06T17:00:00Z",
+                discoveredMatches = 48,
+                adjustedServerSides = 97,
+                totalServerSides = 96,
+            )
 
         assertNull(invalid.toAceRatingResultOrNull())
     }
 
     @Test
     fun `the previous live-rating cache is invalidated after formula calibration changes`() {
-        val previous = CachedLiveRating(
-            tournamentId = "paris",
-            season = 2026,
-            speed = 1.61,
-            matches = 49,
-            aceRate = 0.10,
-            asOf = "2026-11-07T00:00:00Z",
-            methodVersion = 6,
-            baselineGenerated = "2026-11-06T19:25:21Z",
-            discoveredMatches = 49,
-            adjustedServerSides = 94,
-            totalServerSides = 98,
-        )
+        val previous =
+            CachedLiveRating(
+                tournamentId = "paris",
+                season = 2026,
+                speed = 1.61,
+                matches = 49,
+                aceRate = 0.10,
+                asOf = "2026-11-07T00:00:00Z",
+                methodVersion = 6,
+                baselineGenerated = "2026-11-06T19:25:21Z",
+                discoveredMatches = 49,
+                adjustedServerSides = 94,
+                totalServerSides = 98,
+            )
 
         val restored = CachedLiveRating.fromJson(previous.toJson())!!
 
@@ -257,5 +267,4 @@ class LiveRatingCacheTest {
         assertEquals(false, restored.methodVersion == CachedLiveRating.CURRENT_METHOD_VERSION)
         assertNull(restored.toAceRatingResultOrNull())
     }
-
 }

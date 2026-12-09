@@ -16,15 +16,15 @@ import java.io.IOException
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
 class DatasetUpdaterTest {
-
     @Test
     fun boundedReaderAcceptsPayloadExactlyAtLimit() {
         val payload = "court-pace".toByteArray(Charsets.UTF_8)
 
-        val result = readBoundedDatasetText(
-            ByteArrayInputStream(payload),
-            payload.size,
-        )
+        val result =
+            readBoundedDatasetText(
+                ByteArrayInputStream(payload),
+                payload.size,
+            )
 
         assertEquals("court-pace", result)
     }
@@ -41,22 +41,22 @@ class DatasetUpdaterTest {
         }
     }
 
-
     @Test
-    fun cachedRestoresBackupAfterAnInterruptedAtomicWrite() = runBlocking {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val cache = File(context.filesDir, "dataset_cache.json")
-        val backup = File(context.filesDir, "dataset_cache.json.bak")
-        cache.delete()
-        backup.writeText(
-            """{"fetchedAt":123,"dataset":{"meta":{"generated":"2026-11-28T00:00:00Z","season":2026},"tournaments":[],"readings":[]}}""",
-        )
+    fun cachedRestoresBackupAfterAnInterruptedAtomicWrite() =
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val cache = File(context.filesDir, "dataset_cache.json")
+            val backup = File(context.filesDir, "dataset_cache.json.bak")
+            cache.delete()
+            backup.writeText(
+                """{"fetchedAt":123,"dataset":{"meta":{"generated":"2026-11-28T00:00:00Z","season":2026},"tournaments":[],"readings":[]}}""",
+            )
 
-        val restored = DatasetUpdater(context).cached()
+            val restored = DatasetUpdater(context).cached()
 
-        assertEquals(123L, restored?.fetchedAt)
-        assertTrue(cache.exists())
-    }
+            assertEquals(123L, restored?.fetchedAt)
+            assertTrue(cache.exists())
+        }
 
     @Test
     fun boundedReaderPreservesUtf8WhenLimitIsMeasuredInBytes() {

@@ -13,14 +13,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DatasetPolicyTest {
-
     private val bundled: PaceDataset = PaceData.parse(Datasets.raw()).dataset
 
     private fun copyWith(
         readings: Int = bundled.readings.size,
         tournaments: Int = bundled.tournaments.size,
     ): PaceDataset {
-        val kept = bundled.tournaments.take(tournaments).map { it.id }.toSet()
+        val kept =
+            bundled.tournaments
+                .take(tournaments)
+                .map { it.id }
+                .toSet()
         return bundled.copy(
             tournaments = bundled.tournaments.take(tournaments),
             readings = bundled.readings.filter { it.t in kept }.take(readings),
@@ -40,17 +43,19 @@ class DatasetPolicyTest {
 
     @Test
     fun `readings pointing at unknown tournaments are rejected`() {
-        val broken = bundled.copy(
-            readings = bundled.readings + bundled.readings.first().copy(t = "not-a-tournament"),
-        )
+        val broken =
+            bundled.copy(
+                readings = bundled.readings + bundled.readings.first().copy(t = "not-a-tournament"),
+            )
         assertFalse(DatasetPolicy.isAcceptable(broken))
     }
 
     @Test
     fun `impossible values are rejected`() {
-        val broken = bundled.copy(
-            readings = bundled.readings + bundled.readings.first().copy(s = 2026, cpi = 900.0),
-        )
+        val broken =
+            bundled.copy(
+                readings = bundled.readings + bundled.readings.first().copy(s = 2026, cpi = 900.0),
+            )
         assertFalse(DatasetPolicy.isAcceptable(broken))
     }
 
@@ -70,25 +75,42 @@ class DatasetPolicyTest {
 
     @Test
     fun `a remote ATP slate does not erase a bundled Davis Cup live event`() {
-        val davis = Tournament(
-            id = "daviscupfinal8", name = "Davis Cup Final 8", city = "Bologna", country = "ITA",
-            surface = Surface.HARD, indoor = true, level = Level.SPECIAL,
-        )
-        val bundledEvent = LiveEvent(
-            t = "daviscupfinal8", s = 2026, status = "in_progress",
-            start = "2026-11-24", end = "2026-11-29", slug = "davis-cup-final-8-2026",
-        )
-        val atpEvent = LiveEvent(
-            t = "atpfinals", s = 2026, status = "in_progress",
-            start = "2026-11-15", end = "2026-11-22",
-            atpId = 605, slug = "nitto-atp-finals",
-        )
+        val davis =
+            Tournament(
+                id = "daviscupfinal8",
+                name = "Davis Cup Final 8",
+                city = "Bologna",
+                country = "ITA",
+                surface = Surface.HARD,
+                indoor = true,
+                level = Level.SPECIAL,
+            )
+        val bundledEvent =
+            LiveEvent(
+                t = "daviscupfinal8",
+                s = 2026,
+                status = "in_progress",
+                start = "2026-11-24",
+                end = "2026-11-29",
+                slug = "davis-cup-final-8-2026",
+            )
+        val atpEvent =
+            LiveEvent(
+                t = "atpfinals",
+                s = 2026,
+                status = "in_progress",
+                start = "2026-11-15",
+                end = "2026-11-22",
+                atpId = 605,
+                slug = "nitto-atp-finals",
+            )
         // The full data refresh now bundles Davis Cup metadata. Keep this fixture
         // valid both before and after that generated asset is present.
-        val withDavisCup = bundled.copy(
-            tournaments = bundled.tournaments.filterNot { it.id == davis.id } + davis,
-            live = listOf(bundledEvent),
-        )
+        val withDavisCup =
+            bundled.copy(
+                tournaments = bundled.tournaments.filterNot { it.id == davis.id } + davis,
+                live = listOf(bundledEvent),
+            )
         val remoteAtpOnly = withDavisCup.copy(live = listOf(atpEvent))
 
         val chosen = DatasetPolicy.choose(withDavisCup, remoteAtpOnly)
@@ -98,34 +120,63 @@ class DatasetPolicyTest {
 
     @Test
     fun `a legacy aggregate Davis Cup live row is migrated to Final 8 only`() {
-        val earlierDavisCup = Tournament(
-            id = "daviscup", name = "Davis Cup", city = "Various", country = "INT",
-            surface = Surface.HARD, indoor = false, level = Level.SPECIAL,
-        )
-        val final8 = bundled.tournaments.firstOrNull { it.id == "daviscupfinal8" }
-            ?: Tournament(
-                id = "daviscupfinal8", name = "Davis Cup Final 8", city = "Bologna", country = "ITA",
-                surface = Surface.HARD, indoor = true, level = Level.SPECIAL,
+        val earlierDavisCup =
+            Tournament(
+                id = "daviscup",
+                name = "Davis Cup",
+                city = "Various",
+                country = "INT",
+                surface = Surface.HARD,
+                indoor = false,
+                level = Level.SPECIAL,
             )
-        val atpEvent = LiveEvent(
-            t = "atpfinals", s = 2026, status = "in_progress",
-            start = "2026-11-15", end = "2026-11-22",
-            atpId = 605, slug = "nitto-atp-finals",
-        )
-        val legacyAggregate = LiveEvent(
-            t = "daviscup", s = 2026, status = "in_progress",
-            start = "2026-11-17", end = "2026-11-29", slug = "davis-cup-finals",
-        )
-        val currentFinal8 = LiveEvent(
-            t = "daviscupfinal8", s = 2026, status = "in_progress",
-            start = "2026-11-24", end = "2026-11-29", slug = "davis-cup-final-8-2026",
-        )
-        val currentBundled = bundled.copy(
-            tournaments = bundled.tournaments.filterNot {
-                it.id in setOf("daviscup", "daviscupfinal8")
-            } + listOf(earlierDavisCup, final8),
-            live = listOf(currentFinal8),
-        )
+        val final8 =
+            bundled.tournaments.firstOrNull { it.id == "daviscupfinal8" }
+                ?: Tournament(
+                    id = "daviscupfinal8",
+                    name = "Davis Cup Final 8",
+                    city = "Bologna",
+                    country = "ITA",
+                    surface = Surface.HARD,
+                    indoor = true,
+                    level = Level.SPECIAL,
+                )
+        val atpEvent =
+            LiveEvent(
+                t = "atpfinals",
+                s = 2026,
+                status = "in_progress",
+                start = "2026-11-15",
+                end = "2026-11-22",
+                atpId = 605,
+                slug = "nitto-atp-finals",
+            )
+        val legacyAggregate =
+            LiveEvent(
+                t = "daviscup",
+                s = 2026,
+                status = "in_progress",
+                start = "2026-11-17",
+                end = "2026-11-29",
+                slug = "davis-cup-finals",
+            )
+        val currentFinal8 =
+            LiveEvent(
+                t = "daviscupfinal8",
+                s = 2026,
+                status = "in_progress",
+                start = "2026-11-24",
+                end = "2026-11-29",
+                slug = "davis-cup-final-8-2026",
+            )
+        val currentBundled =
+            bundled.copy(
+                tournaments =
+                    bundled.tournaments.filterNot {
+                        it.id in setOf("daviscup", "daviscupfinal8")
+                    } + listOf(earlierDavisCup, final8),
+                live = listOf(currentFinal8),
+            )
         // Simulate a valid v4.1.8 remote cache: it has a richer/equal dataset and
         // still identifies the whole Davis Cup competition as live.
         val legacyRemote = currentBundled.copy(live = listOf(legacyAggregate, atpEvent))

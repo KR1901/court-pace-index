@@ -10,9 +10,7 @@ import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 class AtpInfosysStatsClientTest {
-
     private val client = AtpInfosysStatsClient()
-
 
     @Test
     fun `uses the user agent expected by the established ATP Infosys scraper`() {
@@ -95,20 +93,22 @@ class AtpInfosysStatsClientTest {
 
     @Test
     fun `uses set zero aggregate instead of double counting the per-set rows`() {
-        val whole = listOf(
-            AtpInfosysStatsClient.StatRow("Aces", "7", "5"),
-            AtpInfosysStatsClient.StatRow("Service Points Won", "47/69", "45/68"),
-        )
-        val sets = listOf(
+        val whole =
             listOf(
-                AtpInfosysStatsClient.StatRow("Aces", "4", "3"),
-                AtpInfosysStatsClient.StatRow("Service Points Won", "25/38", "24/36"),
-            ),
+                AtpInfosysStatsClient.StatRow("Aces", "7", "5"),
+                AtpInfosysStatsClient.StatRow("Service Points Won", "47/69", "45/68"),
+            )
+        val sets =
             listOf(
-                AtpInfosysStatsClient.StatRow("Aces", "3", "2"),
-                AtpInfosysStatsClient.StatRow("Service Points Won", "22/31", "21/32"),
-            ),
-        )
+                listOf(
+                    AtpInfosysStatsClient.StatRow("Aces", "4", "3"),
+                    AtpInfosysStatsClient.StatRow("Service Points Won", "25/38", "24/36"),
+                ),
+                listOf(
+                    AtpInfosysStatsClient.StatRow("Aces", "3", "2"),
+                    AtpInfosysStatsClient.StatRow("Service Points Won", "22/31", "21/32"),
+                ),
+            )
 
         val stats = client.parseStatsData(whole, sets)!!
 
@@ -120,20 +120,21 @@ class AtpInfosysStatsClientTest {
 
     @Test
     fun `falls back across every played set including a partially played final set`() {
-        val sets = listOf(
+        val sets =
             listOf(
-                AtpInfosysStatsClient.StatRow("Aces", "3", "2"),
-                AtpInfosysStatsClient.StatRow("Service Points Won", "20/30", "25/40"),
-            ),
-            listOf(
-                AtpInfosysStatsClient.StatRow("Aces", "1", "4"),
-                AtpInfosysStatsClient.StatRow("Service Points Won", "11/16", "12/18"),
-            ),
-            listOf(
-                AtpInfosysStatsClient.StatRow("Aces", "2", "1"),
-                AtpInfosysStatsClient.StatRow("Service Points Won", "8/13", "9/14"),
-            ),
-        )
+                listOf(
+                    AtpInfosysStatsClient.StatRow("Aces", "3", "2"),
+                    AtpInfosysStatsClient.StatRow("Service Points Won", "20/30", "25/40"),
+                ),
+                listOf(
+                    AtpInfosysStatsClient.StatRow("Aces", "1", "4"),
+                    AtpInfosysStatsClient.StatRow("Service Points Won", "11/16", "12/18"),
+                ),
+                listOf(
+                    AtpInfosysStatsClient.StatRow("Aces", "2", "1"),
+                    AtpInfosysStatsClient.StatRow("Service Points Won", "8/13", "9/14"),
+                ),
+            )
 
         val stats = client.parseStatsData(null, sets)!!
 
@@ -204,11 +205,12 @@ class AtpInfosysStatsClientTest {
 
     @Test
     fun `extracts both players aces and total service points from set zero rows`() {
-        val rows = listOf(
-            AtpInfosysStatsClient.StatRow("Serve Rating", "229", "270"),
-            AtpInfosysStatsClient.StatRow("Aces", "5", "4"),
-            AtpInfosysStatsClient.StatRow("Service Points Won", "53/96", "52/79"),
-        )
+        val rows =
+            listOf(
+                AtpInfosysStatsClient.StatRow("Serve Rating", "229", "270"),
+                AtpInfosysStatsClient.StatRow("Aces", "5", "4"),
+                AtpInfosysStatsClient.StatRow("Service Points Won", "53/96", "52/79"),
+            )
 
         val stats = client.parseStatsRows(rows, "A. De Minaur", "A. Rublev")!!
 
@@ -222,10 +224,11 @@ class AtpInfosysStatsClientTest {
 
     @Test
     fun `parses the user-confirmed ms043 Rinderknech Cerundolo match stats`() {
-        val rows = listOf(
-            AtpInfosysStatsClient.StatRow("Aces", "7", "5"),
-            AtpInfosysStatsClient.StatRow("Service Points Won", "47/69", "45/68"),
-        )
+        val rows =
+            listOf(
+                AtpInfosysStatsClient.StatRow("Aces", "7", "5"),
+                AtpInfosysStatsClient.StatRow("Service Points Won", "47/69", "45/68"),
+            )
 
         val stats = client.parseStatsRows(rows, "Arthur Rinderknech", "Francisco Cerundolo")!!
 
@@ -239,10 +242,11 @@ class AtpInfosysStatsClientTest {
 
     @Test
     fun `parses the user-confirmed ms053 Shapovalov Khachanov match stats`() {
-        val rows = listOf(
-            AtpInfosysStatsClient.StatRow("Aces", "8", "2"),
-            AtpInfosysStatsClient.StatRow("Service Points Won", "61/97", "53/84"),
-        )
+        val rows =
+            listOf(
+                AtpInfosysStatsClient.StatRow("Aces", "8", "2"),
+                AtpInfosysStatsClient.StatRow("Service Points Won", "61/97", "53/84"),
+            )
 
         val stats = client.parseStatsRows(rows, "Denis Shapovalov", "Karen Khachanov")!!
 
@@ -256,20 +260,23 @@ class AtpInfosysStatsClientTest {
 
     @Test
     fun `aggregates played sets when a retired match has no set zero total`() {
-        val set1 = listOf(
-            AtpInfosysStatsClient.StatRow("Aces", "3", "2"),
-            AtpInfosysStatsClient.StatRow("Service Points Won", "20/30", "25/40"),
-        )
-        val set2 = listOf(
-            AtpInfosysStatsClient.StatRow("Aces", "1", "4"),
-            AtpInfosysStatsClient.StatRow("Service Points Won", "11/16", "12/18"),
-        )
+        val set1 =
+            listOf(
+                AtpInfosysStatsClient.StatRow("Aces", "3", "2"),
+                AtpInfosysStatsClient.StatRow("Service Points Won", "20/30", "25/40"),
+            )
+        val set2 =
+            listOf(
+                AtpInfosysStatsClient.StatRow("Aces", "1", "4"),
+                AtpInfosysStatsClient.StatRow("Service Points Won", "11/16", "12/18"),
+            )
 
-        val stats = client.aggregateSetStatsRows(
-            listOf(set1, set2),
-            "A. Rinderknech",
-            "F. Cerundolo",
-        )!!
+        val stats =
+            client.aggregateSetStatsRows(
+                listOf(set1, set2),
+                "A. Rinderknech",
+                "F. Cerundolo",
+            )!!
 
         assertEquals(4, stats.firstAces)
         assertEquals(6, stats.secondAces)
@@ -279,13 +286,15 @@ class AtpInfosysStatsClientTest {
 
     @Test
     fun `rejects a retirement fallback if any played set lacks service point totals`() {
-        val played = listOf(
-            AtpInfosysStatsClient.StatRow("Aces", "3", "2"),
-            AtpInfosysStatsClient.StatRow("Service Points Won", "20/30", "25/40"),
-        )
-        val incomplete = listOf(
-            AtpInfosysStatsClient.StatRow("Aces", "1", "4"),
-        )
+        val played =
+            listOf(
+                AtpInfosysStatsClient.StatRow("Aces", "3", "2"),
+                AtpInfosysStatsClient.StatRow("Service Points Won", "20/30", "25/40"),
+            )
+        val incomplete =
+            listOf(
+                AtpInfosysStatsClient.StatRow("Aces", "1", "4"),
+            )
 
         assertNull(client.aggregateSetStatsRows(listOf(played, incomplete)))
     }
@@ -302,10 +311,11 @@ class AtpInfosysStatsClientTest {
 
     @Test
     fun `matches statistic row names without case sensitivity`() {
-        val rows = listOf(
-            AtpInfosysStatsClient.StatRow("ACES", "7", "2"),
-            AtpInfosysStatsClient.StatRow("service points won", "71/126", "77/132"),
-        )
+        val rows =
+            listOf(
+                AtpInfosysStatsClient.StatRow("ACES", "7", "2"),
+                AtpInfosysStatsClient.StatRow("service points won", "71/126", "77/132"),
+            )
 
         val stats = client.parseStatsRows(rows)!!
 
@@ -323,39 +333,43 @@ class AtpInfosysStatsClientTest {
 
     @Test
     fun `requires a full-match service aggregate row`() {
-        val rows = listOf(
-            AtpInfosysStatsClient.StatRow("Aces", "7", "2"),
-            AtpInfosysStatsClient.StatRow("1st Serve", "35/48 (73%)", "41/55 (75%)"),
-        )
+        val rows =
+            listOf(
+                AtpInfosysStatsClient.StatRow("Aces", "7", "2"),
+                AtpInfosysStatsClient.StatRow("1st Serve", "35/48 (73%)", "41/55 (75%)"),
+            )
         assertNull(client.parseStatsRows(rows))
     }
 
     @Test
     fun `rejects an impossible service points won ratio`() {
-        val rows = listOf(
-            AtpInfosysStatsClient.StatRow("Aces", "3", "2"),
-            AtpInfosysStatsClient.StatRow("Service Points Won", "31/30", "20/40"),
-        )
+        val rows =
+            listOf(
+                AtpInfosysStatsClient.StatRow("Aces", "3", "2"),
+                AtpInfosysStatsClient.StatRow("Service Points Won", "31/30", "20/40"),
+            )
         assertNull(client.parseStatsRows(rows))
     }
 
     @Test
     fun `rejects negative aces within a played retirement set`() {
-        val sets = listOf(
+        val sets =
             listOf(
-                AtpInfosysStatsClient.StatRow("Aces", "-1", "2"),
-                AtpInfosysStatsClient.StatRow("Service Points Won", "20/30", "25/40"),
-            ),
-        )
+                listOf(
+                    AtpInfosysStatsClient.StatRow("Aces", "-1", "2"),
+                    AtpInfosysStatsClient.StatRow("Service Points Won", "20/30", "25/40"),
+                ),
+            )
         assertNull(client.aggregateSetStatsRows(sets))
     }
 
     @Test
     fun `rejects aces greater than a players total service points`() {
-        val rows = listOf(
-            AtpInfosysStatsClient.StatRow("Aces", "8", "2"),
-            AtpInfosysStatsClient.StatRow("Service Points Won", "4/7", "5/20"),
-        )
+        val rows =
+            listOf(
+                AtpInfosysStatsClient.StatRow("Aces", "8", "2"),
+                AtpInfosysStatsClient.StatRow("Service Points Won", "4/7", "5/20"),
+            )
         assertNull(client.parseStatsRows(rows))
     }
 
@@ -385,10 +399,11 @@ class AtpInfosysStatsClientTest {
 
     @Test
     fun `rejects non-positive service point totals`() {
-        val rows = listOf(
-            AtpInfosysStatsClient.StatRow("Aces", "7", "2"),
-            AtpInfosysStatsClient.StatRow("Service Points Won", "4/0", "5/0"),
-        )
+        val rows =
+            listOf(
+                AtpInfosysStatsClient.StatRow("Aces", "7", "2"),
+                AtpInfosysStatsClient.StatRow("Service Points Won", "4/0", "5/0"),
+            )
         assertNull(client.parseStatsRows(rows))
     }
 }
