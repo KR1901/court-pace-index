@@ -1,5 +1,6 @@
 package ink.courtpace.index.core.data
 
+import ink.courtpace.index.core.model.LiveSpeedPlayerProfile
 import ink.courtpace.index.core.model.PaceDataset
 
 /**
@@ -38,53 +39,9 @@ object DatasetPolicy {
                     .filter { it.isLetterOrDigit() }
             }
             if (normalizedProfileNames.distinct().size != normalizedProfileNames.size) return false
-            if (baseline.profiles.any { profile ->
-                    profile.name.isBlank() ||
-                        (profile.serveRate != null && (!profile.serveRate.isFinite() || profile.serveRate !in 0.0..1.0)) ||
-                        (profile.concedeRate != null && (!profile.concedeRate.isFinite() || profile.concedeRate !in 0.0..1.0)) ||
-                        (profile.serveRateSeason != null && profile.serveRateSeason !in 1991..baseline.season) ||
-                        (profile.concedeRateSeason != null && profile.concedeRateSeason !in 1991..baseline.season) ||
-                        (profile.serveRateSampleMatches != null &&
-                            (profile.serveRateSampleMatches < 0 ||
-                                (profile.serveRateSampleMatches == 0 &&
-                                    profile.serveRate != null &&
-                                    profile.serveRateSource != "tour-average-prior-only"))) ||
-                        (profile.serveRateSampleServicePoints != null &&
-                            (profile.serveRateSampleServicePoints < 0 ||
-                                (profile.serveRateSampleServicePoints == 0 &&
-                                    profile.serveRate != null &&
-                                    profile.serveRateSource != "tour-average-prior-only"))) ||
-                        (profile.concedeRateSampleMatches != null &&
-                            (profile.concedeRateSampleMatches < 0 ||
-                                (profile.concedeRateSampleMatches == 0 &&
-                                    profile.concedeRate != null &&
-                                    profile.concedeRateSource != "tour-average-prior-only"))) ||
-                        (profile.concedeRateSampleServicePoints != null &&
-                            (profile.concedeRateSampleServicePoints < 0 ||
-                                (profile.concedeRateSampleServicePoints == 0 &&
-                                    profile.concedeRate != null &&
-                                    profile.concedeRateSource != "tour-average-prior-only"))) ||
-                        (profile.serveRatePriorServicePoints != null &&
-                            (!profile.serveRatePriorServicePoints.isFinite() || profile.serveRatePriorServicePoints <= 0.0)) ||
-                        (profile.concedeRatePriorServicePoints != null &&
-                            (!profile.concedeRatePriorServicePoints.isFinite() || profile.concedeRatePriorServicePoints <= 0.0)) ||
-                        (profile.serveRateSource != null && profile.serveRateSource !in setOf(
-                            "current-season-qualified",
-                            "prior-season-qualified",
-                            "current-season-shrunk",
-                            "prior-season-shrunk",
-                            "career-history-surface-shrunk",
-                            "career-history-pooled-shrunk",
-                            "tour-average-prior-only",
-                        )) ||
-                        (profile.concedeRateSource != null && profile.concedeRateSource !in setOf(
-                            "surface-qualified",
-                            "pooled-fallback",
-                            "career-history-surface-shrunk",
-                            "career-history-pooled-shrunk",
-                            "tour-average-prior-only",
-                        ))
-                }) return false
+            if (baseline.profiles.any { profile -> hasInvalidBaselineProfile(profile, baseline.season) }) {
+                return false
+            }
             val usableProfiles = baseline.profiles.count { profile ->
                 profile.serveRate != null || profile.concedeRate != null
             }
@@ -118,6 +75,59 @@ object DatasetPolicy {
                 reading.s in 1990..2100
         }
     }
+
+    private fun hasInvalidBaselineProfile(profile: LiveSpeedPlayerProfile, baselineSeason: Int): Boolean {
+        if (profile.name.isBlank()) return true
+        if (isInvalidRate(profile.serveRate) || isInvalidRate(profile.concedeRate)) return true
+        if (isInvalidSeason(profile.serveRateSeason, baselineSeason)) return true
+        if (isInvalidSeason(profile.concedeRateSeason, baselineSeason)) return true
+        if (hasInvalidSample(profile.serveRateSampleMatches, profile.serveRate, profile.serveRateSource)) return true
+        if (hasInvalidSample(profile.serveRateSampleServicePoints, profile.serveRate, profile.serveRateSource)) return true
+        if (hasInvalidSample(profile.concedeRateSampleMatches, profile.concedeRate, profile.concedeRateSource)) return true
+        if (hasInvalidSample(profile.concedeRateSampleServicePoints, profile.concedeRate, profile.concedeRateSource)) return true
+        if (hasInvalidPrior(profile.serveRatePriorServicePoints)) return true
+        if (hasInvalidPrior(profile.concedeRatePriorServicePoints)) return true
+        if (isInvalidSource(profile.serveRateSource, VALID_SERVE_RATE_SOURCES)) return true
+        if (isInvalidSource(profile.concedeRateSource, VALID_CONCEDE_RATE_SOURCES)) return true
+        return false
+    }
+
+    private fun isInvalidRate(rate: Double?): Boolean =
+        rate != null && (!rate.isFinite() || rate !in 0.0..1.0)
+
+    private fun isInvalidSeason(profileSeason: Int?, baselineSeason: Int): Boolean =
+        profileSeason != null && profileSeason !in 1991..baselineSeason
+
+    private fun hasInvalidSample(sampleCount: Int?, rate: Double?, source: String?): Boolean {
+        if (sampleCount == null) return false
+        if (sampleCount < 0) return true
+        val sampleMissingForObservedRate = sampleCount == 0 && rate != null
+        return sampleMissingForObservedRate && source != "tour-average-prior-only"
+    }
+
+    private fun hasInvalidPrior(prior: Double?): Boolean =
+        prior != null && (!prior.isFinite() || prior <= 0.0)
+
+    private fun isInvalidSource(source: String?, allowed: Set<String>): Boolean =
+        source != null && source !in allowed
+
+    private val VALID_SERVE_RATE_SOURCES = setOf(
+        "current-season-qualified",
+        "prior-season-qualified",
+        "current-season-shrunk",
+        "prior-season-shrunk",
+        "career-history-surface-shrunk",
+        "career-history-pooled-shrunk",
+        "tour-average-prior-only",
+    )
+
+    private val VALID_CONCEDE_RATE_SOURCES = setOf(
+        "surface-qualified",
+        "pooled-fallback",
+        "career-history-surface-shrunk",
+        "career-history-pooled-shrunk",
+        "tour-average-prior-only",
+    )
 
     /**
      * The remote copy wins when it is acceptable and carries at least as much data as the
