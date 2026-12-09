@@ -512,7 +512,9 @@ jobs:
           exit 1
 
       - name: Verify generated Android asset matches the canonical source
-        run: cmp data/latest.json app/src/main/assets/pace_dataset.json
+        run: |
+          ./gradlew :app:generatePaceDatasetAsset --stacktrace
+          cmp data/latest.json app/build/generated/paceDatasetAssets/main/pace_dataset.json
 
       - name: Diagnose generated dataset and Android policy failures
         if: always()
