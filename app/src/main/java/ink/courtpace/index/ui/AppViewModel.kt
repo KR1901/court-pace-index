@@ -479,8 +479,8 @@ class AppViewModel(
                                 "daviscupfinal8" to
                                     buildString {
                                         append(
-                                            "TML · ${phase.matchesWithServeStats}/${phase.discoveredMatches} Final 8 singles have valid serve stats " +
-                                                "· ${phase.identifiedSingles} identified",
+                                            "TML · ${phase.matchesWithServeStats}/${phase.discoveredMatches} Final 8 " +
+                                                "singles have valid serve stats · ${phase.identifiedSingles} identified",
                                         )
                                         if (phase.scorelessRows > 0) append(" · ${phase.scorelessRows} scoreless/pending")
                                         if (phase.noPlayRows > 0) append(" · ${phase.noPlayRows} walkover/no-play")
