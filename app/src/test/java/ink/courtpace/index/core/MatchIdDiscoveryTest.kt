@@ -1,7 +1,6 @@
 package ink.courtpace.index.core
 
 import ink.courtpace.index.core.live.AtpMatchLinks
-
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
