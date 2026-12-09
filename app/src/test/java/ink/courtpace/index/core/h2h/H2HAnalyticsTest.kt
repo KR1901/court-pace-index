@@ -3,10 +3,10 @@ package ink.courtpace.index.core.h2h
 import ink.courtpace.index.core.playerstats.PlayerSeasonStats
 import ink.courtpace.index.core.playerstats.PlayerStatsBucket
 import ink.courtpace.index.core.playerstats.PlayerStatsPlayer
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.LocalDate
 
 class H2HAnalyticsTest {
 
