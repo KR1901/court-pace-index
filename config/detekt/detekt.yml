@@ -1,7 +1,6 @@
 config:
   validation: true
   warningsAsErrors: false
-  excludes: ''
 
 naming:
   active: true
