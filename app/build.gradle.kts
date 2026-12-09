@@ -1,11 +1,11 @@
 import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.tasks.InputFile
-import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
-import java.security.MessageDigest
 
 plugins {
     alias(libs.plugins.android.application)
@@ -20,38 +20,19 @@ abstract class GeneratePaceDatasetAsset : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sourceFile: RegularFileProperty
 
-    @get:OutputFile
-    abstract val outputFile: RegularFileProperty
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
 
     @TaskAction
     fun generate() {
         val source = sourceFile.get().asFile
-        val destination = outputFile.get().asFile
+        val destination = outputDirectory.get().file("pace_dataset.json").asFile
         check(source.isFile && source.length() > 0L) {
             "Canonical pace dataset source is missing or empty: $source"
         }
 
-        fun sha256(file: java.io.File): String {
-            val digest = MessageDigest.getInstance("SHA-256")
-            file.inputStream().buffered().use { input ->
-                val buffer = ByteArray(64 * 1024)
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    digest.update(buffer, 0, count)
-                }
-            }
-            return digest.digest().joinToString("") { byte -> byte.toUByte().toString(16).padStart(2, '0') }
-        }
-
-        val alreadyCurrent =
-            destination.isFile &&
-                destination.length() == source.length() &&
-                sha256(destination) == sha256(source)
-        if (!alreadyCurrent) {
-            destination.parentFile.mkdirs()
-            source.copyTo(destination, overwrite = true)
-        }
+        destination.parentFile.mkdirs()
+        source.copyTo(destination, overwrite = true)
     }
 }
 
@@ -88,18 +69,9 @@ val minifyRelease: Boolean =
 val generatePaceDatasetAsset =
     tasks.register<GeneratePaceDatasetAsset>("generatePaceDatasetAsset") {
         sourceFile.set(rootProject.layout.projectDirectory.file("data/latest.json"))
-        outputFile.set(layout.projectDirectory.file("src/main/assets/pace_dataset.json"))
+        outputDirectory.set(layout.buildDirectory.dir("generated/paceDatasetAssets/main"))
     }
 
-tasks.configureEach {
-    if (
-        name == "mergeDebugAssets" ||
-        name == "mergeReleaseAssets" ||
-        name == "compressDebugUnitTestJavaRes"
-    ) {
-        dependsOn(generatePaceDatasetAsset)
-    }
-}
 
 android {
     namespace = "ink.courtpace.index"
@@ -176,7 +148,8 @@ android {
     sourceSets {
         // The bundled dataset is read from the classpath by the JVM tests, so the tests
         // guard the same file the app ships.
-        getByName("test").resources.srcDir("src/main/assets")
+        getByName("main").assets.srcDir(generatePaceDatasetAsset.flatMap { it.outputDirectory })
+        getByName("test").resources.srcDir(generatePaceDatasetAsset.flatMap { it.outputDirectory })
     }
 
     testOptions {
