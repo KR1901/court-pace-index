@@ -55,7 +55,6 @@ jobs:
               "maintenance/actions-usage-2026-11-17",
               "maintenance/keep-test-only-changes-out-of-full-refresh",
               "release/4.1.5-and-version-refresh-trigger",
-              "research/loeo-normalisation-crossfit-audit",
             ];
 
             async function getRef(branch) {
@@ -206,6 +205,36 @@ jobs:
                 ...staleCandidates.map((name) => ({ name, mergedPr: null })),
                 { name: "chore/cleanup", mergedPr: 54 },
                 { name: "chore/retire-stale-refs-release-4.2.4", mergedPr: 55 },
+
+                // Exact current branch tips matched to merged PR heads; squash merges are not ancestors of main.
+                { name: "feature/atp-event-period-contract-pace-year-picker-20261127", mergedPr: 48 },
+                { name: "feature/davis-cup-final8-separation", mergedPr: 45 },
+                { name: "feature/davis-cup-surface-speed-2026", mergedPr: 30 },
+                { name: "feature/h2h-score-coverage-tiebreak-win-pct", mergedPr: 29 },
+                { name: "feature/h2h-screen-plan", mergedPr: 25 },
+                { name: "feature/h2h-set-win-record", mergedPr: 28 },
+                { name: "feature/height-group-top-500-1000", mergedPr: 7 },
+                { name: "feature/height-groups-expanded-data", mergedPr: 8 },
+                { name: "feature/pace-year-picker-only-20261127", mergedPr: 49 },
+                { name: "feature/player-stats-ist-six-height-groups", mergedPr: 6 },
+                { name: "feature/player-stats-v2", mergedPr: 4 },
+                { name: "feature/year-specific-height-cohorts", mergedPr: 5 },
+                { name: "fix/completed-events-use-season-archive", mergedPr: 13 },
+                { name: "fix/completed-live-ratings-and-atp-finals", mergedPr: 12 },
+                { name: "fix/completed-tournaments-live-badge", mergedPr: 15 },
+                { name: "fix/compose-alignment-refresh-and-chart-legend-20261128", mergedPr: 53 },
+                { name: "fix/courtspeed-rome-cpi-alias", mergedPr: 17 },
+                { name: "fix/davis-cup-refresh-regressions", mergedPr: 31 },
+                { name: "fix/h2h-surface-titles-win-pct", mergedPr: 27 },
+                { name: "fix/live-cpi-and-player-feed-freshness", mergedPr: 16 },
+                { name: "fix/live-event-expiry-and-height-game-labels", mergedPr: 9 },
+                { name: "fix/live-feed-test-date-fixtures", mergedPr: 10 },
+                { name: "fix/nextgen-finals-live-and-archive-calcs", mergedPr: 14 },
+                { name: "fix/refresh-on-official-event-period-registry", mergedPr: 52 },
+                { name: "fix/2026-davis-cup-final8-event-period", mergedPr: 51 },
+                { name: "improve/compose-accessibility-and-cache-safety", mergedPr: 50 },
+                { name: "release/v3.3.6", mergedPr: 11 },
+                { name: "security/new-public-app-signing-identity", mergedPr: 23 },
               ];
 
               for (const candidate of candidates) {
