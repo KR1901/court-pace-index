@@ -16,7 +16,7 @@ Court Pace is an independent Android reading and research app. It compares publi
 
 ## Licensing
 
-The original Court Pace source code is proprietary and visible for inspection and personal reference only; the project does not grant permission to redistribute it or ship it in another product. The bundled JSON files are derived from third-party sources and remain subject to the source-specific terms recorded in [`DATA-LICENSES.md`](../DATA-LICENSES.md); this repository's project notice does not override those terms. You may read the data for reference and quote limited excerpts for discussion, but do not redistribute it as a dataset or bundle it into another product.
+The original Court Pace source code is proprietary and visible for inspection and personal reference only; the project does not grant permission to redistribute it or ship it in another product. The bundled JSON files are derived from third-party sources and remain subject to the source-specific terms recorded in [`DATA-LICENSES.md`](../DATA-LICENSES.md). The project notice neither grants nor removes rights in third-party material; check each source's applicable licence and terms before copying, quoting, redistributing or incorporating data into another product.
 
 ## Metadata maintenance
 
