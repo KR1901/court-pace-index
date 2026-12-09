@@ -153,8 +153,8 @@ android {
     sourceSets {
         // The bundled dataset is read from the classpath by the JVM tests, so the tests
         // guard the same file the app ships.
-        getByName("test").resources.directories.add(file("src/main/assets"))
-        getByName("test").resources.directories.add(generatedPaceDatasetAssetDirectory)
+        getByName("test").resources.directories.add(file("src/main/assets").absolutePath)
+        getByName("test").resources.directories.add(generatedPaceDatasetAssetDirectory.absolutePath)
     }
 
     testOptions {
