@@ -117,6 +117,7 @@ jobs:
             // Keep the newest 10 successful production data/snapshot refreshes per
             // workflow. Never touch active runs or refreshes required by an active release.
             const refreshNames = new Set([
+              "Actions history cleanup",
               "Refresh dataset",
               "Refresh Player Stats",
               "Publish app dataset snapshot",
