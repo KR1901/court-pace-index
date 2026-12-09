@@ -29,6 +29,9 @@ import androidx.compose.ui.semantics.contentDescription
 import ink.courtpace.index.ui.glass.GlassSurface
 import ink.courtpace.index.ui.theme.PaceTheme
 
+private const val REFRESH_ARC_INSET_FRACTION = 0.12f
+private const val REFRESH_ARC_SIZE_FRACTION = 0.76f
+
 @Composable
 internal fun RefreshButton(refreshing: Boolean, onClick: () -> Unit) {
     val colors = PaceTheme.colors
@@ -69,8 +72,8 @@ internal fun RefreshButton(refreshing: Boolean, onClick: () -> Unit) {
                     startAngle = 60f,
                     sweepAngle = 280f,
                     useCenter = false,
-                    topLeft = Offset(w * 0.12f, w * 0.12f),
-                    size = Size(w * 0.76f, w * 0.76f),
+                    topLeft = Offset(w * REFRESH_ARC_INSET_FRACTION, w * REFRESH_ARC_INSET_FRACTION),
+                    size = Size(w * REFRESH_ARC_SIZE_FRACTION, w * REFRESH_ARC_SIZE_FRACTION),
                     style = stroke,
                 )
                 // One solid arrowhead keeps the refresh mark crisp; separate stroked
@@ -78,7 +81,7 @@ internal fun RefreshButton(refreshing: Boolean, onClick: () -> Unit) {
                 val arrowHead = Path().apply {
                     moveTo(w * 0.89f, w * 0.33f)
                     lineTo(w * 0.65f, w * 0.27f)
-                    lineTo(w * 0.76f, w * 0.52f)
+                    lineTo(w * REFRESH_ARC_SIZE_FRACTION, w * 0.52f)
                     close()
                 }
                 drawPath(arrowHead, tint)
