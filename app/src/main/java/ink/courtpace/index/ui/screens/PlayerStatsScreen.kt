@@ -362,6 +362,7 @@ fun PlayerStatsScreen(
                 PlayerStatsMode.RANKINGS -> {
                     asset.meta.statsAvailableSeasons
                 }
+
                 PlayerStatsMode.HEIGHT_GROUPS -> {
                     if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
                         asset.meta.heightGroupStatsAvailableSeasons.ifEmpty { asset.meta.statsAvailableSeasons }
