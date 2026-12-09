@@ -1,0 +1,97 @@
+name: One-time release and tag cleanup
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/cleanup-old-releases.yml
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Keep v4.2.8 and remove older releases and tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP_TAG: v4.2.8
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          repo="$GITHUB_REPOSITORY"
+          keep="$KEEP_TAG"
+
+          latest="$(gh api "repos/$repo/releases/latest" --jq '.tag_name')"
+          if [[ "$latest" != "$keep" ]]; then
+            echo "::error::Latest published release changed (expected $keep, got $latest). Nothing will be deleted."
+            exit 1
+          fi
+
+          apk_count="$(gh api "repos/$repo/releases/tags/$keep" --jq '[.assets[] | select(.name == "court-pace-4.2.8.apk")] | length')"
+          if [[ "$apk_count" -ne 1 ]]; then
+            echo "::error::The v4.2.8 production APK was not found exactly once. Nothing will be deleted."
+            exit 1
+          fi
+
+          release_rows="$(gh api --paginate "repos/$repo/releases?per_page=100" --jq '.[] | [.id, .tag_name] | @tsv')"
+          release_count="$(printf '%s\n' "$release_rows" | awk 'NF { n++ } END { print n+0 }')"
+          if [[ "$release_count" -ne 70 ]]; then
+            echo "::error::Expected 70 releases at the time of audit, found $release_count. Nothing will be deleted."
+            exit 1
+          fi
+
+          tag_refs="$(gh api --paginate "repos/$repo/git/matching-refs/tags" --jq '.[].ref')"
+          tag_count="$(printf '%s\n' "$tag_refs" | awk 'NF { n++ } END { print n+0 }')"
+          if [[ "$tag_count" -ne 70 ]] || ! grep -Fxq "refs/tags/$keep" <<< "$tag_refs"; then
+            echo "::error::Expected 70 tags including $keep, found $tag_count. Nothing will be deleted."
+            exit 1
+          fi
+
+          echo "Validated $release_count releases and $tag_count tags. Keeping $keep."
+
+          while IFS=$'\t' read -r release_id tag_name; do
+            [[ -z "$release_id" || "$tag_name" == "$keep" ]] && continue
+            echo "Deleting release $tag_name ($release_id)"
+            gh api --silent --method DELETE "repos/$repo/releases/$release_id"
+          done <<< "$release_rows"
+
+          while IFS= read -r ref; do
+            [[ -z "$ref" ]] && continue
+            tag_name="${ref#refs/tags/}"
+            [[ "$tag_name" == "$keep" ]] && continue
+            echo "Deleting tag $tag_name"
+            gh api --silent --method DELETE "repos/$repo/git/refs/tags/$tag_name"
+          done <<< "$tag_refs"
+
+          remaining_releases="$(gh api --paginate "repos/$repo/releases?per_page=100" --jq '.[].tag_name')"
+          if [[ "$remaining_releases" != "$keep" ]]; then
+            echo "::error::Release verification failed. Remaining releases: $remaining_releases"
+            exit 1
+          fi
+
+          remaining_tags="$(gh api --paginate "repos/$repo/git/matching-refs/tags" --jq '.[].ref')"
+          if [[ "$remaining_tags" != "refs/tags/$keep" ]]; then
+            echo "::error::Tag verification failed. Remaining tags: $remaining_tags"
+            exit 1
+          fi
+
+          echo "SUCCESS: only release $keep and tag refs/tags/$keep remain."
+
+      - name: Remove this temporary workflow
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          path=".github/workflows/cleanup-old-releases.yml"
+          sha="$(gh api "repos/$repo/contents/$path?ref=main" --jq '.sha')"
+          gh api --silent --method DELETE "repos/$repo/contents/$path" \
+            -f message="chore: remove temporary release cleanup workflow" \
+            -f sha="$sha" \
+            -f branch="main"
