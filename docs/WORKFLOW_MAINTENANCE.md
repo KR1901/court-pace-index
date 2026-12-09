@@ -49,6 +49,14 @@ Existing `actions: write` permissions are intentionally retained where already c
 
 Push-triggered build and refresh workflows use `main` as the production branch. Research workflows retain manual dispatch and schedules; their pull-request triggers target `main` rather than the historical merged development branch. The distinct PR/path filters remain in place so expensive audits run only for relevant changes. The Player Stats refresh does not self-trigger from edits to its workflow file; its build still runs for changes to the Player Stats builder, tests or source overrides, and on its existing weekly schedule or manual dispatch.
 
+## Test layout
+
+Kotlin tests live under `app/src/test/java/ink/courtpace/index/**` and run with `./gradlew :app:testDebugUnitTest`.
+
+Python tests are colocated with the tool they cover in `tools/` and are named `test_<tool>.py`. Discover them with `python3 -m unittest discover -s tools -p 'test_*.py'`.
+
+The layouts differ because the Python tools are standalone scripts exercised by CI jobs that do not involve Gradle. A new Python tool must have its test in the same `tools/` directory, named `test_<name>.py`.
+
 ## Branch retirement
 
 The repository-native `delete_branch_on_merge` setting is currently disabled. The checked-in `.github/workflows/branch-retirement.yml` supplies guarded automation for eligible same-repository merged PR head branches. It skips protected branches, fork-owned branches and any branch referenced by an open PR.
