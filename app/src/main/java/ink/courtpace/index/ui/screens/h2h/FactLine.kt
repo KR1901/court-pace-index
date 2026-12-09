@@ -15,7 +15,10 @@ import androidx.compose.ui.unit.sp
 import ink.courtpace.index.ui.theme.PaceTheme
 
 @Composable
-internal fun FactLine(label: String, value: String) {
+internal fun FactLine(
+    label: String,
+    value: String,
+) {
     val colors = PaceTheme.colors
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),

@@ -22,9 +22,10 @@ internal fun RecordPlayerColumn(
     setRecord: ink.courtpace.index.core.h2h.H2HSetRecord,
 ) {
     val colors = PaceTheme.colors
-    val winPercentage = record.winPercentage?.let {
-        String.format(Locale.ROOT, "%.1f%%", it)
-    } ?: "—"
+    val winPercentage =
+        record.winPercentage?.let {
+            String.format(Locale.ROOT, "%.1f%%", it)
+        } ?: "—"
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = name,
@@ -49,19 +50,22 @@ internal fun RecordPlayerColumn(
             style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium),
             color = colors.textDim,
         )
-        val setWl = if (setRecord.setsWon == null || setRecord.setsLost == null) {
-            "—"
-        } else {
-            "${setRecord.setsWon}–${setRecord.setsLost}"
-        }
-        val setWinPct = setRecord.winPercentage?.let {
-            String.format(Locale.ROOT, "%.1f%%", it)
-        } ?: "—"
-        val tbWl = if (setRecord.tiebreaksWon == null || setRecord.tiebreaksLost == null) {
-            "—"
-        } else {
-            "${setRecord.tiebreaksWon}–${setRecord.tiebreaksLost}"
-        }
+        val setWl =
+            if (setRecord.setsWon == null || setRecord.setsLost == null) {
+                "—"
+            } else {
+                "${setRecord.setsWon}–${setRecord.setsLost}"
+            }
+        val setWinPct =
+            setRecord.winPercentage?.let {
+                String.format(Locale.ROOT, "%.1f%%", it)
+            } ?: "—"
+        val tbWl =
+            if (setRecord.tiebreaksWon == null || setRecord.tiebreaksLost == null) {
+                "—"
+            } else {
+                "${setRecord.tiebreaksWon}–${setRecord.tiebreaksLost}"
+            }
         Text(
             text = "Set W/L $setWl",
             style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium),
@@ -77,9 +81,10 @@ internal fun RecordPlayerColumn(
             style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium),
             color = colors.textDim,
         )
-        val tiebreakWinPct = setRecord.tiebreakWinPercentage?.let {
-            String.format(Locale.ROOT, "%.1f%%", it)
-        } ?: "—"
+        val tiebreakWinPct =
+            setRecord.tiebreakWinPercentage?.let {
+                String.format(Locale.ROOT, "%.1f%%", it)
+            } ?: "—"
         Text(
             text = "Tiebreak Win% $tiebreakWinPct",
             style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium),

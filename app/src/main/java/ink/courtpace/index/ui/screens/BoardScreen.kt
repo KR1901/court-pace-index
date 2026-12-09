@@ -75,10 +75,14 @@ import ink.courtpace.index.ui.theme.accentFor
 import ink.courtpace.index.ui.theme.accentForBand
 import ink.courtpace.index.ui.theme.accentForSurface
 
-fun accentForValue(value: Double, metric: Metric): Color = when (metric) {
-    Metric.CPI -> accentFor(PaceAnalytics.category(value))
-    Metric.SPEED -> accentForBand(PaceAnalytics.speedBand(value))
-}
+fun accentForValue(
+    value: Double,
+    metric: Metric,
+): Color =
+    when (metric) {
+        Metric.CPI -> accentFor(PaceAnalytics.category(value))
+        Metric.SPEED -> accentForBand(PaceAnalytics.speedBand(value))
+    }
 
 @Composable
 fun BoardScreen(
@@ -100,28 +104,41 @@ fun BoardScreen(
 ) {
     val colors = PaceTheme.colors
     val comparableSpeedSources = if (metric == Metric.SPEED) setOf("computed", "live") else null
-    val ranking = PaceAnalytics.ranking(
-        data, season, metric, surfaces, speedSources = comparableSpeedSources,
-    )
-    val taOnlyRanking = if (metric == Metric.SPEED) {
-        PaceAnalytics.ranking(data, season, metric, surfaces, speedSources = setOf("tennisabstract"))
-    } else {
-        emptyList()
-    }
+    val ranking =
+        PaceAnalytics.ranking(
+            data,
+            season,
+            metric,
+            surfaces,
+            speedSources = comparableSpeedSources,
+        )
+    val taOnlyRanking =
+        if (metric == Metric.SPEED) {
+            PaceAnalytics.ranking(data, season, metric, surfaces, speedSources = setOf("tennisabstract"))
+        } else {
+            emptyList()
+        }
     val top = ranking.firstOrNull()
     val bottom = ranking.lastOrNull()
-    val average = PaceAnalytics.average(
-        data, season, metric, speedSources = comparableSpeedSources, surfaces = surfaces,
-    )
-    val speedSourceCounts = if (metric == Metric.SPEED) {
-        data.entries(season, metric)
-            .filter { surfaces.isEmpty() || it.first.surface in surfaces }
-            .groupingBy { (tournament, _) ->
-                data.speedSource(tournament.id, season)
-            }.eachCount()
-    } else {
-        emptyMap()
-    }
+    val average =
+        PaceAnalytics.average(
+            data,
+            season,
+            metric,
+            speedSources = comparableSpeedSources,
+            surfaces = surfaces,
+        )
+    val speedSourceCounts =
+        if (metric == Metric.SPEED) {
+            data
+                .entries(season, metric)
+                .filter { surfaces.isEmpty() || it.first.surface in surfaces }
+                .groupingBy { (tournament, _) ->
+                    data.speedSource(tournament.id, season)
+                }.eachCount()
+        } else {
+            emptyMap()
+        }
 
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Column(
@@ -141,16 +158,18 @@ fun BoardScreen(
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = when (metric) {
-                    Metric.CPI -> "Court Pace Index"
-                    Metric.SPEED -> "Surface speed"
-                },
-                style = TextStyle(
-                    fontSize = 30.sp,
-                    lineHeight = 34.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-1.1).sp,
-                ),
+                text =
+                    when (metric) {
+                        Metric.CPI -> "Court Pace Index"
+                        Metric.SPEED -> "Surface speed"
+                    },
+                style =
+                    TextStyle(
+                        fontSize = 30.sp,
+                        lineHeight = 34.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-1.1).sp,
+                    ),
                 color = colors.text,
                 modifier = Modifier.weight(1f),
             )
@@ -158,12 +177,16 @@ fun BoardScreen(
         }
         Spacer(Modifier.height(5.dp))
         Text(
-            text = when (metric) {
-                Metric.CPI ->
-                    "Physical bounce readings from Hawk-Eye, ${ranking.size} events in $season."
-                Metric.SPEED ->
-                    "${ranking.size} CALC/LIVE ratings and ${taOnlyRanking.size} TA-only references in $season."
-            },
+            text =
+                when (metric) {
+                    Metric.CPI -> {
+                        "Physical bounce readings from Hawk-Eye, ${ranking.size} events in $season."
+                    }
+
+                    Metric.SPEED -> {
+                        "${ranking.size} CALC/LIVE ratings and ${taOnlyRanking.size} TA-only references in $season."
+                    }
+                },
             style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
             color = colors.textDim,
         )
@@ -187,9 +210,10 @@ fun BoardScreen(
                 text = "All",
                 selected = surfaces.isEmpty(),
                 onClick = { onSurface(null) },
-                modifier = Modifier.semantics {
-                    stateDescription = if (surfaces.isEmpty()) "All surfaces selected" else "All surfaces not selected"
-                },
+                modifier =
+                    Modifier.semantics {
+                        stateDescription = if (surfaces.isEmpty()) "All surfaces selected" else "All surfaces not selected"
+                    },
                 selectionRole = Role.Button,
             )
             // Only surfaces with readings this season: a filter that can only return an
@@ -228,13 +252,14 @@ fun BoardScreen(
                     StatTile(
                         label = if (metric == Metric.SPEED) "CALC / LIVE avg" else "Field average",
                         value = PaceAnalytics.format(average, metric),
-                        caption = if (metric == Metric.SPEED) {
-                            "${speedSourceCounts["computed"] ?: 0} CALC · " +
-                                "${speedSourceCounts["live"] ?: 0} LIVE · " +
-                                "${speedSourceCounts["tennisabstract"] ?: 0} TA-only"
-                        } else {
-                            "${ranking.size} events"
-                        },
+                        caption =
+                            if (metric == Metric.SPEED) {
+                                "${speedSourceCounts["computed"] ?: 0} CALC · " +
+                                    "${speedSourceCounts["live"] ?: 0} LIVE · " +
+                                    "${speedSourceCounts["tennisabstract"] ?: 0} TA-only"
+                            } else {
+                                "${ranking.size} events"
+                            },
                         color = colors.text,
                         modifier = Modifier.weight(1f),
                     )
@@ -269,11 +294,20 @@ fun BoardScreen(
         Spacer(Modifier.height(22.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionLabel(
-                text = when (metric) {
-                    Metric.CPI -> if (surfaces.isEmpty()) "Ranked" else surfaces.joinToString(" + ") { it.label } + " only"
-                    Metric.SPEED -> if (surfaces.isEmpty()) "CALC / LIVE ranked"
-                        else surfaces.joinToString(" + ") { it.label } + " CALC / LIVE"
-                },
+                text =
+                    when (metric) {
+                        Metric.CPI -> {
+                            if (surfaces.isEmpty()) "Ranked" else surfaces.joinToString(" + ") { it.label } + " only"
+                        }
+
+                        Metric.SPEED -> {
+                            if (surfaces.isEmpty()) {
+                                "CALC / LIVE ranked"
+                            } else {
+                                surfaces.joinToString(" + ") { it.label } + " CALC / LIVE"
+                            }
+                        }
+                    },
                 modifier = Modifier.weight(1f),
             )
             Text(
@@ -299,16 +333,17 @@ fun BoardScreen(
                 val source = if (metric == Metric.SPEED) data.speedSource(row.tournament.id, season) else null
                 val reading = if (metric == Metric.SPEED) data.reading(row.tournament.id, season) else null
                 val adjustedSides = reading?.adjustedServerSides
-                val smallSampleNote = if (
-                    reading != null &&
-                    source == "computed" &&
-                    adjustedSides != null &&
-                    adjustedSides in 1 until PaceAnalytics.STABLE_SPEED_SAMPLE_SERVER_SIDES
-                ) {
-                    "${reading.matches ?: "?"} matches · $adjustedSides adjusted sides"
-                } else {
-                    null
-                }
+                val smallSampleNote =
+                    if (
+                        reading != null &&
+                        source == "computed" &&
+                        adjustedSides != null &&
+                        adjustedSides in 1 until PaceAnalytics.STABLE_SPEED_SAMPLE_SERVER_SIDES
+                    ) {
+                        "${reading.matches ?: "?"} matches · $adjustedSides adjusted sides"
+                    } else {
+                        null
+                    }
                 RankRow(
                     row = row,
                     metric = metric,
@@ -361,33 +396,41 @@ fun BoardScreen(
 
         Spacer(Modifier.height(16.dp))
         SourceLine(
-            text = when (metric) {
-                Metric.CPI -> "Court Pace Index from the courtspeed.com database, compiled from ATP and " +
-                    "Tennis TV broadcast data. Centre-court readings."
-                Metric.SPEED -> "CALC/LIVE is the calibrated server/returner-adjusted rating; original TA values " +
-                    "are shown beside CALC rows where available and otherwise in a separate reference list. " +
-                    "The two sources are not mixed in one ranking. 1.00 = tour average within each source."
-            },
+            text =
+                when (metric) {
+                    Metric.CPI -> {
+                        "Court Pace Index from the courtspeed.com database, compiled from ATP and " +
+                            "Tennis TV broadcast data. Centre-court readings."
+                    }
+
+                    Metric.SPEED -> {
+                        "CALC/LIVE is the calibrated server/returner-adjusted rating; original TA values " +
+                            "are shown beside CALC rows where available and otherwise in a separate reference list. " +
+                            "The two sources are not mixed in one ranking. 1.00 = tour average within each source."
+                    }
+                },
         )
         Spacer(Modifier.height(LocalTabBarInset.current))
     }
 }
 
 /** 2026-11-02 -> 2 Nov, so the row reads like prose rather than a timestamp. */
-internal fun prettyDate(iso: String): String = runCatching {
-    val date = java.time.LocalDate.parse(iso)
-    "${date.dayOfMonth} ${date.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.UK)}"
-}.getOrDefault(iso)
+internal fun prettyDate(iso: String): String =
+    runCatching {
+        val date = java.time.LocalDate.parse(iso)
+        "${date.dayOfMonth} ${date.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.UK)}"
+    }.getOrDefault(iso)
 
 /** Red dot plus LIVE. Deliberately the only red in the interface. */
 @Composable
 internal fun LivePill(modifier: Modifier = Modifier) {
     val colors = PaceTheme.colors
     Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(colors.danger.copy(alpha = 0.16f))
-            .padding(horizontal = 7.dp, vertical = 2.dp),
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(50))
+                .background(colors.danger.copy(alpha = 0.16f))
+                .padding(horizontal = 7.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(5.dp).clip(CircleShape).background(colors.danger))
@@ -400,28 +443,49 @@ internal fun LivePill(modifier: Modifier = Modifier) {
     }
 }
 
-internal fun adjustmentIssueLabel(reason: String): String = when {
-    reason.startsWith("no server serve profile or returner") -> "both profiles missing"
-    reason.startsWith("no server serve profile") -> "no server profile"
-    reason.startsWith("no returner concession profile") -> "no returner profile"
-    reason.startsWith("zero or invalid expected aces") -> "zero expected aces"
-    reason.startsWith("invalid ace/service-point") -> "invalid match stats"
-    reason.startsWith("invalid expected-aces") -> "invalid expectation"
-    else -> reason.take(32)
-}
+internal fun adjustmentIssueLabel(reason: String): String =
+    when {
+        reason.startsWith("no server serve profile or returner") -> "both profiles missing"
+        reason.startsWith("no server serve profile") -> "no server profile"
+        reason.startsWith("no returner concession profile") -> "no returner profile"
+        reason.startsWith("zero or invalid expected aces") -> "zero expected aces"
+        reason.startsWith("invalid ace/service-point") -> "invalid match stats"
+        reason.startsWith("invalid expected-aces") -> "invalid expectation"
+        else -> reason.take(32)
+    }
 
-internal fun missingReasonLabel(reason: String): String = when {
-    reason.contains("HTTP 404", ignoreCase = true) -> "no feed record"
-    reason.contains("HTTP 403", ignoreCase = true) ->
-        "HTTP 403 " + reason.substringAfter("HTTP 403").take(62)
-    reason.contains("HTTP 429", ignoreCase = true) ->
-        "HTTP 429 " + reason.substringAfter("HTTP 429").take(62)
-    reason.contains("HTTP 5", ignoreCase = true) ->
-        "server error " + reason.substringAfter("HTTP 5").take(62)
-    reason.contains("timeout", ignoreCase = true) -> "timeout"
-    reason.contains("setStats.set0", ignoreCase = true) -> "no full-match stats"
-    reason.contains("padding", ignoreCase = true) ||
-        reason.contains("cipher", ignoreCase = true) -> "decode failure"
-    else -> reason.substringAfterLast(": ").take(34).ifBlank { "unavailable" }
-}
+internal fun missingReasonLabel(reason: String): String =
+    when {
+        reason.contains("HTTP 404", ignoreCase = true) -> {
+            "no feed record"
+        }
 
+        reason.contains("HTTP 403", ignoreCase = true) -> {
+            "HTTP 403 " + reason.substringAfter("HTTP 403").take(62)
+        }
+
+        reason.contains("HTTP 429", ignoreCase = true) -> {
+            "HTTP 429 " + reason.substringAfter("HTTP 429").take(62)
+        }
+
+        reason.contains("HTTP 5", ignoreCase = true) -> {
+            "server error " + reason.substringAfter("HTTP 5").take(62)
+        }
+
+        reason.contains("timeout", ignoreCase = true) -> {
+            "timeout"
+        }
+
+        reason.contains("setStats.set0", ignoreCase = true) -> {
+            "no full-match stats"
+        }
+
+        reason.contains("padding", ignoreCase = true) ||
+            reason.contains("cipher", ignoreCase = true) -> {
+            "decode failure"
+        }
+
+        else -> {
+            reason.substringAfterLast(": ").take(34).ifBlank { "unavailable" }
+        }
+    }

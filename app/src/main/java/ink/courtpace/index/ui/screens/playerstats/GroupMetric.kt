@@ -23,9 +23,11 @@ internal fun GroupMetric(
 ) {
     val colors = PaceTheme.colors
     Column(
-        modifier = modifier.clip(RoundedCornerShape(14.dp))
-            .background(colors.accentSoft.copy(alpha = 0.45f))
-            .padding(horizontal = 9.dp, vertical = 10.dp),
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(14.dp))
+                .background(colors.accentSoft.copy(alpha = 0.45f))
+                .padding(horizontal = 9.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Text(label, style = TextStyle(fontSize = 10.sp), color = colors.textFaint)

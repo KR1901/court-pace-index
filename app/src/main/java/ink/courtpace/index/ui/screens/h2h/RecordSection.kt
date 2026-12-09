@@ -11,8 +11,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ink.courtpace.index.core.h2h.H2HRecord
@@ -57,7 +57,7 @@ internal fun RecordSection(
                 "Tiebreak W/L and Win% count completed 7–6 and match tiebreaks won–lost. " +
                 "Tiebreak Win% is tiebreaks won ÷ tiebreaks played. " +
                 "These score-based stats follow the selected year and surface. " +
-                "Hard includes unknown venue settings; Indoor/Outdoor Hard require explicit venue classification."
+                "Hard includes unknown venue settings; Indoor/Outdoor Hard require explicit venue classification.",
         )
         GlassSurface(
             modifier = Modifier.fillMaxWidth(),
@@ -83,11 +83,12 @@ internal fun RecordSection(
             }
             HairLine(Modifier.padding(vertical = 9.dp))
             Text(
-                text = if (firstRecord.matches == null || secondRecord.matches == null) {
-                    "W/L archive coverage unavailable for one or both players"
-                } else {
-                    "${firstRecord.matches} and ${secondRecord.matches} matches in this view"
-                },
+                text =
+                    if (firstRecord.matches == null || secondRecord.matches == null) {
+                        "W/L archive coverage unavailable for one or both players"
+                    } else {
+                        "${firstRecord.matches} and ${secondRecord.matches} matches in this view"
+                    },
                 style = TextStyle(fontSize = 10.5.sp),
                 color = colors.textFaint,
             )

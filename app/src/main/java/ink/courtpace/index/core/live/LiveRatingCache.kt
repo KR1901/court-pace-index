@@ -52,7 +52,9 @@ data class CachedLiveRating(
             !speed.isFinite() ||
             !rate.isFinite() ||
             rate !in 0.0..1.0
-        ) return null
+        ) {
+            return null
+        }
 
         return AceRating.Result(
             rating = speed,
@@ -66,30 +68,32 @@ data class CachedLiveRating(
         )
     }
 
-    fun toJson(): String = buildString {
-        append('{')
-        append("\"t\":\"").append(tournamentId.replace("\"", "")).append("\",")
-        append("\"s\":").append(season).append(',')
-        append("\"speed\":").append(speed).append(',')
-        append("\"matches\":").append(matches).append(',')
-        append("\"ace\":").append(aceRate ?: "null").append(',')
-        append("\"asOf\":\"").append(asOf.replace("\"", "")).append("\",")
-        append("\"methodVersion\":").append(methodVersion).append(',')
-        append("\"baselineGenerated\":\"").append(baselineGenerated.replace("\"", "")).append("\",")
-        append("\"discoveredMatches\":").append(discoveredMatches?.toString() ?: "null").append(',')
-        append("\"adjustedServerSides\":").append(adjustedServerSides?.toString() ?: "null").append(',')
-        append("\"totalServerSides\":").append(totalServerSides?.toString() ?: "null").append(',')
-        append("\"aces\":").append(aces?.toString() ?: "null").append(',')
-        append("\"source\":\"").append(source.replace("\"", "")).append("\",")
-        append("\"adjustmentIssues\":\"").append(encodeAdjustmentIssues(adjustmentIssues)).append("\"")
-        append('}')
-    }
+    fun toJson(): String =
+        buildString {
+            append('{')
+            append("\"t\":\"").append(tournamentId.replace("\"", "")).append("\",")
+            append("\"s\":").append(season).append(',')
+            append("\"speed\":").append(speed).append(',')
+            append("\"matches\":").append(matches).append(',')
+            append("\"ace\":").append(aceRate ?: "null").append(',')
+            append("\"asOf\":\"").append(asOf.replace("\"", "")).append("\",")
+            append("\"methodVersion\":").append(methodVersion).append(',')
+            append("\"baselineGenerated\":\"").append(baselineGenerated.replace("\"", "")).append("\",")
+            append("\"discoveredMatches\":").append(discoveredMatches?.toString() ?: "null").append(',')
+            append("\"adjustedServerSides\":").append(adjustedServerSides?.toString() ?: "null").append(',')
+            append("\"totalServerSides\":").append(totalServerSides?.toString() ?: "null").append(',')
+            append("\"aces\":").append(aces?.toString() ?: "null").append(',')
+            append("\"source\":\"").append(source.replace("\"", "")).append("\",")
+            append("\"adjustmentIssues\":\"").append(encodeAdjustmentIssues(adjustmentIssues)).append("\"")
+            append('}')
+        }
 
     companion object {
         const val CURRENT_METHOD_VERSION = 8
         const val LEGACY_METHOD_VERSION = 1
         const val ATP_INFOSYS_SOURCE = "ATP/Infosys Stats Plus"
         const val TML_DAVIS_CUP_SOURCE = "TennisMyLife ATP Match Database"
+
         /** Tolerant on purpose: a corrupt or older cache must never break the app. */
         fun fromJson(raw: String?): CachedLiveRating? {
             if (raw.isNullOrBlank()) return null
@@ -128,48 +132,61 @@ data class CachedLiveRating(
         }
 
         private fun encodeAdjustmentIssues(issues: List<AceRating.AdjustmentIssue>): String {
-            val encoder = java.util.Base64.getUrlEncoder().withoutPadding()
+            val encoder =
+                java.util.Base64
+                    .getUrlEncoder()
+                    .withoutPadding()
             return encoder.encodeToString(
-                issues.joinToString("\n") { issue ->
-                    listOf(
-                        issue.matchId.orEmpty(),
-                        issue.server,
-                        issue.returner,
-                        issue.reason,
-                    ).joinToString("|")
-                }.toByteArray(Charsets.UTF_8),
+                issues
+                    .joinToString("\n") { issue ->
+                        listOf(
+                            issue.matchId.orEmpty(),
+                            issue.server,
+                            issue.returner,
+                            issue.reason,
+                        ).joinToString("|")
+                    }.toByteArray(Charsets.UTF_8),
             )
         }
 
         private fun decodeAdjustmentIssues(encoded: String?): List<AceRating.AdjustmentIssue> {
             if (encoded.isNullOrBlank()) return emptyList()
             return runCatching {
-                val decoded = String(
-                    java.util.Base64.getUrlDecoder().decode(encoded),
-                    Charsets.UTF_8,
-                )
-                decoded.lineSequence().mapNotNull { line ->
-                    val parts = line.split("|")
-                    if (parts.size != 4) return@mapNotNull null
-                    AceRating.AdjustmentIssue(
-                        matchId = parts[0].ifBlank { null },
-                        server = parts[1],
-                        returner = parts[2],
-                        reason = parts[3],
+                val decoded =
+                    String(
+                        java.util.Base64
+                            .getUrlDecoder()
+                            .decode(encoded),
+                        Charsets.UTF_8,
                     )
-                }.toList()
+                decoded
+                    .lineSequence()
+                    .mapNotNull { line ->
+                        val parts = line.split("|")
+                        if (parts.size != 4) return@mapNotNull null
+                        AceRating.AdjustmentIssue(
+                            matchId = parts[0].ifBlank { null },
+                            server = parts[1],
+                            returner = parts[2],
+                            reason = parts[3],
+                        )
+                    }.toList()
             }.getOrDefault(emptyList())
         }
 
-        private fun field(raw: String, name: String): String? {
+        private fun field(
+            raw: String,
+            name: String,
+        ): String? {
             val key = "\"$name\":"
             val start = raw.indexOf(key)
             if (start < 0) return null
             val from = start + key.length
-            val end = when (val first = raw.getOrNull(from)) {
-                '"' -> raw.indexOf('"', from + 1).takeIf { it > 0 } ?: return null
-                else -> raw.indexOfAny(charArrayOf(',', '}'), from).takeIf { it > 0 } ?: return null
-            }
+            val end =
+                when (val first = raw.getOrNull(from)) {
+                    '"' -> raw.indexOf('"', from + 1).takeIf { it > 0 } ?: return null
+                    else -> raw.indexOfAny(charArrayOf(',', '}'), from).takeIf { it > 0 } ?: return null
+                }
             val value = raw.substring(from, end).trim().trim('"')
             return value.ifEmpty { null }
         }

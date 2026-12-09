@@ -26,7 +26,6 @@ import javax.crypto.spec.SecretKeySpec
  * and may be AES-CBC wrapped (lastModified + base64 response).
  */
 internal class AtpInfosysStatsClient {
-
     enum class MatchDataState {
         PLAYED,
         NO_PLAYED_DATA,
@@ -45,7 +44,11 @@ internal class AtpInfosysStatsClient {
     )
 
     /** API first, static S3 feed second; both routes are used by Infosys integrations. */
-    internal fun endpointsForMatch(year: Int, eventId: Int, matchId: String): List<String> {
+    internal fun endpointsForMatch(
+        year: Int,
+        eventId: Int,
+        matchId: String,
+    ): List<String> {
         val id = matchId.uppercase()
         // The ATP Stats Centre uses the API route; static S3 is the fallback.
         return listOf(
@@ -56,7 +59,11 @@ internal class AtpInfosysStatsClient {
         )
     }
 
-    suspend fun read(year: Int, eventId: Int, matchId: String): ReadResult =
+    suspend fun read(
+        year: Int,
+        eventId: Int,
+        matchId: String,
+    ): ReadResult =
         withContext(Dispatchers.IO) {
             val endpoints = endpointsForMatch(year, eventId, matchId)
             val failures = mutableListOf<String>()
@@ -74,11 +81,12 @@ internal class AtpInfosysStatsClient {
                 lastEndpoint = endpoint
                 try {
                     val envelope = JSONObject(raw)
-                    val payload = if (envelope.has("setStats")) {
-                        envelope
-                    } else {
-                        decryptEnvelope(envelope)
-                    }
+                    val payload =
+                        if (envelope.has("setStats")) {
+                            envelope
+                        } else {
+                            decryptEnvelope(envelope)
+                        }
                     val stats = parseStats(payload)
                     lastState = classifyPayload(payload, stats != null)
                     if (stats != null && lastState == MatchDataState.PLAYED) {
@@ -116,11 +124,16 @@ internal class AtpInfosysStatsClient {
                 return last
             }
             if (attempt == MAX_HTTP_ATTEMPTS) break
-            val retryAfterSeconds = Regex("""retry-after=([0-9]+)""", RegexOption.IGNORE_CASE)
-                .find(last.second)?.groupValues?.get(1)?.toLongOrNull()
+            val retryAfterSeconds =
+                Regex("""retry-after=([0-9]+)""", RegexOption.IGNORE_CASE)
+                    .find(last.second)
+                    ?.groupValues
+                    ?.get(1)
+                    ?.toLongOrNull()
             val exponentialDelay = RETRY_BASE_DELAY_MS * (1L shl (attempt - 1))
-            val delayMs = (retryAfterSeconds?.times(1_000L) ?: exponentialDelay)
-                .coerceAtMost(MAX_RETRY_DELAY_MS)
+            val delayMs =
+                (retryAfterSeconds?.times(1_000L) ?: exponentialDelay)
+                    .coerceAtMost(MAX_RETRY_DELAY_MS)
             try {
                 Thread.sleep(delayMs)
             } catch (interrupted: InterruptedException) {
@@ -137,16 +150,28 @@ internal class AtpInfosysStatsClient {
     }
 
     internal fun shouldRetryDiagnostic(diagnostic: String): Boolean {
-        val status = Regex("""HTTP ([0-9]{3})""").find(diagnostic)?.groupValues?.get(1)?.toIntOrNull()
+        val status =
+            Regex("""HTTP ([0-9]{3})""")
+                .find(diagnostic)
+                ?.groupValues
+                ?.get(1)
+                ?.toIntOrNull()
         // S3 AccessDenied/NoSuchKey are policy/object outcomes, not transient edge failures.
         if (diagnostic.contains("s3-code=AccessDenied", ignoreCase = true) ||
             diagnostic.contains("s3-code=NoSuchKey", ignoreCase = true)
-        ) return false
+        ) {
+            return false
+        }
         return when {
-            status == null -> diagnostic.contains("Exception", ignoreCase = true) ||
-                diagnostic.contains("timeout", ignoreCase = true) ||
-                diagnostic.contains("reset", ignoreCase = true)
-            else -> shouldRetryStatus(status)
+            status == null -> {
+                diagnostic.contains("Exception", ignoreCase = true) ||
+                    diagnostic.contains("timeout", ignoreCase = true) ||
+                    diagnostic.contains("reset", ignoreCase = true)
+            }
+
+            else -> {
+                shouldRetryStatus(status)
+            }
         }
     }
 
@@ -154,22 +179,24 @@ internal class AtpInfosysStatsClient {
         status == 403 || status == 408 || status == 425 || status == 429 ||
             status in 500..599
 
-    internal fun requestHeaders(): Map<String, String> = linkedMapOf(
-        "User-Agent" to USER_AGENT,
-        "Accept" to "application/json, text/plain, */*",
-        "Accept-Language" to "en-US,en;q=0.9",
-        "Origin" to "https://www.atptour.com",
-        "Referer" to "https://www.atptour.com/",
-        "sec-ch-ua" to "\"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"126\", \"Google Chrome\";v=\"126\"",
-        "sec-ch-ua-mobile" to "?0",
-        "sec-ch-ua-platform" to "\"macOS\"",
-        "Sec-Fetch-Dest" to "empty",
-        "Sec-Fetch-Mode" to "cors",
-        "Sec-Fetch-Site" to "cross-site",
-    )
+    internal fun requestHeaders(): Map<String, String> =
+        linkedMapOf(
+            "User-Agent" to USER_AGENT,
+            "Accept" to "application/json, text/plain, */*",
+            "Accept-Language" to "en-US,en;q=0.9",
+            "Origin" to "https://www.atptour.com",
+            "Referer" to "https://www.atptour.com/",
+            "sec-ch-ua" to "\"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"126\", \"Google Chrome\";v=\"126\"",
+            "sec-ch-ua-mobile" to "?0",
+            "sec-ch-ua-platform" to "\"macOS\"",
+            "Sec-Fetch-Dest" to "empty",
+            "Sec-Fetch-Mode" to "cors",
+            "Sec-Fetch-Site" to "cross-site",
+        )
 
     private val httpClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
+        OkHttpClient
+            .Builder()
             .protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
             .connectTimeout(CONNECT_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .readTimeout(READ_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
@@ -188,20 +215,27 @@ internal class AtpInfosysStatsClient {
                 } else {
                     val server = response.header("Server")?.take(48)
                     val retryAfter = response.header("Retry-After")?.take(16)
-                    val s3Code = Regex("""<Code>([^<]+)</Code>""", RegexOption.IGNORE_CASE)
-                        .find(body)?.groupValues?.get(1)
-                    val s3Message = Regex("""<Message>([^<]+)</Message>""", RegexOption.IGNORE_CASE)
-                        .find(body)?.groupValues?.get(1)
-                    val details = buildList {
-                        add("HTTP ${response.code} (${body.length} chars)")
-                        if (!server.isNullOrBlank()) add("server=$server")
-                        if (!s3Code.isNullOrBlank()) add("s3-code=$s3Code")
-                        if (!s3Message.isNullOrBlank()) add("s3-message=$s3Message")
-                        if (!retryAfter.isNullOrBlank()) add("retry-after=$retryAfter")
-                        if (s3Code.isNullOrBlank() && body.isNotBlank()) {
-                            add("body=${body.trim().take(MAX_ERROR_BODY_CHARS)}")
-                        }
-                    }.joinToString("; ")
+                    val s3Code =
+                        Regex("""<Code>([^<]+)</Code>""", RegexOption.IGNORE_CASE)
+                            .find(body)
+                            ?.groupValues
+                            ?.get(1)
+                    val s3Message =
+                        Regex("""<Message>([^<]+)</Message>""", RegexOption.IGNORE_CASE)
+                            .find(body)
+                            ?.groupValues
+                            ?.get(1)
+                    val details =
+                        buildList {
+                            add("HTTP ${response.code} (${body.length} chars)")
+                            if (!server.isNullOrBlank()) add("server=$server")
+                            if (!s3Code.isNullOrBlank()) add("s3-code=$s3Code")
+                            if (!s3Message.isNullOrBlank()) add("s3-message=$s3Message")
+                            if (!retryAfter.isNullOrBlank()) add("retry-after=$retryAfter")
+                            if (s3Code.isNullOrBlank() && body.isNotBlank()) {
+                                add("body=${body.trim().take(MAX_ERROR_BODY_CHARS)}")
+                            }
+                        }.joinToString("; ")
                     null to details
                 }
             }
@@ -210,16 +244,18 @@ internal class AtpInfosysStatsClient {
         }
     }
 
-        private fun decryptEnvelope(envelope: JSONObject): JSONObject {
-        return JSONObject(
+    private fun decryptEnvelope(envelope: JSONObject): JSONObject =
+        JSONObject(
             decryptResponse(
                 lastModified = envelope.getLong("lastModified"),
                 encoded = envelope.getString("response"),
             ),
         )
-    }
 
-    internal fun decryptResponse(lastModified: Long, encoded: String): String {
+    internal fun decryptResponse(
+        lastModified: Long,
+        encoded: String,
+    ): String {
         val keyText = cipherKey(lastModified)
         val key = keyText.toByteArray(StandardCharsets.UTF_8)
         val iv = keyText.uppercase().toByteArray(StandardCharsets.UTF_8)
@@ -250,22 +286,31 @@ internal class AtpInfosysStatsClient {
     internal fun cipherKey(lastModified: Long): String {
         val date = Instant.ofEpochMilli(lastModified).atZone(ZoneOffset.UTC)
         val day = date.dayOfMonth
-        val reverseDay = day.toString().padStart(2, '0').reversed().toInt()
+        val reverseDay =
+            day
+                .toString()
+                .padStart(2, '0')
+                .reversed()
+                .toInt()
         val year = date.year
         val reverseYear = year.toString().reversed().toInt()
         val timestampAsHex = BigInteger(lastModified.toString(), 16)
         val first = timestampAsHex.toString(36)
         val second = toRadix(BigInteger.valueOf((year + reverseYear).toLong() * (day + reverseDay)), 24)
         var middle = first + second
-        middle = when {
-            middle.length < 14 -> middle.padEnd(14, '0')
-            middle.length > 14 -> middle.substring(0, 14)
-            else -> middle
-        }
+        middle =
+            when {
+                middle.length < 14 -> middle.padEnd(14, '0')
+                middle.length > 14 -> middle.substring(0, 14)
+                else -> middle
+            }
         return "#$middle$"
     }
 
-    private fun toRadix(value: BigInteger, radix: Int): String {
+    private fun toRadix(
+        value: BigInteger,
+        radix: Int,
+    ): String {
         require(radix in 2..36)
         if (value == BigInteger.ZERO) return "0"
         val digits = "0123456789abcdefghijklmnopqrstuvwxyz"
@@ -285,16 +330,24 @@ internal class AtpInfosysStatsClient {
      * either set0 or any played set has the required stats. Empty completed data with zero sets
      * means no play (typically a walkover); it is not treated as a failed retirement.
      */
-    internal fun classifyPayload(payload: JSONObject, statsAvailable: Boolean): MatchDataState {
-        val matchCompleted = payload.takeIf { it.has("matchCompleted") }
-            ?.optBoolean("matchCompleted")
+    internal fun classifyPayload(
+        payload: JSONObject,
+        statsAvailable: Boolean,
+    ): MatchDataState {
+        val matchCompleted =
+            payload
+                .takeIf { it.has("matchCompleted") }
+                ?.optBoolean("matchCompleted")
         val isDoubles = payload.takeIf { it.has("isDoubles") }?.optBoolean("isDoubles")
-        val setsCompleted = payload.takeIf { it.has("setsCompleted") }
-            ?.optInt("setsCompleted")
+        val setsCompleted =
+            payload
+                .takeIf { it.has("setsCompleted") }
+                ?.optInt("setsCompleted")
         val statsRoot = payload.optJSONObject("setStats")
-        val hasPlayedSetData = (1..5).any { setNumber ->
-            (statsRoot?.optJSONArray("set$setNumber")?.length() ?: 0) > 0
-        }
+        val hasPlayedSetData =
+            (1..5).any { setNumber ->
+                (statsRoot?.optJSONArray("set$setNumber")?.length() ?: 0) > 0
+            }
 
         return classifyMatchData(
             matchCompleted = matchCompleted,
@@ -311,33 +364,68 @@ internal class AtpInfosysStatsClient {
         setsCompleted: Int?,
         hasPlayedSetData: Boolean,
         statsAvailable: Boolean,
-    ): MatchDataState = when {
-        isDoubles == true -> MatchDataState.DOUBLES
-        // A validated full-match or played-set stats record proves that service occurred.
-        // In the live pipeline this client is only called for archive-route matches, so this
-        // takes precedence over a stale matchCompleted flag for an archived retirement.
-        statsAvailable -> MatchDataState.PLAYED
-        matchCompleted == false -> MatchDataState.IN_PROGRESS
-        hasPlayedSetData -> MatchDataState.INCOMPLETE_STATS
-        matchCompleted == true && setsCompleted == 0 ->
-            MatchDataState.NO_PLAYED_DATA
-        else -> MatchDataState.INCOMPLETE_STATS
-    }
+    ): MatchDataState =
+        when {
+            isDoubles == true -> {
+                MatchDataState.DOUBLES
+            }
 
-    private fun payloadDiagnostic(payload: JSONObject, state: MatchDataState): String {
+            // A validated full-match or played-set stats record proves that service occurred.
+            // In the live pipeline this client is only called for archive-route matches, so this
+            // takes precedence over a stale matchCompleted flag for an archived retirement.
+            statsAvailable -> {
+                MatchDataState.PLAYED
+            }
+
+            matchCompleted == false -> {
+                MatchDataState.IN_PROGRESS
+            }
+
+            hasPlayedSetData -> {
+                MatchDataState.INCOMPLETE_STATS
+            }
+
+            matchCompleted == true && setsCompleted == 0 -> {
+                MatchDataState.NO_PLAYED_DATA
+            }
+
+            else -> {
+                MatchDataState.INCOMPLETE_STATS
+            }
+        }
+
+    private fun payloadDiagnostic(
+        payload: JSONObject,
+        state: MatchDataState,
+    ): String {
         val completed = payload.opt("matchCompleted")
         val doubles = payload.opt("isDoubles")
         val sets = payload.opt("setsCompleted")
         return when (state) {
-            MatchDataState.NO_PLAYED_DATA ->
+            MatchDataState.NO_PLAYED_DATA -> {
                 "completed result has zero played sets (walkover/no-play)"
-            MatchDataState.IN_PROGRESS -> "match is not marked completed"
-            MatchDataState.DOUBLES -> "payload is marked doubles"
-            MatchDataState.INCOMPLETE_STATS ->
+            }
+
+            MatchDataState.IN_PROGRESS -> {
+                "match is not marked completed"
+            }
+
+            MatchDataState.DOUBLES -> {
+                "payload is marked doubles"
+            }
+
+            MatchDataState.INCOMPLETE_STATS -> {
                 "match completed=$completed, doubles=$doubles, setsCompleted=$sets; " +
                     "missing complete Aces/Service Points Won rows"
-            MatchDataState.PLAYED -> "match stats available"
-            MatchDataState.UNAVAILABLE -> "no Stats Plus payload"
+            }
+
+            MatchDataState.PLAYED -> {
+                "match stats available"
+            }
+
+            MatchDataState.UNAVAILABLE -> {
+                "no Stats Plus payload"
+            }
         }
     }
 
@@ -354,18 +442,23 @@ internal class AtpInfosysStatsClient {
         abbreviatedName: String?,
         fallback: String,
     ): String {
-        fun clean(value: String?): String? =
-            value?.trim()?.takeIf { it.isNotBlank() && !it.equals("null", ignoreCase = true) }
+        fun clean(value: String?): String? = value?.trim()?.takeIf { it.isNotBlank() && !it.equals("null", ignoreCase = true) }
 
-        val fullName = listOfNotNull(clean(firstName), clean(lastName)).joinToString(" ")
-            .takeIf { it.isNotBlank() }
+        val fullName =
+            listOfNotNull(clean(firstName), clean(lastName))
+                .joinToString(" ")
+                .takeIf { it.isNotBlank() }
         return fullName ?: clean(abbreviatedName) ?: fallback
     }
 
     internal fun parseStats(payload: JSONObject): AtpMatchStats? {
         val statsRoot = payload.optJSONObject("setStats") ?: return null
         val players = payload.optJSONArray("players")
-        fun playerAt(index: Int, fallback: String): String {
+
+        fun playerAt(
+            index: Int,
+            fallback: String,
+        ): String {
             val player = players?.optJSONObject(index) ?: return fallback
             return playerName(
                 firstName = player.optString("player1FirstName"),
@@ -380,10 +473,11 @@ internal class AtpInfosysStatsClient {
         val wholeMatchRows = statsRoot.optJSONArray("set0")?.let(::rowsFromJson)
         // Inspect all possible set arrays, not just setsCompleted: a retirement can contain
         // statistics from a partially played final set beyond the number of completed sets.
-        val playedSets = (1..5).mapNotNull { setNumber ->
-            val array = statsRoot.optJSONArray("set$setNumber") ?: return@mapNotNull null
-            if (array.length() == 0) null else rowsFromJson(array)
-        }
+        val playedSets =
+            (1..5).mapNotNull { setNumber ->
+                val array = statsRoot.optJSONArray("set$setNumber") ?: return@mapNotNull null
+                if (array.length() == 0) null else rowsFromJson(array)
+            }
         return parseStatsData(wholeMatchRows, playedSets, firstName, secondName)
     }
 
@@ -419,12 +513,14 @@ internal class AtpInfosysStatsClient {
         firstName: String = "Player 1",
         secondName: String = "Player 2",
     ): AtpMatchStats? {
-        val aces = rows.firstOrNull { it.name.trim().equals("aces", ignoreCase = true) }
-            ?: return null
-        val servicePoints = rows.firstOrNull {
-            it.name.trim().equals("service points won", ignoreCase = true) ||
-                it.name.trim().equals("service points", ignoreCase = true)
-        } ?: return null
+        val aces =
+            rows.firstOrNull { it.name.trim().equals("aces", ignoreCase = true) }
+                ?: return null
+        val servicePoints =
+            rows.firstOrNull {
+                it.name.trim().equals("service points won", ignoreCase = true) ||
+                    it.name.trim().equals("service points", ignoreCase = true)
+            } ?: return null
 
         val firstAces = aces.player1.trim().toIntOrNull() ?: return null
         val secondAces = aces.player2.trim().toIntOrNull() ?: return null
@@ -434,7 +530,9 @@ internal class AtpInfosysStatsClient {
         // Aces are a subset of service points. Reject malformed/incompatible feed rows.
         if (firstAces < 0 || secondAces < 0 ||
             firstAces > firstPoints || secondAces > secondPoints
-        ) return null
+        ) {
+            return null
+        }
 
         return AtpMatchStats(
             firstPlayer = firstName,
@@ -464,12 +562,14 @@ internal class AtpInfosysStatsClient {
         var includedSets = 0
 
         for (rows in sets) {
-            val aces = rows.firstOrNull { it.name.trim().equals("aces", ignoreCase = true) }
-                ?: return null
-            val servicePoints = rows.firstOrNull {
-                it.name.trim().equals("service points won", ignoreCase = true) ||
-                    it.name.trim().equals("service points", ignoreCase = true)
-            } ?: return null
+            val aces =
+                rows.firstOrNull { it.name.trim().equals("aces", ignoreCase = true) }
+                    ?: return null
+            val servicePoints =
+                rows.firstOrNull {
+                    it.name.trim().equals("service points won", ignoreCase = true) ||
+                        it.name.trim().equals("service points", ignoreCase = true)
+                } ?: return null
 
             val a1 = aces.player1.trim().toIntOrNull() ?: return null
             val a2 = aces.player2.trim().toIntOrNull() ?: return null

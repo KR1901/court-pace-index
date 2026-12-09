@@ -19,14 +19,15 @@ class PlayerStatsRefreshWorker(
     appContext: Context,
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
-    override suspend fun doWork(): Result = try {
-        PlayerStatsLiveUpdater.refresh(applicationContext)
-        Result.success()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        Result.retry()
-    }
+    override suspend fun doWork(): Result =
+        try {
+            PlayerStatsLiveUpdater.refresh(applicationContext)
+            Result.success()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            Result.retry()
+        }
 }
 
 object PlayerStatsRefreshScheduler {
@@ -39,16 +40,19 @@ object PlayerStatsRefreshScheduler {
      */
     fun schedule(context: Context) {
         val appContext = context.applicationContext
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
-            .build()
+        val constraints =
+            Constraints
+                .Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
 
-        val periodic = PeriodicWorkRequestBuilder<PlayerStatsRefreshWorker>(
-            15, TimeUnit.MINUTES,
-        )
-            .setConstraints(constraints)
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-            .build()
+        val periodic =
+            PeriodicWorkRequestBuilder<PlayerStatsRefreshWorker>(
+                15,
+                TimeUnit.MINUTES,
+            ).setConstraints(constraints)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .build()
 
         val manager = WorkManager.getInstance(appContext)
         manager.enqueueUniquePeriodicWork(
@@ -57,10 +61,11 @@ object PlayerStatsRefreshScheduler {
             periodic,
         )
 
-        val initial = OneTimeWorkRequestBuilder<PlayerStatsRefreshWorker>()
-            .setConstraints(constraints)
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-            .build()
+        val initial =
+            OneTimeWorkRequestBuilder<PlayerStatsRefreshWorker>()
+                .setConstraints(constraints)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .build()
         manager.enqueueUniqueWork(INITIAL_NAME, ExistingWorkPolicy.KEEP, initial)
     }
 }

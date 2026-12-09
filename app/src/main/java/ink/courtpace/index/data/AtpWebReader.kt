@@ -21,8 +21,9 @@ import kotlin.coroutines.resume
  * numbers client-side. A device WebView is therefore the source of truth for both match links
  * and rendered stats.
  */
-class AtpWebReader(private val context: Context) {
-
+class AtpWebReader(
+    private val context: Context,
+) {
     private val main = Handler(Looper.getMainLooper())
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -37,88 +38,96 @@ class AtpWebReader(private val context: Context) {
         returnLastOnTimeout: Boolean = false,
     ): String? {
         var latestText: String? = null
-        val result = withTimeoutOrNull(timeoutMs) {
-        withContext(Dispatchers.Main) {
-            suspendCancellableCoroutine { continuation ->
-                val web = WebView(context.applicationContext)
-                var finished = false
-                var polling = false
-                var lastLength = 0
-                var stablePolls = 0
+        val result =
+            withTimeoutOrNull(timeoutMs) {
+                withContext(Dispatchers.Main) {
+                    suspendCancellableCoroutine { continuation ->
+                        val web = WebView(context.applicationContext)
+                        var finished = false
+                        var polling = false
+                        var lastLength = 0
+                        var stablePolls = 0
 
-                fun release(text: String?) {
-                    if (finished) return
-                    finished = true
-                    polling = false
-                    runCatching { web.stopLoading(); web.destroy() }
-                    if (continuation.isActive) continuation.resume(text)
-                }
-
-                fun poll() {
-                    if (finished || !polling) return
-                    runCatching {
-                        web.evaluateJavascript(
-                            "(function(){var b=document.body;return (b?b.innerText:'')+" +
-                                "'\\n[ATP_WEBVIEW] url='+location.href+' title='+document.title+" +
-                                "' ready='+document.readyState})()",
-                        ) { raw ->
-                            val text = decode(raw)
-                            if (text != null) latestText = text
-                            if (text == null) {
-                                if (!finished) main.postDelayed({ poll() }, POLL_MS)
-                            } else if (text.contains(BLOCKED, true)) {
-                                release(text)
-                            } else if (settle) {
-                                runCatching {
-                                    web.evaluateJavascript(
-                                        "(function(){window.scrollTo(0," +
-                                            " document.body.scrollHeight);})()",
-                                        null,
-                                    )
-                                }
-                                val grew = text.length > lastLength
-                                lastLength = text.length
-                                stablePolls = if (grew) 0 else stablePolls + 1
-                                if (stablePolls >= STABLE_POLLS) {
-                                    release(text)
-                                } else if (!finished) {
-                                    main.postDelayed({ poll() }, POLL_MS)
-                                }
-                            } else if (isReady(text)) {
-                                release(text)
-                            } else if (!finished) {
-                                main.postDelayed({ poll() }, POLL_MS)
+                        fun release(text: String?) {
+                            if (finished) return
+                            finished = true
+                            polling = false
+                            runCatching {
+                                web.stopLoading()
+                                web.destroy()
                             }
+                            if (continuation.isActive) continuation.resume(text)
                         }
-                    }.onFailure { release(null) }
-                }
 
-                web.settings.apply {
-                    javaScriptEnabled = true
-                    domStorageEnabled = true
-                    userAgentString = USER_AGENT
-                }
-                web.webViewClient = object : WebViewClient() {
-                    override fun onPageFinished(view: WebView, loaded: String) {
-                        if (!polling && !finished) {
-                            polling = true
-                            main.postDelayed({ poll() }, POLL_MS)
+                        fun poll() {
+                            if (finished || !polling) return
+                            runCatching {
+                                web.evaluateJavascript(
+                                    "(function(){var b=document.body;return (b?b.innerText:'')+" +
+                                        "'\\n[ATP_WEBVIEW] url='+location.href+' title='+document.title+" +
+                                        "' ready='+document.readyState})()",
+                                ) { raw ->
+                                    val text = decode(raw)
+                                    if (text != null) latestText = text
+                                    if (text == null) {
+                                        if (!finished) main.postDelayed({ poll() }, POLL_MS)
+                                    } else if (text.contains(BLOCKED, true)) {
+                                        release(text)
+                                    } else if (settle) {
+                                        runCatching {
+                                            web.evaluateJavascript(
+                                                "(function(){window.scrollTo(0," +
+                                                    " document.body.scrollHeight);})()",
+                                                null,
+                                            )
+                                        }
+                                        val grew = text.length > lastLength
+                                        lastLength = text.length
+                                        stablePolls = if (grew) 0 else stablePolls + 1
+                                        if (stablePolls >= STABLE_POLLS) {
+                                            release(text)
+                                        } else if (!finished) {
+                                            main.postDelayed({ poll() }, POLL_MS)
+                                        }
+                                    } else if (isReady(text)) {
+                                        release(text)
+                                    } else if (!finished) {
+                                        main.postDelayed({ poll() }, POLL_MS)
+                                    }
+                                }
+                            }.onFailure { release(null) }
                         }
+
+                        web.settings.apply {
+                            javaScriptEnabled = true
+                            domStorageEnabled = true
+                            userAgentString = USER_AGENT
+                        }
+                        web.webViewClient =
+                            object : WebViewClient() {
+                                override fun onPageFinished(
+                                    view: WebView,
+                                    loaded: String,
+                                ) {
+                                    if (!polling && !finished) {
+                                        polling = true
+                                        main.postDelayed({ poll() }, POLL_MS)
+                                    }
+                                }
+                            }
+                        continuation.invokeOnCancellation { release(null) }
+                        runCatching { web.loadUrl(url) }.onFailure { release(null) }
+
+                        // Some detached WebViews do not report onPageFinished; still start polling.
+                        main.postDelayed({
+                            if (!finished && !polling) {
+                                polling = true
+                                poll()
+                            }
+                        }, POLL_MS * 2)
                     }
                 }
-                continuation.invokeOnCancellation { release(null) }
-                runCatching { web.loadUrl(url) }.onFailure { release(null) }
-
-                // Some detached WebViews do not report onPageFinished; still start polling.
-                main.postDelayed({
-                    if (!finished && !polling) {
-                        polling = true
-                        poll()
-                    }
-                }, POLL_MS * 2)
             }
-        }
-        }
         return result ?: if (returnLastOnTimeout) latestText else null
     }
 
@@ -133,79 +142,92 @@ class AtpWebReader(private val context: Context) {
     suspend fun readPageSource(
         url: String,
         timeoutMs: Long = PAGE_SOURCE_TIMEOUT_MS,
-    ): String? = withTimeoutOrNull(timeoutMs) {
-        withContext(Dispatchers.Main) {
-            suspendCancellableCoroutine { continuation ->
-                val web = WebView(context.applicationContext)
-                var finished = false
-                var polling = false
-                var lastSnapshot: String? = null
-                var stablePolls = 0
-                val startedAt = SystemClock.elapsedRealtime()
+    ): String? =
+        withTimeoutOrNull(timeoutMs) {
+            withContext(Dispatchers.Main) {
+                suspendCancellableCoroutine { continuation ->
+                    val web = WebView(context.applicationContext)
+                    var finished = false
+                    var polling = false
+                    var lastSnapshot: String? = null
+                    var stablePolls = 0
+                    val startedAt = SystemClock.elapsedRealtime()
 
-                fun release(source: String?) {
-                    if (finished) return
-                    finished = true
-                    polling = false
-                    runCatching { web.stopLoading(); web.destroy() }
-                    if (continuation.isActive) continuation.resume(source)
-                }
+                    fun release(source: String?) {
+                        if (finished) return
+                        finished = true
+                        polling = false
+                        runCatching {
+                            web.stopLoading()
+                            web.destroy()
+                        }
+                        if (continuation.isActive) continuation.resume(source)
+                    }
 
-                fun poll() {
-                    if (finished || !polling) return
-                    runCatching {
-                        web.evaluateJavascript(PAGE_SOURCE_SCRIPT) { raw ->
-                            val source = decode(raw)
-                            when {
-                                source == null -> {
-                                    if (!finished) main.postDelayed({ poll() }, POLL_MS)
-                                }
-                                source.contains(BLOCKED, ignoreCase = true) -> release(source)
-                                else -> {
-                                    stablePolls = if (source == lastSnapshot) {
-                                        stablePolls + 1
-                                    } else {
-                                        0
+                    fun poll() {
+                        if (finished || !polling) return
+                        runCatching {
+                            web.evaluateJavascript(PAGE_SOURCE_SCRIPT) { raw ->
+                                val source = decode(raw)
+                                when {
+                                    source == null -> {
+                                        if (!finished) main.postDelayed({ poll() }, POLL_MS)
                                     }
-                                    lastSnapshot = source
-                                    val minimumWaitElapsed =
-                                        SystemClock.elapsedRealtime() - startedAt >= PAGE_SOURCE_MIN_WAIT_MS
-                                    if (stablePolls >= STABLE_POLLS && minimumWaitElapsed) {
+
+                                    source.contains(BLOCKED, ignoreCase = true) -> {
                                         release(source)
-                                    } else if (!finished) {
-                                        main.postDelayed({ poll() }, POLL_MS)
+                                    }
+
+                                    else -> {
+                                        stablePolls =
+                                            if (source == lastSnapshot) {
+                                                stablePolls + 1
+                                            } else {
+                                                0
+                                            }
+                                        lastSnapshot = source
+                                        val minimumWaitElapsed =
+                                            SystemClock.elapsedRealtime() - startedAt >= PAGE_SOURCE_MIN_WAIT_MS
+                                        if (stablePolls >= STABLE_POLLS && minimumWaitElapsed) {
+                                            release(source)
+                                        } else if (!finished) {
+                                            main.postDelayed({ poll() }, POLL_MS)
+                                        }
                                     }
                                 }
                             }
-                        }
-                    }.onFailure { release(null) }
-                }
+                        }.onFailure { release(null) }
+                    }
 
-                web.settings.apply {
-                    javaScriptEnabled = true
-                    domStorageEnabled = true
-                    userAgentString = USER_AGENT
-                }
-                web.webViewClient = object : WebViewClient() {
-                    override fun onPageFinished(view: WebView, loaded: String) {
-                        if (!polling && !finished) {
+                    web.settings.apply {
+                        javaScriptEnabled = true
+                        domStorageEnabled = true
+                        userAgentString = USER_AGENT
+                    }
+                    web.webViewClient =
+                        object : WebViewClient() {
+                            override fun onPageFinished(
+                                view: WebView,
+                                loaded: String,
+                            ) {
+                                if (!polling && !finished) {
+                                    polling = true
+                                    main.postDelayed({ poll() }, POLL_MS)
+                                }
+                            }
+                        }
+                    continuation.invokeOnCancellation { release(null) }
+                    runCatching { web.loadUrl(url) }.onFailure { release(null) }
+
+                    main.postDelayed({
+                        if (!finished && !polling) {
                             polling = true
-                            main.postDelayed({ poll() }, POLL_MS)
+                            poll()
                         }
-                    }
+                    }, POLL_MS * 2)
                 }
-                continuation.invokeOnCancellation { release(null) }
-                runCatching { web.loadUrl(url) }.onFailure { release(null) }
-
-                main.postDelayed({
-                    if (!finished && !polling) {
-                        polling = true
-                        poll()
-                    }
-                }, POLL_MS * 2)
             }
         }
-    }
 
     /** evaluateJavascript hands back a JSON string literal; unwrap it. */
     private fun decode(raw: String?): String? {
@@ -220,7 +242,8 @@ class AtpWebReader(private val context: Context) {
         const val PAGE_SOURCE_TIMEOUT_MS = 45_000L
         const val PAGE_SOURCE_MIN_WAIT_MS = 8_000L
 
-        private val PAGE_SOURCE_SCRIPT = """
+        private val PAGE_SOURCE_SCRIPT =
+            """
             (function() {
               if (document.body) {
                 window.scrollTo(0, document.body.scrollHeight);
@@ -238,7 +261,7 @@ class AtpWebReader(private val context: Context) {
               }).join(separator);
               return markup + separator + links;
             })()
-        """.trimIndent()
+            """.trimIndent()
 
         const val USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) " +

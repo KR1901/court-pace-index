@@ -64,7 +64,6 @@ import ink.courtpace.index.ui.theme.accentFor
 import ink.courtpace.index.ui.theme.accentForBand
 import kotlin.math.abs
 
-
 internal data class CompareMenuEvent(
     val tournament: Tournament,
     val hasActiveReading: Boolean,
@@ -89,12 +88,12 @@ internal fun compareMenuEvents(
     }
 }
 
-private val seriesColors = listOf(
-    Color(0xFF8B7BFF),
-    Color(0xFF3E92D8),
-    Color(0xFFE07A48),
-)
-
+private val seriesColors =
+    listOf(
+        Color(0xFF8B7BFF),
+        Color(0xFF3E92D8),
+        Color(0xFFE07A48),
+    )
 
 @Composable
 fun CompareScreen(
@@ -111,59 +110,67 @@ fun CompareScreen(
     var yearMenuExpanded by remember { mutableStateOf(false) }
     var tournamentMenuExpanded by remember { mutableStateOf(false) }
 
-    val availableSeasons = data.seasons
-        .filter { data.entries(it, metric).isNotEmpty() }
-        .sortedDescending()
+    val availableSeasons =
+        data.seasons
+            .filter { data.entries(it, metric).isNotEmpty() }
+            .sortedDescending()
     val activeSeason = PaceAnalytics.nearestSeason(availableSeasons, compareSeason)
     val candidates = data.entries(activeSeason, metric).sortedBy { it.first.name }
-    val menuEvents = compareMenuEvents(
-        selectedIds = selected,
-        allTournaments = data.tournaments,
-        activeCandidates = candidates.map { it.first },
-    )
+    val menuEvents =
+        compareMenuEvents(
+            selectedIds = selected,
+            allTournaments = data.tournaments,
+            activeCandidates = candidates.map { it.first },
+        )
     val fieldRanking = PaceAnalytics.ranking(data, activeSeason, metric)
     val rankById = fieldRanking.mapIndexed { index, row -> row.tournament.id to index + 1 }.toMap()
     val fieldValues = candidates.map { it.second }
     val fieldMin = fieldValues.minOrNull() ?: 0.0
     val fieldMax = fieldValues.maxOrNull() ?: 0.0
 
-    val compared = selected.mapNotNull { id ->
-        val tournament = data.tournament(id, activeSeason) ?: data.tournament(id)
-            ?: return@mapNotNull null
-        val value = data.value(id, activeSeason, metric) ?: return@mapNotNull null
-        Triple(tournament, value, rankById[id] ?: 0)
-    }.sortedBy { it.third.takeIf { rank -> rank > 0 } ?: Int.MAX_VALUE }
+    val compared =
+        selected
+            .mapNotNull { id ->
+                val tournament =
+                    data.tournament(id, activeSeason) ?: data.tournament(id)
+                        ?: return@mapNotNull null
+                val value = data.value(id, activeSeason, metric) ?: return@mapNotNull null
+                Triple(tournament, value, rankById[id] ?: 0)
+            }.sortedBy { it.third.takeIf { rank -> rank > 0 } ?: Int.MAX_VALUE }
 
     val selectedEvents = selected.mapNotNull { data.tournament(it) }
-    val historySeries = selectedEvents.mapIndexedNotNull { index, tournament ->
-        val history = data.seasons.mapNotNull { year ->
-            data.value(tournament.id, year, metric)?.let { ChartPoint(year.toFloat(), it.toFloat()) }
-        }
-        if (history.isEmpty()) {
-            null
-        } else {
-            val sourceLabel = if (metric == Metric.SPEED) {
-                data.seasons.mapNotNull { data.speedSource(tournament.id, it) }
-                    .distinct()
-                    .map { source ->
-                        when (source) {
-                            "computed" -> "CALC"
-                            "live" -> "LIVE"
-                            "tennisabstract" -> "TA"
-                            else -> source.uppercase()
-                        }
-                    }
-                    .joinToString("/")
+    val historySeries =
+        selectedEvents.mapIndexedNotNull { index, tournament ->
+            val history =
+                data.seasons.mapNotNull { year ->
+                    data.value(tournament.id, year, metric)?.let { ChartPoint(year.toFloat(), it.toFloat()) }
+                }
+            if (history.isEmpty()) {
+                null
             } else {
-                ""
+                val sourceLabel =
+                    if (metric == Metric.SPEED) {
+                        data.seasons
+                            .mapNotNull { data.speedSource(tournament.id, it) }
+                            .distinct()
+                            .map { source ->
+                                when (source) {
+                                    "computed" -> "CALC"
+                                    "live" -> "LIVE"
+                                    "tennisabstract" -> "TA"
+                                    else -> source.uppercase()
+                                }
+                            }.joinToString("/")
+                    } else {
+                        ""
+                    }
+                ChartSeries(
+                    label = if (sourceLabel.isBlank()) tournament.name else "${tournament.name} · $sourceLabel",
+                    color = seriesColors[index % seriesColors.size],
+                    points = history,
+                )
             }
-            ChartSeries(
-                label = if (sourceLabel.isBlank()) tournament.name else "${tournament.name} · $sourceLabel",
-                color = seriesColors[index % seriesColors.size],
-                points = history,
-            )
         }
-    }
     val historyValues = historySeries.flatMap { it.points }.map { it.y }
     val historyYears = historySeries.flatMap { it.points }.map { it.x }
     val historyMin = historyYears.minOrNull() ?: 2012f
@@ -319,10 +326,11 @@ fun CompareScreen(
         SectionLabel("${metric.short} comparison · $activeSeason")
         Spacer(Modifier.height(5.dp))
         Text(
-            text = when (metric) {
-                Metric.CPI -> "Physical court-bounce readings, ranked against every CPI reading in $activeSeason."
-                Metric.SPEED -> "Ace-based speed ratings, ranked against every available Speed reading in $activeSeason."
-            },
+            text =
+                when (metric) {
+                    Metric.CPI -> "Physical court-bounce readings, ranked against every CPI reading in $activeSeason."
+                    Metric.SPEED -> "Ace-based speed ratings, ranked against every available Speed reading in $activeSeason."
+                },
             style = TextStyle(fontSize = 11.5.sp, lineHeight = 16.sp),
             color = colors.textDim,
         )
@@ -339,35 +347,39 @@ fun CompareScreen(
         } else {
             compared.forEachIndexed { index, (tournament, value, rank) ->
                 val accent = metricAccent(value, metric)
-                val progress = if (fieldMax > fieldMin) {
-                    ((value - fieldMin) / (fieldMax - fieldMin)).toFloat().coerceIn(0.04f, 1f)
-                } else {
-                    0.72f
-                }
-                val source = if (metric == Metric.SPEED) {
-                    when (data.speedSource(tournament.id, activeSeason)) {
-                        "computed" -> "CALC"
-                        "live" -> "LIVE"
-                        "tennisabstract" -> "TA-only"
-                        else -> "Speed source unavailable"
+                val progress =
+                    if (fieldMax > fieldMin) {
+                        ((value - fieldMin) / (fieldMax - fieldMin)).toFloat().coerceIn(0.04f, 1f)
+                    } else {
+                        0.72f
                     }
-                } else {
-                    "Hawk-Eye CPI"
-                }
+                val source =
+                    if (metric == Metric.SPEED) {
+                        when (data.speedSource(tournament.id, activeSeason)) {
+                            "computed" -> "CALC"
+                            "live" -> "LIVE"
+                            "tennisabstract" -> "TA-only"
+                            else -> "Speed source unavailable"
+                        }
+                    } else {
+                        "Hawk-Eye CPI"
+                    }
                 val reading = data.reading(tournament.id, activeSeason, metric)
                 val previousSeason = PaceAnalytics.previousSeason(data, tournament.id, activeSeason, metric)
                 val previousValue = PaceAnalytics.previousValue(data, tournament.id, activeSeason, metric)
-                val change = if (previousSeason != null && previousValue != null) {
-                    val delta = value - previousValue
-                    "${if (delta >= 0) "+" else ""}${PaceAnalytics.format(delta, metric)} vs $previousSeason"
-                } else {
-                    "No earlier like-for-like reading"
-                }
+                val change =
+                    if (previousSeason != null && previousValue != null) {
+                        val delta = value - previousValue
+                        "${if (delta >= 0) "+" else ""}${PaceAnalytics.format(delta, metric)} vs $previousSeason"
+                    } else {
+                        "No earlier like-for-like reading"
+                    }
                 CompareContentSurface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 9.dp)
-                        .clickable { onOpen(tournament, activeSeason) },
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 9.dp)
+                            .clickable { onOpen(tournament, activeSeason) },
                     contentPadding = PaddingValues(15.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -520,8 +532,8 @@ fun CompareScreen(
                 if (divergences.none { !it.agrees }) {
                     Text(
                         text =
-                        "In $activeSeason the two measures broadly agree: no event is placed in a meaningfully different " +
-                            "part of the field by CPI versus Speed.",
+                            "In $activeSeason the two measures broadly agree: no event is placed in a meaningfully different " +
+                                "part of the field by CPI versus Speed.",
                         style = TextStyle(fontSize = 12.sp, lineHeight = 17.sp),
                         color = colors.textDim,
                     )
@@ -576,9 +588,6 @@ fun CompareScreen(
     }
 }
 
-
-
-
 @Composable
 fun SurfacesScreen(
     data: PaceData,
@@ -586,9 +595,10 @@ fun SurfacesScreen(
     metric: Metric,
 ) {
     val colors = PaceTheme.colors
-    val averages = data.surfacesPresent(season, metric).map { surface ->
-        surface to (PaceAnalytics.average(data, season, metric, surface) ?: 0.0)
-    }
+    val averages =
+        data.surfacesPresent(season, metric).map { surface ->
+            surface to (PaceAnalytics.average(data, season, metric, surface) ?: 0.0)
+        }
     val max = averages.maxOfOrNull { it.second } ?: 1.0
     val trend = PaceAnalytics.seasonTrend(data, metric)
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -634,7 +644,9 @@ fun SurfacesScreen(
                         label = surface.label,
                         value = value.toFloat(),
                         max = max.toFloat(),
-                        color = ink.courtpace.index.ui.theme.accentForSurface(surface),
+                        color =
+                            ink.courtpace.index.ui.theme
+                                .accentForSurface(surface),
                         caption = "${PaceAnalytics.count(data, season, metric, surface)} events",
                     )
                 }
@@ -669,13 +681,14 @@ fun SurfacesScreen(
                 Spacer(Modifier.height(12.dp))
                 val values = trend.map { it.second.toFloat() }
                 LineChart(
-                    series = listOf(
-                        ChartSeries(
-                            label = "Field average",
-                            color = colors.accent,
-                            points = trend.map { ChartPoint(it.first.toFloat(), it.second.toFloat()) },
+                    series =
+                        listOf(
+                            ChartSeries(
+                                label = "Field average",
+                                color = colors.accent,
+                                points = trend.map { ChartPoint(it.first.toFloat(), it.second.toFloat()) },
+                            ),
                         ),
-                    ),
                     xRange = trend.first().first.toFloat()..trend.last().first.toFloat(),
                     yRange = (values.min() - 2f)..(values.max() + 2f),
                     yLabel = { String.format(java.util.Locale.US, "%.0f", it) },
@@ -704,7 +717,11 @@ fun SurfacesScreen(
                         Box(
                             Modifier
                                 .size(7.dp)
-                                .background(ink.courtpace.index.ui.theme.accentForSurface(surface), CircleShape),
+                                .background(
+                                    ink.courtpace.index.ui.theme
+                                        .accentForSurface(surface),
+                                    CircleShape,
+                                ),
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
@@ -756,9 +773,13 @@ fun SurfacesScreen(
 
 internal fun Double.formatOne(): String = String.format(java.util.Locale.US, "%.1f", this)
 
-internal fun metricAccent(value: Double, metric: Metric): Color = when (metric) {
-    Metric.CPI -> accentFor(PaceAnalytics.category(value))
-    Metric.SPEED -> accentForBand(PaceAnalytics.speedBand(value))
-}
+internal fun metricAccent(
+    value: Double,
+    metric: Metric,
+): Color =
+    when (metric) {
+        Metric.CPI -> accentFor(PaceAnalytics.category(value))
+        Metric.SPEED -> accentForBand(PaceAnalytics.speedBand(value))
+    }
 
 internal fun gapIsLarge(gap: Double): Boolean = abs(gap) >= 0.35

@@ -70,10 +70,11 @@ internal fun H2HMeetingRow(
             style = TextStyle(fontSize = 11.sp),
             color = colors.textDim,
         )
-        val details = listOfNotNull(
-            match.round?.takeIf { it.isNotBlank() },
-            match.surface?.replaceFirstChar { it.uppercase() },
-        ).joinToString(" · ")
+        val details =
+            listOfNotNull(
+                match.round?.takeIf { it.isNotBlank() },
+                match.surface?.replaceFirstChar { it.uppercase() },
+            ).joinToString(" · ")
         if (details.isNotBlank()) {
             Text(
                 text = details,

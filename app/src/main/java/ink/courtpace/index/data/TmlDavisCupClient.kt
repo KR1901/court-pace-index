@@ -15,7 +15,6 @@ import java.util.concurrent.TimeUnit
  * event rating and coverage diagnostics.
  */
 internal class TmlDavisCupClient {
-
     data class PhaseBatch(
         val matches: List<AtpMatchStats>,
         /** Unique identified singles rubbers, including scoreless fixtures and walkovers. */
@@ -54,25 +53,32 @@ internal class TmlDavisCupClient {
         val csv: String,
     )
 
-    private val http = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(25, TimeUnit.SECONDS)
-        .callTimeout(35, TimeUnit.SECONDS)
-        .followRedirects(true)
-        .build()
+    private val http =
+        OkHttpClient
+            .Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(25, TimeUnit.SECONDS)
+            .callTimeout(35, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .build()
 
     @Volatile
     private var annualCache: CachedAnnual? = null
 
-    suspend fun fetch(year: Int): MatchBatch = withContext(Dispatchers.IO) {
-        require(year in 2020..2035) { "Unsupported TML Davis Cup season: $year" }
-        val annual = annualCsv(year)
-        // This feed changes during the day; unlike the annual archive it is fetched every poll.
-        val ongoing = requestCsv(ONGOING_URL)
-        parseMatchRows(annual, ongoing, year)
-    }
+    suspend fun fetch(year: Int): MatchBatch =
+        withContext(Dispatchers.IO) {
+            require(year in 2020..2035) { "Unsupported TML Davis Cup season: $year" }
+            val annual = annualCsv(year)
+            // This feed changes during the day; unlike the annual archive it is fetched every poll.
+            val ongoing = requestCsv(ONGOING_URL)
+            parseMatchRows(annual, ongoing, year)
+        }
 
-    internal fun parseMatchRows(annualCsv: String, ongoingCsv: String, year: Int): MatchBatch {
+    internal fun parseMatchRows(
+        annualCsv: String,
+        ongoingCsv: String,
+        year: Int,
+    ): MatchBatch {
         // Merge every identified singles rubber first, not only score-bearing rows. The
         // ongoing snapshot is newer and must replace an annual scoreless fixture when it
         // becomes a completed result, otherwise that rubber is counted as both scoreless and completed
@@ -115,17 +121,20 @@ internal class TmlDavisCupClient {
     private fun summarize(rows: List<Map<String, String>>): PhaseBatch {
         val scorelessRows = rows.count { it["score"].orEmpty().isBlank() }
         val noPlayRows = rows.count { isNoPlayScore(it["score"]) }
-        val completedRows = rows.filter {
-            it["score"].orEmpty().isNotBlank() && !isNoPlayScore(it["score"])
-        }
+        val completedRows =
+            rows.filter {
+                it["score"].orEmpty().isNotBlank() && !isNoPlayScore(it["score"])
+            }
         val matches = completedRows.mapNotNull(::toMatchStats)
         val requiredServeStats = listOf("w_ace", "w_svpt", "l_ace", "l_svpt")
-        val missingStats = completedRows.count { row ->
-            requiredServeStats.any { row[it].isNullOrBlank() }
-        }
-        val malformedStats = completedRows.count { row ->
-            requiredServeStats.none { row[it].isNullOrBlank() } && toMatchStats(row) == null
-        }
+        val missingStats =
+            completedRows.count { row ->
+                requiredServeStats.any { row[it].isNullOrBlank() }
+            }
+        val malformedStats =
+            completedRows.count { row ->
+                requiredServeStats.none { row[it].isNullOrBlank() } && toMatchStats(row) == null
+            }
         return PhaseBatch(
             matches = matches,
             identifiedSingles = rows.size,
@@ -139,43 +148,65 @@ internal class TmlDavisCupClient {
     }
 
     private fun isFinal8(row: Map<String, String>): Boolean {
-        val tokens = row["tourney_id"].orEmpty()
-            .uppercase()
-            .split(Regex("[^A-Z0-9]+"))
+        val tokens =
+            row["tourney_id"]
+                .orEmpty()
+                .uppercase()
+                .split(Regex("[^A-Z0-9]+"))
         return "FLS" in tokens
     }
 
     private fun annualCsv(year: Int): String {
         val now = System.currentTimeMillis()
-        annualCache?.takeIf {
-            it.year == year && now - it.fetchedAtMillis < ANNUAL_CACHE_TTL_MS
-        }?.let {
-            return it.csv
-        }
+        annualCache
+            ?.takeIf {
+                it.year == year && now - it.fetchedAtMillis < ANNUAL_CACHE_TTL_MS
+            }?.let {
+                return it.csv
+            }
         val csv = requestCsv("$BASE_URL/$year.csv")
         annualCache = CachedAnnual(year, now, csv)
         return csv
     }
 
     private fun requestCsv(url: String): String {
-        val request = Request.Builder()
-            .url(url)
-            .get()
-            .header("User-Agent", USER_AGENT)
-            .header("Accept", "text/csv")
-            .build()
+        val request =
+            Request
+                .Builder()
+                .url(url)
+                .get()
+                .header("User-Agent", USER_AGENT)
+                .header("Accept", "text/csv")
+                .build()
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 throw IllegalStateException("TML request failed: HTTP ${response.code} for ${url.substringAfterLast('/')}")
             }
             val body = response.body?.string().orEmpty()
-            val header = body.substringBefore('\n').removePrefix("\uFEFF")
-                .split(',').map { it.trim() }.toSet()
-            val required = setOf(
-                "tourney_id", "tourney_name", "tourney_level", "tourney_date", "match_num",
-                "score", "winner_id", "winner_name", "loser_id", "loser_name",
-                "w_ace", "w_svpt", "l_ace", "l_svpt",
-            )
+            val header =
+                body
+                    .substringBefore('\n')
+                    .removePrefix("\uFEFF")
+                    .split(',')
+                    .map { it.trim() }
+                    .toSet()
+            val required =
+                setOf(
+                    "tourney_id",
+                    "tourney_name",
+                    "tourney_level",
+                    "tourney_date",
+                    "match_num",
+                    "score",
+                    "winner_id",
+                    "winner_name",
+                    "loser_id",
+                    "loser_name",
+                    "w_ace",
+                    "w_svpt",
+                    "l_ace",
+                    "l_svpt",
+                )
             if (body.isBlank() || !header.containsAll(required)) {
                 throw IllegalStateException("TML returned an invalid match CSV schema")
             }
@@ -184,7 +215,11 @@ internal class TmlDavisCupClient {
     }
 
     private fun isDavisCupName(name: String?): Boolean =
-        name.orEmpty().lowercase().filter(Char::isLetterOrDigit).startsWith("daviscup")
+        name
+            .orEmpty()
+            .lowercase()
+            .filter(Char::isLetterOrDigit)
+            .startsWith("daviscup")
 
     private fun isNoPlayScore(score: String?): Boolean {
         val normalized = score.orEmpty().uppercase().replace(Regex("\\s+"), "")
@@ -207,16 +242,21 @@ internal class TmlDavisCupClient {
         val date = row["tourney_date"].orEmpty().trim()
         val match = row["match_num"].orEmpty().trim()
         if (tournament.isNotEmpty() && date.isNotEmpty() && match.isNotEmpty()) {
-            val players = listOf(
-                row["winner_id"].orEmpty().trim(),
-                row["loser_id"].orEmpty().trim(),
-            ).sorted()
+            val players =
+                listOf(
+                    row["winner_id"].orEmpty().trim(),
+                    row["loser_id"].orEmpty().trim(),
+                ).sorted()
             return (listOf("rubber", tournament, date, match) + players).joinToString("|")
         }
         return listOf(
-            "fallback", tournament, date,
-            row["winner_id"], row["loser_id"],
-            row["winner_name"], row["loser_name"],
+            "fallback",
+            tournament,
+            date,
+            row["winner_id"],
+            row["loser_id"],
+            row["winner_name"],
+            row["loser_name"],
         ).joinToString("|") { it.orEmpty().trim() }
     }
 
@@ -232,7 +272,9 @@ internal class TmlDavisCupClient {
             winnerAces < 0 || loserAces < 0 ||
             winnerServicePoints <= 0 || loserServicePoints <= 0 ||
             winnerAces > winnerServicePoints || loserAces > loserServicePoints
-        ) return null
+        ) {
+            return null
+        }
 
         val id = matchKey(row).ifBlank { null }
         return AtpMatchStats(
@@ -259,6 +301,7 @@ internal class TmlDavisCupClient {
             row += cell.toString()
             cell.setLength(0)
         }
+
         fun finishRow() {
             finishCell()
             if (row.any { it.isNotBlank() }) records += row
@@ -272,22 +315,33 @@ internal class TmlDavisCupClient {
                     cell.append('"')
                     index++
                 }
-                ch == '"' -> quoted = !quoted
-                ch == ',' && !quoted -> finishCell()
+
+                ch == '"' -> {
+                    quoted = !quoted
+                }
+
+                ch == ',' && !quoted -> {
+                    finishCell()
+                }
+
                 (ch == '\n' || ch == '\r') && !quoted -> {
                     finishRow()
                     if (ch == '\r' && index + 1 < input.length && input[index + 1] == '\n') index++
                 }
-                else -> cell.append(ch)
+
+                else -> {
+                    cell.append(ch)
+                }
             }
             index++
         }
         if (cell.isNotEmpty() || row.isNotEmpty()) finishRow()
         if (records.isEmpty()) return emptyList()
 
-        val headers = records.first().mapIndexed { index, header ->
-            if (index == 0) header.removePrefix("\uFEFF").trim() else header.trim()
-        }
+        val headers =
+            records.first().mapIndexed { index, header ->
+                if (index == 0) header.removePrefix("\uFEFF").trim() else header.trim()
+            }
         return records.drop(1).map { values ->
             headers.indices.associate { column ->
                 headers[column] to values.getOrElse(column) { "" }.trim()

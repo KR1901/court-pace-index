@@ -20,14 +20,16 @@ internal fun H2HSetSummary(
     alignEnd: Boolean,
 ) {
     val colors = PaceTheme.colors
-    val setRecord = if (record.setsWon == null || record.setsLost == null) {
-        "—"
-    } else {
-        "${record.setsWon}–${record.setsLost}"
-    }
-    val winPercentage = record.winPercentage?.let {
-        String.format(Locale.ROOT, "%.1f%%", it)
-    } ?: "—"
+    val setRecord =
+        if (record.setsWon == null || record.setsLost == null) {
+            "—"
+        } else {
+            "${record.setsWon}–${record.setsLost}"
+        }
+    val winPercentage =
+        record.winPercentage?.let {
+            String.format(Locale.ROOT, "%.1f%%", it)
+        } ?: "—"
     Column(
         modifier = modifier,
         horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start,
@@ -48,19 +50,21 @@ internal fun H2HSetSummary(
             style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium),
             color = colors.textDim,
         )
-        val tiebreakRecord = if (record.tiebreaksWon == null || record.tiebreaksLost == null) {
-            "—"
-        } else {
-            "${record.tiebreaksWon}–${record.tiebreaksLost}"
-        }
+        val tiebreakRecord =
+            if (record.tiebreaksWon == null || record.tiebreaksLost == null) {
+                "—"
+            } else {
+                "${record.tiebreaksWon}–${record.tiebreaksLost}"
+            }
         Text(
             text = "Tiebreak W/L $tiebreakRecord",
             style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium),
             color = colors.textDim,
         )
-        val tiebreakWinPercentage = record.tiebreakWinPercentage?.let {
-            String.format(Locale.ROOT, "%.1f%%", it)
-        } ?: "—"
+        val tiebreakWinPercentage =
+            record.tiebreakWinPercentage?.let {
+                String.format(Locale.ROOT, "%.1f%%", it)
+            } ?: "—"
         Text(
             text = "Tiebreak Win% $tiebreakWinPercentage",
             style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium),

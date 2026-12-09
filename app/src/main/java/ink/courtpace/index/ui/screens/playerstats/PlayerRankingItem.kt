@@ -72,7 +72,9 @@ internal fun PlayerRankingItem(
         }
         if (row.holdPct != null || row.breakPct != null) {
             Text(
-                text = "Hold " + formatPct(row.holdPct) + "  ·  Break " + formatPct(row.breakPct) + "  ·  H+B " + (row.combined?.let { formatNumber(it) } ?: "—"),
+                text =
+                    "Hold " + formatPct(row.holdPct) + "  ·  Break " + formatPct(row.breakPct) + "  ·  H+B " +
+                        (row.combined?.let { formatNumber(it) } ?: "—"),
                 style = TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.Medium),
                 color = colors.textDim,
             )
@@ -80,7 +82,10 @@ internal fun PlayerRankingItem(
             Text("No service/return statistics for this year and surface", color = colors.textFaint, fontSize = 11.sp)
         }
         Text(
-            text = "S " + row.serviceGames + " games  ·  R " + row.returnGames + " games  ·  " + row.wins + "–" + row.losses + " W–L  ·  " + row.matches + " matches",
+            text =
+                "S " + row.serviceGames + " games  ·  R " + row.returnGames + " games  ·  " + row.wins + "–" + row.losses + " W–L  ·  " +
+                    row.matches +
+                    " matches",
             style = TextStyle(fontSize = 10.sp),
             color = colors.textFaint,
         )

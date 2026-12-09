@@ -164,11 +164,12 @@ object PlayerStatsRepository {
     fun load(context: Context): PlayerStatsData {
         val bundled = loadBundled(context)
         val cache = android.util.AtomicFile(java.io.File(context.filesDir, CACHE_FILE))
-        val cached = runCatching {
-            cache.openRead().bufferedReader(Charsets.UTF_8).use { reader ->
-                json.decodeFromString<PlayerStatsData>(reader.readText())
-            }
-        }.getOrNull()
+        val cached =
+            runCatching {
+                cache.openRead().bufferedReader(Charsets.UTF_8).use { reader ->
+                    json.decodeFromString<PlayerStatsData>(reader.readText())
+                }
+            }.getOrNull()
         return cached?.takeIf { it.meta.generated == bundled.meta.generated } ?: bundled
     }
 
@@ -178,7 +179,10 @@ object PlayerStatsRepository {
         }
 
     /** Atomic cache replacement prevents an interrupted process from corrupting the last good snapshot. */
-    fun save(context: Context, data: PlayerStatsData) {
+    fun save(
+        context: Context,
+        data: PlayerStatsData,
+    ) {
         val cache = android.util.AtomicFile(java.io.File(context.filesDir, CACHE_FILE))
         val stream = cache.startWrite()
         try {

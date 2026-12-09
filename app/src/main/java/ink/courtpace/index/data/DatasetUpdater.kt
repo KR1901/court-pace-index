@@ -24,9 +24,16 @@ data class CachedDataset(
 )
 
 sealed interface RefreshResult {
-    data class Success(val dataset: PaceDataset, val fetchedAt: Long) : RefreshResult
+    data class Success(
+        val dataset: PaceDataset,
+        val fetchedAt: Long,
+    ) : RefreshResult
+
     data object Unchanged : RefreshResult
-    data class Failure(val message: String) : RefreshResult
+
+    data class Failure(
+        val message: String,
+    ) : RefreshResult
 }
 
 /**
@@ -36,69 +43,81 @@ sealed interface RefreshResult {
  * than at a third-party page: the schema is ours, so a redesign upstream cannot break the
  * app, and the app never scrapes anyone's site.
  */
-class DatasetUpdater(private val context: Context) {
-
+class DatasetUpdater(
+    private val context: Context,
+) {
     private val cacheFile = AtomicFile(File(context.filesDir, CACHE_NAME))
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+        }
 
     /** A previously downloaded dataset, if one is stored. */
-    suspend fun cached(): CachedDataset? = withContext(Dispatchers.IO) {
-        // openRead() also restores AtomicFile's backup if the process died between writes.
-        // Do not check baseFile first: a recoverable .bak may be the only valid cache.
-        runCatching {
-            cacheFile.openRead().bufferedReader(Charsets.UTF_8).use { reader ->
-                json.decodeFromString<CachedDataset>(reader.readText())
+    suspend fun cached(): CachedDataset? =
+        withContext(Dispatchers.IO) {
+            // openRead() also restores AtomicFile's backup if the process died between writes.
+            // Do not check baseFile first: a recoverable .bak may be the only valid cache.
+            runCatching {
+                cacheFile.openRead().bufferedReader(Charsets.UTF_8).use { reader ->
+                    json.decodeFromString<CachedDataset>(reader.readText())
+                }
+            }.getOrNull()
+        }
+
+    suspend fun refresh(): RefreshResult =
+        withContext(Dispatchers.IO) {
+            val body =
+                runCatching { download() }
+                    .getOrElse { return@withContext RefreshResult.Failure(it.friendly()) }
+
+            val dataset =
+                runCatching { json.decodeFromString<PaceDataset>(body) }
+                    .getOrElse { return@withContext RefreshResult.Failure("The published file was not readable.") }
+
+            if (!DatasetPolicy.isAcceptable(dataset)) {
+                return@withContext RefreshResult.Failure("The published file did not pass its own checks.")
             }
-        }.getOrNull()
-    }
 
-    suspend fun refresh(): RefreshResult = withContext(Dispatchers.IO) {
-        val body = runCatching { download() }
-            .getOrElse { return@withContext RefreshResult.Failure(it.friendly()) }
+            val previous = cached()
+            if (previous != null && previous.dataset == dataset) {
+                return@withContext RefreshResult.Unchanged
+            }
 
-        val dataset = runCatching { json.decodeFromString<PaceDataset>(body) }
-            .getOrElse { return@withContext RefreshResult.Failure("The published file was not readable.") }
-
-        if (!DatasetPolicy.isAcceptable(dataset)) {
-            return@withContext RefreshResult.Failure("The published file did not pass its own checks.")
+            val now = System.currentTimeMillis()
+            val output =
+                runCatching { cacheFile.startWrite() }.getOrElse {
+                    return@withContext RefreshResult.Failure("Could not store the update on this device.")
+                }
+            try {
+                val encoded = json.encodeToString(CachedDataset(fetchedAt = now, dataset = dataset))
+                output.write(encoded.toByteArray(Charsets.UTF_8))
+                cacheFile.finishWrite(output)
+            } catch (_: Exception) {
+                runCatching { cacheFile.failWrite(output) }
+                return@withContext RefreshResult.Failure("Could not store the update on this device.")
+            }
+            RefreshResult.Success(dataset, now)
         }
 
-        val previous = cached()
-        if (previous != null && previous.dataset == dataset) {
-            return@withContext RefreshResult.Unchanged
+    suspend fun clear() =
+        withContext(Dispatchers.IO) {
+            cacheFile.delete()
+            Unit
         }
-
-        val now = System.currentTimeMillis()
-        val output = runCatching { cacheFile.startWrite() }.getOrElse {
-            return@withContext RefreshResult.Failure("Could not store the update on this device.")
-        }
-        try {
-            val encoded = json.encodeToString(CachedDataset(fetchedAt = now, dataset = dataset))
-            output.write(encoded.toByteArray(Charsets.UTF_8))
-            cacheFile.finishWrite(output)
-        } catch (_: Exception) {
-            runCatching { cacheFile.failWrite(output) }
-            return@withContext RefreshResult.Failure("Could not store the update on this device.")
-        }
-        RefreshResult.Success(dataset, now)
-    }
-
-    suspend fun clear() = withContext(Dispatchers.IO) {
-        cacheFile.delete()
-        Unit
-    }
 
     private fun download(): String {
-        val connection = (URL(if (BuildConfig.DEBUG) DEBUG_SOURCE_URL else SOURCE_URL).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 15_000
-            readTimeout = 20_000
-            useCaches = false
-            setRequestProperty("Accept", "application/json")
-            setRequestProperty("Cache-Control", "no-cache")
-            setRequestProperty("Pragma", "no-cache")
-            setRequestProperty("User-Agent", "CourtPace/${BuildConfig.VERSION_NAME}")
-        }
+        val connection =
+            (URL(if (BuildConfig.DEBUG) DEBUG_SOURCE_URL else SOURCE_URL).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 15_000
+                readTimeout = 20_000
+                useCaches = false
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Cache-Control", "no-cache")
+                setRequestProperty("Pragma", "no-cache")
+                setRequestProperty("User-Agent", "CourtPace/${BuildConfig.VERSION_NAME}")
+            }
         try {
             val code = connection.responseCode
             if (code != HttpURLConnection.HTTP_OK) error("Server returned HTTP $code.")
@@ -113,11 +132,12 @@ class DatasetUpdater(private val context: Context) {
         }
     }
 
-    private fun Throwable.friendly(): String = when (this) {
-        is java.net.UnknownHostException -> "No connection."
-        is java.net.SocketTimeoutException -> "The server took too long to answer."
-        else -> message ?: "The update could not be downloaded."
-    }
+    private fun Throwable.friendly(): String =
+        when (this) {
+            is java.net.UnknownHostException -> "No connection."
+            is java.net.SocketTimeoutException -> "The server took too long to answer."
+            else -> message ?: "The update could not be downloaded."
+        }
 
     companion object {
         private const val CACHE_NAME = "dataset_cache.json"
@@ -129,9 +149,11 @@ class DatasetUpdater(private val context: Context) {
     }
 }
 
-
 /** Reads UTF-8 data without allowing an unexpected response to exhaust app memory. */
-internal fun readBoundedDatasetText(input: InputStream, maxBytes: Int): String {
+internal fun readBoundedDatasetText(
+    input: InputStream,
+    maxBytes: Int,
+): String {
     require(maxBytes >= 0) { "maxBytes must not be negative" }
     val output = ByteArrayOutputStream(minOf(maxBytes, 8 * 1024))
     val buffer = ByteArray(8 * 1024)
@@ -154,13 +176,18 @@ object BundledDataset {
     const val ASSET = "pace_dataset.json"
 
     fun load(context: Context): PaceData {
-        val text = context.assets.open(ASSET).bufferedReader().use { it.readText() }
+        val text =
+            context.assets
+                .open(ASSET)
+                .bufferedReader()
+                .use { it.readText() }
         val parsed = PaceData.parse(text)
         // Historical builds bundled the former pooled-rate live estimate. Live ratings are
         // now calculated from ATP match stats plus the opponent-adjustment baseline at runtime.
-        val withoutStaticLiveRatings = parsed.dataset.copy(
-            readings = parsed.dataset.readings.filterNot { it.src == "live" && it.speed != null },
-        )
+        val withoutStaticLiveRatings =
+            parsed.dataset.copy(
+                readings = parsed.dataset.readings.filterNot { it.src == "live" && it.speed != null },
+            )
         return PaceData(withoutStaticLiveRatings)
     }
 }

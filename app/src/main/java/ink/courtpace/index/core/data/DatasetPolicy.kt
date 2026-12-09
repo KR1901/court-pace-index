@@ -9,10 +9,10 @@ import ink.courtpace.index.core.model.PaceDataset
  * favour of what is already installed.
  */
 object DatasetPolicy {
-
     const val MIN_TOURNAMENTS = 20
     const val MIN_READINGS = 50
     const val MIN_SPEED_BASELINE_PROFILES = 20
+
     /** Upper guard for well-supported standard CALC ratios; the metric is not a probability. */
     const val MAX_SUPPORTED_COMPUTED_SPEED = 3.0
     const val MIN_SUPPORTED_COMPUTED_SERVER_SIDES = 20
@@ -29,22 +29,27 @@ object DatasetPolicy {
                 baseline.profileSeason !in (baseline.season - 1)..baseline.season ||
                 baseline.generated.isBlank() ||
                 baseline.profiles.size < MIN_SPEED_BASELINE_PROFILES
-            ) return false
+            ) {
+                return false
+            }
             if (!baseline.normalisation.isFinite() || baseline.normalisation <= 0.0) return false
             // AceRating indexes profiles by normalized display name. Reject duplicate keys
             // rather than allowing archive ID collisions to overwrite one player's tendencies.
-            val normalizedProfileNames = baseline.profiles.map { profile ->
-                java.text.Normalizer.normalize(profile.name, java.text.Normalizer.Form.NFD)
-                    .lowercase(java.util.Locale.ROOT)
-                    .filter { it.isLetterOrDigit() }
-            }
+            val normalizedProfileNames =
+                baseline.profiles.map { profile ->
+                    java.text.Normalizer
+                        .normalize(profile.name, java.text.Normalizer.Form.NFD)
+                        .lowercase(java.util.Locale.ROOT)
+                        .filter { it.isLetterOrDigit() }
+                }
             if (normalizedProfileNames.distinct().size != normalizedProfileNames.size) return false
             if (baseline.profiles.any { profile -> hasInvalidBaselineProfile(profile, baseline.season) }) {
                 return false
             }
-            val usableProfiles = baseline.profiles.count { profile ->
-                profile.serveRate != null || profile.concedeRate != null
-            }
+            val usableProfiles =
+                baseline.profiles.count { profile ->
+                    profile.serveRate != null || profile.concedeRate != null
+                }
             if (usableProfiles < MIN_SPEED_BASELINE_PROFILES) return false
         }
         return dataset.readings.all { reading ->
@@ -53,30 +58,39 @@ object DatasetPolicy {
             // genuinely fast standard event can exceed 2.0. Permit that only for a
             // substantial sample with a finite, bounded match-cluster interval. Published
             // references and on-device live ratings retain the established 2.0 ceiling.
-            val supportedStandardCalcAboveTwo = reading.t != "nextgen" &&
-                reading.src == "computed" &&
-                (reading.adjustedServerSides ?: 0) >= MIN_SUPPORTED_COMPUTED_SERVER_SIDES &&
-                reading.speedCiMethod == "match-cluster-conditional-v1" &&
-                reading.speedCiLow?.isFinite() == true &&
-                reading.speedCiHigh?.isFinite() == true &&
-                reading.speedCiLow >= 0.30 &&
-                reading.speedCiHigh >= reading.speedCiLow &&
-                reading.speedCiHigh <= MAX_SUPPORTED_COMPUTED_SPEED &&
-                speed != null && speed <= MAX_SUPPORTED_COMPUTED_SPEED
-            val speedIsValid = speed == null || (
-                speed.isFinite() && speed >= 0.30 &&
-                    (speed <= 2.0 || supportedStandardCalcAboveTwo ||
-                        (reading.t == "nextgen" && reading.src in setOf("computed", "live")))
-            )
+            val supportedStandardCalcAboveTwo =
+                reading.t != "nextgen" &&
+                    reading.src == "computed" &&
+                    (reading.adjustedServerSides ?: 0) >= MIN_SUPPORTED_COMPUTED_SERVER_SIDES &&
+                    reading.speedCiMethod == "match-cluster-conditional-v1" &&
+                    reading.speedCiLow?.isFinite() == true &&
+                    reading.speedCiHigh?.isFinite() == true &&
+                    reading.speedCiLow >= 0.30 &&
+                    reading.speedCiHigh >= reading.speedCiLow &&
+                    reading.speedCiHigh <= MAX_SUPPORTED_COMPUTED_SPEED &&
+                    speed != null && speed <= MAX_SUPPORTED_COMPUTED_SPEED
+            val speedIsValid =
+                speed == null || (
+                    speed.isFinite() && speed >= 0.30 &&
+                        (
+                            speed <= 2.0 || supportedStandardCalcAboveTwo ||
+                                (reading.t == "nextgen" && reading.src in setOf("computed", "live"))
+                        )
+                )
             (reading.cpi == null || reading.cpi in 10.0..60.0) &&
                 speedIsValid &&
-                (reading.publishedSpeed == null ||
-                    (reading.publishedSpeed.isFinite() && reading.publishedSpeed in 0.30..2.0)) &&
+                (
+                    reading.publishedSpeed == null ||
+                        (reading.publishedSpeed.isFinite() && reading.publishedSpeed in 0.30..2.0)
+                ) &&
                 reading.s in 1990..2100
         }
     }
 
-    private fun hasInvalidBaselineProfile(profile: LiveSpeedPlayerProfile, baselineSeason: Int): Boolean {
+    private fun hasInvalidBaselineProfile(
+        profile: LiveSpeedPlayerProfile,
+        baselineSeason: Int,
+    ): Boolean {
         if (profile.name.isBlank()) return true
         if (isInvalidRate(profile.serveRate) || isInvalidRate(profile.concedeRate)) return true
         if (isInvalidSeason(profile.serveRateSeason, baselineSeason)) return true
@@ -92,57 +106,74 @@ object DatasetPolicy {
         return false
     }
 
-    private fun isInvalidRate(rate: Double?): Boolean =
-        rate != null && (!rate.isFinite() || rate !in 0.0..1.0)
+    private fun isInvalidRate(rate: Double?): Boolean = rate != null && (!rate.isFinite() || rate !in 0.0..1.0)
 
-    private fun isInvalidSeason(profileSeason: Int?, baselineSeason: Int): Boolean =
-        profileSeason != null && profileSeason !in 1991..baselineSeason
+    private fun isInvalidSeason(
+        profileSeason: Int?,
+        baselineSeason: Int,
+    ): Boolean = profileSeason != null && profileSeason !in 1991..baselineSeason
 
-    private fun hasInvalidSample(sampleCount: Int?, rate: Double?, source: String?): Boolean {
+    private fun hasInvalidSample(
+        sampleCount: Int?,
+        rate: Double?,
+        source: String?,
+    ): Boolean {
         if (sampleCount == null) return false
         if (sampleCount < 0) return true
         val sampleMissingForObservedRate = sampleCount == 0 && rate != null
         return sampleMissingForObservedRate && source != "tour-average-prior-only"
     }
 
-    private fun hasInvalidPrior(prior: Double?): Boolean =
-        prior != null && (!prior.isFinite() || prior <= 0.0)
+    private fun hasInvalidPrior(prior: Double?): Boolean = prior != null && (!prior.isFinite() || prior <= 0.0)
 
-    private fun isInvalidSource(source: String?, allowed: Set<String>): Boolean =
-        source != null && source !in allowed
+    private fun isInvalidSource(
+        source: String?,
+        allowed: Set<String>,
+    ): Boolean = source != null && source !in allowed
 
-    private val VALID_SERVE_RATE_SOURCES = setOf(
-        "current-season-qualified",
-        "prior-season-qualified",
-        "current-season-shrunk",
-        "prior-season-shrunk",
-        "career-history-surface-shrunk",
-        "career-history-pooled-shrunk",
-        "tour-average-prior-only",
-    )
+    private val VALID_SERVE_RATE_SOURCES =
+        setOf(
+            "current-season-qualified",
+            "prior-season-qualified",
+            "current-season-shrunk",
+            "prior-season-shrunk",
+            "career-history-surface-shrunk",
+            "career-history-pooled-shrunk",
+            "tour-average-prior-only",
+        )
 
-    private val VALID_CONCEDE_RATE_SOURCES = setOf(
-        "surface-qualified",
-        "pooled-fallback",
-        "career-history-surface-shrunk",
-        "career-history-pooled-shrunk",
-        "tour-average-prior-only",
-    )
+    private val VALID_CONCEDE_RATE_SOURCES =
+        setOf(
+            "surface-qualified",
+            "pooled-fallback",
+            "career-history-surface-shrunk",
+            "career-history-pooled-shrunk",
+            "tour-average-prior-only",
+        )
 
     /**
      * The remote copy wins when it is acceptable and carries at least as much data as the
      * bundled one, so a half-published refresh cannot shrink the app's history.
      */
-    fun choose(bundled: PaceDataset, remote: PaceDataset?): PaceDataset {
+    fun choose(
+        bundled: PaceDataset,
+        remote: PaceDataset?,
+    ): PaceDataset {
         if (remote == null) return bundled
         if (!isAcceptable(remote)) return bundled
         if (remote.readings.size < bundled.readings.size) return bundled
         // An older cache can have the same row count but lack the new published TA values.
         // Do not allow it to erase richer side-by-side source data from the bundled dataset.
-        val bundledComparisons = bundled.readings.filter { it.publishedSpeed != null }
-            .map { it.t to it.s }.toSet()
-        val remoteComparisons = remote.readings.filter { it.publishedSpeed != null }
-            .map { it.t to it.s }.toSet()
+        val bundledComparisons =
+            bundled.readings
+                .filter { it.publishedSpeed != null }
+                .map { it.t to it.s }
+                .toSet()
+        val remoteComparisons =
+            remote.readings
+                .filter { it.publishedSpeed != null }
+                .map { it.t to it.s }
+                .toSet()
         if (!remoteComparisons.containsAll(bundledComparisons)) return bundled
         // Preserve the pre-existing fallback: if a remote snapshot has no live list,
         // retain the bundled slate. If it has an ATP slate, keep that slate authoritative
@@ -153,25 +184,31 @@ object DatasetPolicy {
         val remoteLive = remote.live.filterNot { it.t == "daviscup" }
         val bundledLive = bundled.live.filterNot { it.t == "daviscup" }
         val remoteLiveKeys = remoteLive.map { it.t to it.s }.toSet()
-        val bundledLiveFallback = if (remoteLive.isEmpty()) {
-            bundledLive
-        } else {
-            bundledLive.filter {
-                it.t == "daviscupfinal8" && (it.t to it.s) !in remoteLiveKeys
+        val bundledLiveFallback =
+            if (remoteLive.isEmpty()) {
+                bundledLive
+            } else {
+                bundledLive.filter {
+                    it.t == "daviscupfinal8" && (it.t to it.s) !in remoteLiveKeys
+                }
             }
-        }
         val combinedLive = remoteLive + bundledLiveFallback
         // Entries written by an older release carry no ATP id; keep the richer definition so
         // the live fetch knows where to look.
-        val enriched = combinedLive.map { event ->
-            if (event.atpId != null) event
-            else bundled.live.firstOrNull { it.t == event.t && it.s == event.s && it.atpId != null }
-                ?: event
-        }
+        val enriched =
+            combinedLive.map { event ->
+                if (event.atpId != null) {
+                    event
+                } else {
+                    bundled.live.firstOrNull { it.t == event.t && it.s == event.s && it.atpId != null }
+                        ?: event
+                }
+            }
         val chosen = remote.copy(live = enriched)
-        val speedBaseline = chosen.speedBaseline
-            ?.takeIf { it.season == chosen.meta.season }
-            ?: bundled.speedBaseline?.takeIf { it.season == chosen.meta.season }
+        val speedBaseline =
+            chosen.speedBaseline
+                ?.takeIf { it.season == chosen.meta.season }
+                ?: bundled.speedBaseline?.takeIf { it.season == chosen.meta.season }
         // Live readings are recomputed on-device from the current ATP match feed. Never
         // trust a static-feed live number here: older builds wrote the pooled-rate method.
         val safeReadings = chosen.readings.filterNot { it.src == "live" && it.speed != null }

@@ -70,9 +70,10 @@ fun H2HHost() {
     LaunchedEffect(context) {
         try {
             val alreadyLoaded = PlayerStatsLiveUpdater.state.value?.data
-            val initial = alreadyLoaded ?: withContext(Dispatchers.IO) {
-                PlayerStatsRepository.load(context)
-            }
+            val initial =
+                alreadyLoaded ?: withContext(Dispatchers.IO) {
+                    PlayerStatsRepository.load(context)
+                }
             asset = initial
             statsError = null
             PlayerStatsLiveUpdater.publishInitial(initial)
@@ -146,23 +147,25 @@ fun H2HScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(
-            start = 20.dp,
-            top = 16.dp,
-            end = 20.dp,
-            bottom = LocalTabBarInset.current,
-        ),
+        contentPadding =
+            PaddingValues(
+                start = 20.dp,
+                top = 16.dp,
+                end = 20.dp,
+                bottom = LocalTabBarInset.current,
+            ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = "ATP TOUR · PLAYER COMPARISON",
-                    style = TextStyle(
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 2.sp,
-                    ),
+                    style =
+                        TextStyle(
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 2.sp,
+                        ),
                     color = colors.textFaint,
                 )
                 Text(
@@ -259,38 +262,42 @@ fun H2HScreen(
             }
 
             item {
-                val firstRecord = H2HAnalytics.record(
-                    playerId = loaded.player1.player.id,
-                    playerStats = asset?.players?.firstOrNull { it.id == loaded.player1.player.id },
-                    matches = loaded.player1.matches,
-                    year = currentYear,
-                    surface = ytdSurface,
-                    tournamentIndoorById = asset?.meta?.tournamentIndoorById.orEmpty(),
-                )
-                val secondRecord = H2HAnalytics.record(
-                    playerId = loaded.player2.player.id,
-                    playerStats = asset?.players?.firstOrNull { it.id == loaded.player2.player.id },
-                    matches = loaded.player2.matches,
-                    year = currentYear,
-                    surface = ytdSurface,
-                    tournamentIndoorById = asset?.meta?.tournamentIndoorById.orEmpty(),
-                )
-                val firstSetRecord = H2HAnalytics.setRecord(
-                    playerId = loaded.player1.player.id,
-                    meetings = loaded.player1.matches,
-                    year = currentYear,
-                    surface = ytdSurface,
-                    tournamentIndoorById = asset?.meta?.tournamentIndoorById.orEmpty(),
-                    eligibleTourMatchesOnly = true,
-                )
-                val secondSetRecord = H2HAnalytics.setRecord(
-                    playerId = loaded.player2.player.id,
-                    meetings = loaded.player2.matches,
-                    year = currentYear,
-                    surface = ytdSurface,
-                    tournamentIndoorById = asset?.meta?.tournamentIndoorById.orEmpty(),
-                    eligibleTourMatchesOnly = true,
-                )
+                val firstRecord =
+                    H2HAnalytics.record(
+                        playerId = loaded.player1.player.id,
+                        playerStats = asset?.players?.firstOrNull { it.id == loaded.player1.player.id },
+                        matches = loaded.player1.matches,
+                        year = currentYear,
+                        surface = ytdSurface,
+                        tournamentIndoorById = asset?.meta?.tournamentIndoorById.orEmpty(),
+                    )
+                val secondRecord =
+                    H2HAnalytics.record(
+                        playerId = loaded.player2.player.id,
+                        playerStats = asset?.players?.firstOrNull { it.id == loaded.player2.player.id },
+                        matches = loaded.player2.matches,
+                        year = currentYear,
+                        surface = ytdSurface,
+                        tournamentIndoorById = asset?.meta?.tournamentIndoorById.orEmpty(),
+                    )
+                val firstSetRecord =
+                    H2HAnalytics.setRecord(
+                        playerId = loaded.player1.player.id,
+                        meetings = loaded.player1.matches,
+                        year = currentYear,
+                        surface = ytdSurface,
+                        tournamentIndoorById = asset?.meta?.tournamentIndoorById.orEmpty(),
+                        eligibleTourMatchesOnly = true,
+                    )
+                val secondSetRecord =
+                    H2HAnalytics.setRecord(
+                        playerId = loaded.player2.player.id,
+                        meetings = loaded.player2.matches,
+                        year = currentYear,
+                        surface = ytdSurface,
+                        tournamentIndoorById = asset?.meta?.tournamentIndoorById.orEmpty(),
+                        eligibleTourMatchesOnly = true,
+                    )
                 RecordSection(
                     title = "YEAR-TO-DATE · $currentYear",
                     surface = ytdSurface,
@@ -305,38 +312,42 @@ fun H2HScreen(
             }
 
             item {
-                val firstRecord = H2HAnalytics.record(
-                    playerId = loaded.player1.player.id,
-                    playerStats = asset?.players?.firstOrNull { it.id == loaded.player1.player.id },
-                    matches = loaded.player1.matches,
-                    year = null,
-                    surface = careerSurface,
-                    tournamentIndoorById = asset?.meta?.tournamentIndoorById.orEmpty(),
-                )
-                val secondRecord = H2HAnalytics.record(
-                    playerId = loaded.player2.player.id,
-                    playerStats = asset?.players?.firstOrNull { it.id == loaded.player2.player.id },
-                    matches = loaded.player2.matches,
-                    year = null,
-                    surface = careerSurface,
-                    tournamentIndoorById = asset?.meta?.tournamentIndoorById.orEmpty(),
-                )
-                val firstSetRecord = H2HAnalytics.setRecord(
-                    playerId = loaded.player1.player.id,
-                    meetings = loaded.player1.matches,
-                    year = null,
-                    surface = careerSurface,
-                    tournamentIndoorById = asset?.meta?.tournamentIndoorById.orEmpty(),
-                    eligibleTourMatchesOnly = true,
-                )
-                val secondSetRecord = H2HAnalytics.setRecord(
-                    playerId = loaded.player2.player.id,
-                    meetings = loaded.player2.matches,
-                    year = null,
-                    surface = careerSurface,
-                    tournamentIndoorById = asset?.meta?.tournamentIndoorById.orEmpty(),
-                    eligibleTourMatchesOnly = true,
-                )
+                val firstRecord =
+                    H2HAnalytics.record(
+                        playerId = loaded.player1.player.id,
+                        playerStats = asset?.players?.firstOrNull { it.id == loaded.player1.player.id },
+                        matches = loaded.player1.matches,
+                        year = null,
+                        surface = careerSurface,
+                        tournamentIndoorById = asset?.meta?.tournamentIndoorById.orEmpty(),
+                    )
+                val secondRecord =
+                    H2HAnalytics.record(
+                        playerId = loaded.player2.player.id,
+                        playerStats = asset?.players?.firstOrNull { it.id == loaded.player2.player.id },
+                        matches = loaded.player2.matches,
+                        year = null,
+                        surface = careerSurface,
+                        tournamentIndoorById = asset?.meta?.tournamentIndoorById.orEmpty(),
+                    )
+                val firstSetRecord =
+                    H2HAnalytics.setRecord(
+                        playerId = loaded.player1.player.id,
+                        meetings = loaded.player1.matches,
+                        year = null,
+                        surface = careerSurface,
+                        tournamentIndoorById = asset?.meta?.tournamentIndoorById.orEmpty(),
+                        eligibleTourMatchesOnly = true,
+                    )
+                val secondSetRecord =
+                    H2HAnalytics.setRecord(
+                        playerId = loaded.player2.player.id,
+                        meetings = loaded.player2.matches,
+                        year = null,
+                        surface = careerSurface,
+                        tournamentIndoorById = asset?.meta?.tournamentIndoorById.orEmpty(),
+                        eligibleTourMatchesOnly = true,
+                    )
                 RecordSection(
                     title = "CAREER",
                     surface = careerSurface,
@@ -374,8 +385,9 @@ fun H2HScreen(
 
             item {
                 Text(
-                    text = "Match results, player profiles and rankings: TennisMyLife · " +
-                        "retrieved ${H2HAnalytics.formatDate(loaded.fetchedAt)}",
+                    text =
+                        "Match results, player profiles and rankings: TennisMyLife · " +
+                            "retrieved ${H2HAnalytics.formatDate(loaded.fetchedAt)}",
                     style = TextStyle(fontSize = 10.5.sp, lineHeight = 15.sp),
                     color = colors.textFaint,
                 )
@@ -383,4 +395,3 @@ fun H2HScreen(
         }
     }
 }
-

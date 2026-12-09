@@ -74,8 +74,10 @@ fun TournamentScreen(
     val shownCpiSeason = if (cpi != null) season else latestCpiSeason
     val accent = accentForSurface(tournament.surface)
 
-    val cpiPoints = data.readingsFor(tournament.id)
-        .mapNotNull { reading -> reading.cpi?.let { ChartPoint(reading.s.toFloat(), it.toFloat()) } }
+    val cpiPoints =
+        data
+            .readingsFor(tournament.id)
+            .mapNotNull { reading -> reading.cpi?.let { ChartPoint(reading.s.toFloat(), it.toFloat()) } }
     val cpiValues = cpiPoints.map { it.y }
 
     Column(Modifier.fillMaxSize()) {
@@ -163,11 +165,12 @@ fun TournamentScreen(
                         StatTile(
                             label = "Speed $season",
                             value = PaceAnalytics.format(speed, Metric.SPEED),
-                            caption = when (speedSource) {
-                                "live" -> "Live · calibrated"
-                                "computed" -> "Calibrated"
-                                else -> "Tennis Abstract"
-                            },
+                            caption =
+                                when (speedSource) {
+                                    "live" -> "Live · calibrated"
+                                    "computed" -> "Calibrated"
+                                    else -> "Tennis Abstract"
+                                },
                             color = accentForValue(speed, Metric.SPEED),
                             modifier = Modifier.weight(1f),
                         )
@@ -230,8 +233,12 @@ fun TournamentScreen(
                     Spacer(Modifier.height(10.dp))
                     GlassNote(
                         "95% match-cluster interval: " +
-                            String.format(java.util.Locale.US, "%.2f–%.2f",
-                                seasonReading.speedCiLow, seasonReading.speedCiHigh) +
+                            String.format(
+                                java.util.Locale.US,
+                                "%.2f–%.2f",
+                                seasonReading.speedCiLow,
+                                seasonReading.speedCiHigh,
+                            ) +
                             " · ${seasonReading.adjustedServerSides ?: "?"} eligible server sides. Whole matches are resampled; " +
                             "fitted player profiles and the season normaliser are held fixed.",
                     )
@@ -244,8 +251,12 @@ fun TournamentScreen(
                         "Stored provisional CALC: " +
                             String.format(java.util.Locale.US, "%.2f", seasonReading.provisionalSpeed) +
                             " · 95% match-cluster interval " +
-                            String.format(java.util.Locale.US, "%.2f–%.2f",
-                                seasonReading.provisionalCiLow, seasonReading.provisionalCiHigh) +
+                            String.format(
+                                java.util.Locale.US,
+                                "%.2f–%.2f",
+                                seasonReading.provisionalCiLow,
+                                seasonReading.provisionalCiHigh,
+                            ) +
                             " · ${seasonReading.provisionalMatches ?: "?"} matches / " +
                             "${seasonReading.provisionalServerSides ?: "?"} eligible server sides. " +
                             "This row predates the current no-minimum CALC eligibility rule; refresh the dataset to promote it.",
@@ -284,13 +295,14 @@ fun TournamentScreen(
                     )
                     Spacer(Modifier.height(14.dp))
                     LineChart(
-                        series = listOf(
-                            ChartSeries(
-                                label = "CPI",
-                                color = accentForValue(cpiValues.average(), Metric.CPI),
-                                points = cpiPoints,
+                        series =
+                            listOf(
+                                ChartSeries(
+                                    label = "CPI",
+                                    color = accentForValue(cpiValues.average(), Metric.CPI),
+                                    points = cpiPoints,
+                                ),
                             ),
-                        ),
                         xRange = 2012f..2026f,
                         yRange = chartRange(cpiValues, fallbackLow = 18f, fallbackHigh = 50f),
                         yLabel = { String.format(java.util.Locale.US, "%.0f", it) },
@@ -323,8 +335,7 @@ fun TournamentScreen(
                                 .background(if (reading.season == season) Color.White.copy(alpha = 0.055f) else Color.Transparent)
                                 .clickable(onClickLabel = "Open ${reading.season} diagnostics", role = Role.Button) {
                                     onSelectSeason(reading.season)
-                                }
-                                .padding(vertical = 6.dp),
+                                }.padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
@@ -335,10 +346,11 @@ fun TournamentScreen(
                             )
                             Row(Modifier.width(96.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = reading.cpi?.let { PaceAnalytics.format(it, Metric.CPI) }
-                                        ?: reading.speed?.let { PaceAnalytics.format(it, Metric.SPEED) }
-                                        ?: reading.provisionalSpeed?.let { PaceAnalytics.format(it, Metric.SPEED) }
-                                        ?: "–",
+                                    text =
+                                        reading.cpi?.let { PaceAnalytics.format(it, Metric.CPI) }
+                                            ?: reading.speed?.let { PaceAnalytics.format(it, Metric.SPEED) }
+                                            ?: reading.provisionalSpeed?.let { PaceAnalytics.format(it, Metric.SPEED) }
+                                            ?: "–",
                                     style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                                     color = colors.text,
                                 )
@@ -346,49 +358,57 @@ fun TournamentScreen(
                                 // CPI and speed are different scales; never let the reader
                                 // assume a bare number is the same thing.
                                 Text(
-                                    text = when {
-                                        reading.cpi != null -> "CPI"
-                                        reading.speed != null -> "SPD"
-                                        reading.provisionalSpeed != null -> "PROV"
-                                        else -> "–"
-                                    },
+                                    text =
+                                        when {
+                                            reading.cpi != null -> "CPI"
+                                            reading.speed != null -> "SPD"
+                                            reading.provisionalSpeed != null -> "PROV"
+                                            else -> "–"
+                                        },
                                     style = TextStyle(fontSize = 8.5.sp, fontWeight = FontWeight.SemiBold),
                                     color = colors.textFaint,
                                 )
                             }
                             Text(
-                                text = buildString {
-                                    reading.cpi?.let { append(PaceAnalytics.category(it).label) }
-                                    reading.speed?.let {
-                                        if (isNotEmpty()) append(" · ")
-                                        append("speed ${PaceAnalytics.speedBand(it).label.lowercase()}")
-                                        append(
-                                            when (reading.speedSource) {
-                                                "live" -> " · LIVE"
-                                                "computed" -> " · CALC"
-                                                else -> " · TA"
-                                            },
-                                        )
-                                        if (reading.speedSource != "tennisabstract") {
-                                            reading.publishedSpeed?.let { published ->
-                                                append(" · TA ")
-                                                append(PaceAnalytics.format(published, Metric.SPEED))
+                                text =
+                                    buildString {
+                                        reading.cpi?.let { append(PaceAnalytics.category(it).label) }
+                                        reading.speed?.let {
+                                            if (isNotEmpty()) append(" · ")
+                                            append("speed ${PaceAnalytics.speedBand(it).label.lowercase()}")
+                                            append(
+                                                when (reading.speedSource) {
+                                                    "live" -> " · LIVE"
+                                                    "computed" -> " · CALC"
+                                                    else -> " · TA"
+                                                },
+                                            )
+                                            if (reading.speedSource != "tennisabstract") {
+                                                reading.publishedSpeed?.let { published ->
+                                                    append(" · TA ")
+                                                    append(PaceAnalytics.format(published, Metric.SPEED))
+                                                }
+                                            }
+                                            if (reading.speedCiLow != null && reading.speedCiHigh != null) {
+                                                append(" · 95% CI ")
+                                                append(
+                                                    String.format(
+                                                        java.util.Locale.US,
+                                                        "%.2f–%.2f",
+                                                        reading.speedCiLow,
+                                                        reading.speedCiHigh,
+                                                    ),
+                                                )
+                                                reading.adjustedServerSides?.let { append(" · $it sides") }
                                             }
                                         }
-                                        if (reading.speedCiLow != null && reading.speedCiHigh != null) {
-                                            append(" · 95% CI ")
-                                            append(String.format(java.util.Locale.US, "%.2f–%.2f",
-                                                reading.speedCiLow, reading.speedCiHigh))
-                                            reading.adjustedServerSides?.let { append(" · $it sides") }
+                                        reading.provisionalSpeed?.let { provisional ->
+                                            if (isNotEmpty()) append(" · ")
+                                            append("provisional CALC ")
+                                            append(PaceAnalytics.format(provisional, Metric.SPEED))
+                                            reading.provisionalServerSides?.let { append(" · $it sides") }
                                         }
-                                    }
-                                    reading.provisionalSpeed?.let { provisional ->
-                                        if (isNotEmpty()) append(" · ")
-                                        append("provisional CALC ")
-                                        append(PaceAnalytics.format(provisional, Metric.SPEED))
-                                        reading.provisionalServerSides?.let { append(" · $it sides") }
-                                    }
-                                },
+                                    },
                                 style = TextStyle(fontSize = 11.5.sp),
                                 color = colors.textDim,
                                 modifier = Modifier.weight(1f),
@@ -451,36 +471,37 @@ fun TournamentScreen(
     }
 }
 
-
-private fun AceRating.Result.toCalculationDiagnostics() = CalculationDiagnostics(
-    completedMatches = matches,
-    adjustedServerSides = adjustedServerSides,
-    totalServerSides = totalServerSides,
-    aces = aces,
-    totalServicePoints = totalServicePoints,
-    tourAverageAceRate = tourAceRate,
-    rawAdjustedEventScore = rawEventScore,
-    seasonNormalisation = normalisation,
-    serverProfilesMatched = serverProfilesMatched,
-    returnerProfilesMatched = returnerProfilesMatched,
-    serverProfilesFallback = serverProfilesFallback,
-    returnerProfilesFallback = returnerProfilesFallback,
-    sideDiagnostics = sideDiagnostics.map { side ->
-        SideRatioDiagnostic(
-            matchId = side.matchId,
-            server = side.server,
-            returner = side.returner,
-            actualAces = side.actualAces,
-            servicePoints = side.servicePoints,
-            serveRate = side.serveRate,
-            returnerConcedeRate = side.returnerConcedeRate,
-            expectedAces = side.expectedAces,
-            actualExpectedRatio = side.actualExpectedRatio,
-            serverProfileSource = side.serverProfileSource,
-            returnerProfileSource = side.returnerProfileSource,
-        )
-    },
-)
+private fun AceRating.Result.toCalculationDiagnostics() =
+    CalculationDiagnostics(
+        completedMatches = matches,
+        adjustedServerSides = adjustedServerSides,
+        totalServerSides = totalServerSides,
+        aces = aces,
+        totalServicePoints = totalServicePoints,
+        tourAverageAceRate = tourAceRate,
+        rawAdjustedEventScore = rawEventScore,
+        seasonNormalisation = normalisation,
+        serverProfilesMatched = serverProfilesMatched,
+        returnerProfilesMatched = returnerProfilesMatched,
+        serverProfilesFallback = serverProfilesFallback,
+        returnerProfilesFallback = returnerProfilesFallback,
+        sideDiagnostics =
+            sideDiagnostics.map { side ->
+                SideRatioDiagnostic(
+                    matchId = side.matchId,
+                    server = side.server,
+                    returner = side.returner,
+                    actualAces = side.actualAces,
+                    servicePoints = side.servicePoints,
+                    serveRate = side.serveRate,
+                    returnerConcedeRate = side.returnerConcedeRate,
+                    expectedAces = side.expectedAces,
+                    actualExpectedRatio = side.actualExpectedRatio,
+                    serverProfileSource = side.serverProfileSource,
+                    returnerProfileSource = side.returnerProfileSource,
+                )
+            },
+    )
 
 @Composable
 private fun CalculationDiagnosticsContent(
@@ -532,9 +553,12 @@ private fun CalculationDiagnosticsContent(
     HairLine()
     StatRow("Adjusted server sides", "${diagnostics.adjustedServerSides}/${diagnostics.totalServerSides}")
     HairLine()
-    val pooledAceRate = if (diagnostics.totalServicePoints > 0) {
-        diagnostics.aces.toDouble() / diagnostics.totalServicePoints
-    } else null
+    val pooledAceRate =
+        if (diagnostics.totalServicePoints > 0) {
+            diagnostics.aces.toDouble() / diagnostics.totalServicePoints
+        } else {
+            null
+        }
     StatRow(
         "Pooled ace rate",
         pooledAceRate?.let { String.format(java.util.Locale.US, "%.2f%%", it * 100.0) } ?: "—",
@@ -575,28 +599,34 @@ private fun CalculationDiagnosticsContent(
             HairLine()
             Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 Text(
-                    text = "${side.server} vs ${side.returner}" + (side.matchId?.let { " · ${it}" } ?: ""),
+                    text = "${side.server} vs ${side.returner}" + (side.matchId?.let { " · $it" } ?: ""),
                     style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium),
                     color = colors.text,
                 )
-                val serverSourceLabel = when {
-                    side.serverProfileSource == "tour-average-prior-only" -> "tour-average prior"
-                    side.serverProfileSource.startsWith("career-history") -> "career-history profile"
-                    else -> "player profile"
-                }
-                val returnerSourceLabel = when {
-                    side.returnerProfileSource == "tour-average-prior-only" -> "tour-average prior"
-                    side.returnerProfileSource.startsWith("career-history") -> "career-history profile"
-                    else -> "player profile"
-                }
+                val serverSourceLabel =
+                    when {
+                        side.serverProfileSource == "tour-average-prior-only" -> "tour-average prior"
+                        side.serverProfileSource.startsWith("career-history") -> "career-history profile"
+                        else -> "player profile"
+                    }
+                val returnerSourceLabel =
+                    when {
+                        side.returnerProfileSource == "tour-average-prior-only" -> "tour-average prior"
+                        side.returnerProfileSource.startsWith("career-history") -> "career-history profile"
+                        else -> "player profile"
+                    }
                 Text(
-                    text = "Server: ${serverSourceLabel} · Returner: ${returnerSourceLabel}",
+                    text = "Server: $serverSourceLabel · Returner: $returnerSourceLabel",
                     style = TextStyle(fontSize = 9.sp),
                     color = colors.textDim,
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
-                        text = "${side.actualAces} actual / ${String.format(java.util.Locale.US, "%.2f", side.expectedAces)} expected · ${side.servicePoints} service points",
+                        text = "${side.actualAces} actual / ${String.format(
+                            java.util.Locale.US,
+                            "%.2f",
+                            side.expectedAces,
+                        )} expected · ${side.servicePoints} service points",
                         style = TextStyle(fontSize = 10.sp),
                         color = colors.textDim,
                     )
@@ -619,14 +649,20 @@ private fun CalculationDiagnosticsContent(
         Spacer(Modifier.height(8.dp))
         GlassNote(
             "${liveAceRating.adjustmentIssues.size} server-side adjustments excluded. " +
-                liveAceRating.adjustmentIssues.groupingBy { it.reason }
-                    .eachCount().entries.joinToString(" · ") { "${it.key}: ${it.value}" },
+                liveAceRating.adjustmentIssues
+                    .groupingBy { it.reason }
+                    .eachCount()
+                    .entries
+                    .joinToString(" · ") { "${it.key}: ${it.value}" },
         )
     }
 }
 
-
-private fun chartRange(values: List<Float>, fallbackLow: Float, fallbackHigh: Float): ClosedFloatingPointRange<Float> {
+private fun chartRange(
+    values: List<Float>,
+    fallbackLow: Float,
+    fallbackHigh: Float,
+): ClosedFloatingPointRange<Float> {
     if (values.isEmpty()) return fallbackLow..fallbackHigh
     val low = minOf(values.min(), fallbackLow)
     val high = maxOf(values.max(), fallbackHigh)

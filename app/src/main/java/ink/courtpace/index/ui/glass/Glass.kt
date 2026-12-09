@@ -94,19 +94,21 @@ fun MeshBackground(
     val drift by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(26_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
+        animationSpec =
+            infiniteRepeatable(
+                animation = tween(26_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
         label = "drift",
     )
     val driftB by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(37_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
+        animationSpec =
+            infiniteRepeatable(
+                animation = tween(37_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
         label = "driftB",
     )
 
@@ -141,18 +143,25 @@ fun MeshBackground(
     }
 }
 
-private fun DrawScope.blob(center: Offset, radius: Float, color: Color, strength: Float) {
+private fun DrawScope.blob(
+    center: Offset,
+    radius: Float,
+    color: Color,
+    strength: Float,
+) {
     val alpha = if (color.alpha > 0f) strength else 0f
     drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(
-                color.copy(alpha = 0.55f * alpha),
-                color.copy(alpha = 0.22f * alpha),
-                Color.Transparent,
+        brush =
+            Brush.radialGradient(
+                colors =
+                    listOf(
+                        color.copy(alpha = 0.55f * alpha),
+                        color.copy(alpha = 0.22f * alpha),
+                        Color.Transparent,
+                    ),
+                center = center,
+                radius = radius,
             ),
-            center = center,
-            radius = radius,
-        ),
         radius = radius,
         center = center,
     )
@@ -179,61 +188,67 @@ fun GlassSurface(
     val topAlpha = (if (colors.isDark) 0.16f else 0.62f) * intensity
     val midAlpha = (if (colors.isDark) 0.05f else 0.30f) * intensity
     val bottomAlpha = (if (colors.isDark) 0.09f else 0.42f) * intensity
-    val fill = Brush.verticalGradient(
-        listOf(
-            tint.copy(alpha = topAlpha),
-            tint.copy(alpha = midAlpha),
-            tint.copy(alpha = bottomAlpha),
-        ),
-    )
-    val rim = Brush.linearGradient(
-        colors = listOf(
-            Color.White.copy(alpha = if (colors.isDark) 0.55f else 0.95f),
-            Color.White.copy(alpha = if (colors.isDark) 0.10f else 0.40f),
-            Color.White.copy(alpha = if (colors.isDark) 0.04f else 0.20f),
-        ),
-        start = Offset.Zero,
-        end = Offset.Infinite,
-    )
+    val fill =
+        Brush.verticalGradient(
+            listOf(
+                tint.copy(alpha = topAlpha),
+                tint.copy(alpha = midAlpha),
+                tint.copy(alpha = bottomAlpha),
+            ),
+        )
+    val rim =
+        Brush.linearGradient(
+            colors =
+                listOf(
+                    Color.White.copy(alpha = if (colors.isDark) 0.55f else 0.95f),
+                    Color.White.copy(alpha = if (colors.isDark) 0.10f else 0.40f),
+                    Color.White.copy(alpha = if (colors.isDark) 0.04f else 0.20f),
+                ),
+            start = Offset.Zero,
+            end = Offset.Infinite,
+        )
 
     Column(
-        modifier = modifier
-            .shadow(
-                elevation = elevation,
-                shape = shape,
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.55f else 0.14f),
-                spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.65f else 0.18f),
-            )
-            .clip(shape)
-            .then(if (scrim != null) Modifier.background(scrim, shape) else Modifier)
-            .background(fill, shape)
-            .border(1.dp, rim, shape)
-            .drawBehind {
-                // Specular sheen across the upper third.
-                drawRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = if (colors.isDark) 0.10f else 0.45f),
-                            Color.Transparent,
-                        ),
-                        start = Offset(0f, 0f),
-                        end = Offset(size.width * 0.75f, size.height * 0.9f),
-                    ),
-                )
-                // Inner shadow along the bottom edge.
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            Color.Black.copy(alpha = if (colors.isDark) 0.22f else 0.05f),
-                        ),
-                        startY = size.height * 0.55f,
-                        endY = size.height,
-                    ),
-                )
-            }
-            .padding(contentPadding),
+        modifier =
+            modifier
+                .shadow(
+                    elevation = elevation,
+                    shape = shape,
+                    clip = false,
+                    ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.55f else 0.14f),
+                    spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.65f else 0.18f),
+                ).clip(shape)
+                .then(if (scrim != null) Modifier.background(scrim, shape) else Modifier)
+                .background(fill, shape)
+                .border(1.dp, rim, shape)
+                .drawBehind {
+                    // Specular sheen across the upper third.
+                    drawRect(
+                        brush =
+                            Brush.linearGradient(
+                                colors =
+                                    listOf(
+                                        Color.White.copy(alpha = if (colors.isDark) 0.10f else 0.45f),
+                                        Color.Transparent,
+                                    ),
+                                start = Offset(0f, 0f),
+                                end = Offset(size.width * 0.75f, size.height * 0.9f),
+                            ),
+                    )
+                    // Inner shadow along the bottom edge.
+                    drawRect(
+                        brush =
+                            Brush.verticalGradient(
+                                colors =
+                                    listOf(
+                                        Color.Transparent,
+                                        Color.Black.copy(alpha = if (colors.isDark) 0.22f else 0.05f),
+                                    ),
+                                startY = size.height * 0.55f,
+                                endY = size.height,
+                            ),
+                    )
+                }.padding(contentPadding),
         content = content,
     )
 }
@@ -257,56 +272,59 @@ fun GlassButton(
         animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessHigh),
         label = "press",
     )
-    val background = if (prominent) {
-        Brush.linearGradient(
-            listOf(
-                colors.accent.copy(alpha = if (colors.isDark) 0.92f else 1f),
-                colors.accent.copy(alpha = if (colors.isDark) 0.70f else 0.85f),
-            ),
-        )
-    } else {
-        Brush.linearGradient(
-            listOf(
-                Color.White.copy(alpha = if (colors.isDark) 0.16f else 0.75f),
-                Color.White.copy(alpha = if (colors.isDark) 0.06f else 0.45f),
-            ),
-        )
-    }
-    val label = if (prominent) {
-        if (colors.isDark) Color(0xFF06080D) else Color.White
-    } else {
-        colors.text
-    }
+    val background =
+        if (prominent) {
+            Brush.linearGradient(
+                listOf(
+                    colors.accent.copy(alpha = if (colors.isDark) 0.92f else 1f),
+                    colors.accent.copy(alpha = if (colors.isDark) 0.70f else 0.85f),
+                ),
+            )
+        } else {
+            Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = if (colors.isDark) 0.16f else 0.75f),
+                    Color.White.copy(alpha = if (colors.isDark) 0.06f else 0.45f),
+                ),
+            )
+        }
+    val label =
+        if (prominent) {
+            if (colors.isDark) Color(0xFF06080D) else Color.White
+        } else {
+            colors.text
+        }
 
     Row(
-        modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (enabled) 1f else 0.45f }
-            .shadow(
-                elevation = if (prominent) 18.dp else 8.dp,
-                shape = CircleShape,
-                clip = false,
-                ambientColor = colors.accent.copy(alpha = 0.4f),
-                spotColor = colors.accent.copy(alpha = 0.5f),
-            )
-            .clip(CircleShape)
-            .background(background, CircleShape)
-            .border(
-                1.dp,
-                Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.05f)),
-                ),
-                CircleShape,
-            )
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                enabled = enabled,
-                role = Role.Button,
-            ) {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                onClick()
-            }
-            .padding(horizontal = 24.dp, vertical = 15.dp),
+        modifier =
+            modifier
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = if (enabled) 1f else 0.45f
+                }.shadow(
+                    elevation = if (prominent) 18.dp else 8.dp,
+                    shape = CircleShape,
+                    clip = false,
+                    ambientColor = colors.accent.copy(alpha = 0.4f),
+                    spotColor = colors.accent.copy(alpha = 0.5f),
+                ).clip(CircleShape)
+                .background(background, CircleShape)
+                .border(
+                    1.dp,
+                    Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.05f)),
+                    ),
+                    CircleShape,
+                ).clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Button,
+                ) {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onClick()
+                }.padding(horizontal = 24.dp, vertical = 15.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -316,11 +334,12 @@ fun GlassButton(
         }
         Text(
             text = text,
-            style = TextStyle(
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.1.sp,
-            ),
+            style =
+                TextStyle(
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.1.sp,
+                ),
             color = label,
         )
     }
@@ -345,11 +364,12 @@ fun GlassChip(
         label = "chipPress",
     )
     val fill by animateColorAsState(
-        targetValue = if (selected) {
-            colors.accent.copy(alpha = if (colors.isDark) 0.26f else 0.30f)
-        } else {
-            Color.White.copy(alpha = if (colors.isDark) 0.07f else 0.55f)
-        },
+        targetValue =
+            if (selected) {
+                colors.accent.copy(alpha = if (colors.isDark) 0.26f else 0.30f)
+            } else {
+                Color.White.copy(alpha = if (colors.isDark) 0.07f else 0.55f)
+            },
         animationSpec = tween(260),
         label = "chipFill",
     )
@@ -358,46 +378,59 @@ fun GlassChip(
         animationSpec = tween(260),
         label = "chipBorder",
     )
-    val selectionModifier = when (selectionRole) {
-        Role.Checkbox -> Modifier.toggleable(
-            value = selected,
-            interactionSource = interaction,
-            indication = null,
-            role = Role.Checkbox,
-            onValueChange = { onClick() },
-        )
-        Role.RadioButton -> Modifier.selectable(
-            selected = selected,
-            interactionSource = interaction,
-            indication = null,
-            role = Role.RadioButton,
-            onClick = onClick,
-        )
-        else -> Modifier.clickable(
-            interactionSource = interaction,
-            indication = null,
-            role = selectionRole,
-            onClick = onClick,
-        )
-    }
+    val selectionModifier =
+        when (selectionRole) {
+            Role.Checkbox -> {
+                Modifier.toggleable(
+                    value = selected,
+                    interactionSource = interaction,
+                    indication = null,
+                    role = Role.Checkbox,
+                    onValueChange = { onClick() },
+                )
+            }
+
+            Role.RadioButton -> {
+                Modifier.selectable(
+                    selected = selected,
+                    interactionSource = interaction,
+                    indication = null,
+                    role = Role.RadioButton,
+                    onClick = onClick,
+                )
+            }
+
+            else -> {
+                Modifier.clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    role = selectionRole,
+                    onClick = onClick,
+                )
+            }
+        }
     Row(
-        modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(CircleShape)
-            .background(fill, CircleShape)
-            .border(1.dp, borderColor, CircleShape)
-            .then(selectionModifier)
-            .padding(horizontal = 15.dp, vertical = 9.dp),
+        modifier =
+            modifier
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }.clip(CircleShape)
+                .background(fill, CircleShape)
+                .border(1.dp, borderColor, CircleShape)
+                .then(selectionModifier)
+                .padding(horizontal = 15.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = text,
-            style = TextStyle(
-                fontSize = labelFontSize,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                letterSpacing = 0.1.sp,
-            ),
+            style =
+                TextStyle(
+                    fontSize = labelFontSize,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    letterSpacing = 0.1.sp,
+                ),
             color = if (selected) colors.text else colors.textDim,
         )
     }
@@ -405,16 +438,20 @@ fun GlassChip(
 
 /** Small uppercase section label used above groups. */
 @Composable
-fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+fun SectionLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     val colors = PaceTheme.colors
     Text(
         text = text.uppercase(),
         modifier = modifier,
-        style = TextStyle(
-            fontSize = 10.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.4.sp,
-        ),
+        style =
+            TextStyle(
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.4.sp,
+            ),
         color = colors.textFaint,
     )
 }
@@ -441,11 +478,12 @@ fun StatRow(
         )
         Text(
             text = value,
-            style = TextStyle(
-                fontSize = if (emphasis) 15.sp else 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-0.1).sp,
-            ),
+            style =
+                TextStyle(
+                    fontSize = if (emphasis) 15.sp else 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.1).sp,
+                ),
             color = valueColor ?: colors.text,
             textAlign = TextAlign.End,
         )
@@ -474,25 +512,31 @@ enum class Glyph { HOME, GAUGE, LIBRARY, METHOD, PLAYERS, H2H, SETTINGS }
 
 /** Bespoke stroke glyphs, drawn rather than pulled from an icon font. */
 @Composable
-fun NavGlyph(glyph: Glyph, color: Color, modifier: Modifier = Modifier) {
+fun NavGlyph(
+    glyph: Glyph,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
     Canvas(modifier.size(22.dp)) {
         val w = size.width
         val h = size.height
         val stroke = Stroke(width = w * 0.085f, cap = StrokeCap.Round)
         when (glyph) {
             Glyph.HOME -> {
-                val roof = Path().apply {
-                    moveTo(w * 0.12f, h * 0.46f)
-                    lineTo(w * 0.5f, h * 0.13f)
-                    lineTo(w * 0.88f, h * 0.46f)
-                }
+                val roof =
+                    Path().apply {
+                        moveTo(w * 0.12f, h * 0.46f)
+                        lineTo(w * 0.5f, h * 0.13f)
+                        lineTo(w * 0.88f, h * 0.46f)
+                    }
                 drawPath(roof, color, style = stroke)
-                val body = Path().apply {
-                    moveTo(w * 0.22f, h * 0.44f)
-                    lineTo(w * 0.22f, h * 0.86f)
-                    lineTo(w * 0.78f, h * 0.86f)
-                    lineTo(w * 0.78f, h * 0.44f)
-                }
+                val body =
+                    Path().apply {
+                        moveTo(w * 0.22f, h * 0.44f)
+                        lineTo(w * 0.22f, h * 0.86f)
+                        lineTo(w * 0.78f, h * 0.86f)
+                        lineTo(w * 0.78f, h * 0.44f)
+                    }
                 drawPath(body, color, style = stroke)
             }
 
@@ -520,21 +564,27 @@ fun NavGlyph(glyph: Glyph, color: Color, modifier: Modifier = Modifier) {
                     color = color,
                     topLeft = Offset(w * 0.12f, h * 0.18f),
                     size = Size(w * 0.76f, h * 0.20f),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.07f),
+                    cornerRadius =
+                        androidx.compose.ui.geometry
+                            .CornerRadius(w * 0.07f),
                     style = stroke,
                 )
                 drawRoundRect(
                     color = color,
                     topLeft = Offset(w * 0.12f, h * 0.45f),
                     size = Size(w * 0.76f, h * 0.16f),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.07f),
+                    cornerRadius =
+                        androidx.compose.ui.geometry
+                            .CornerRadius(w * 0.07f),
                     style = stroke,
                 )
                 drawRoundRect(
                     color = color,
                     topLeft = Offset(w * 0.12f, h * 0.68f),
                     size = Size(w * 0.48f, h * 0.16f),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.07f),
+                    cornerRadius =
+                        androidx.compose.ui.geometry
+                            .CornerRadius(w * 0.07f),
                     style = stroke,
                 )
             }
@@ -560,11 +610,12 @@ fun NavGlyph(glyph: Glyph, color: Color, modifier: Modifier = Modifier) {
                 drawCircle(color = color, radius = w * 0.12f, center = Offset(w * 0.5f, h * 0.29f), style = stroke)
                 drawCircle(color = color, radius = w * 0.085f, center = Offset(w * 0.20f, h * 0.40f), style = stroke)
                 drawCircle(color = color, radius = w * 0.085f, center = Offset(w * 0.80f, h * 0.40f), style = stroke)
-                val centerBody = Path().apply {
-                    moveTo(w * 0.18f, h * 0.88f)
-                    cubicTo(w * 0.18f, h * 0.63f, w * 0.34f, h * 0.53f, w * 0.5f, h * 0.53f)
-                    cubicTo(w * 0.66f, h * 0.53f, w * 0.82f, h * 0.63f, w * 0.82f, h * 0.88f)
-                }
+                val centerBody =
+                    Path().apply {
+                        moveTo(w * 0.18f, h * 0.88f)
+                        cubicTo(w * 0.18f, h * 0.63f, w * 0.34f, h * 0.53f, w * 0.5f, h * 0.53f)
+                        cubicTo(w * 0.66f, h * 0.53f, w * 0.82f, h * 0.63f, w * 0.82f, h * 0.88f)
+                    }
                 drawPath(centerBody, color, style = stroke)
                 drawArc(
                     color = color,
@@ -681,19 +732,21 @@ fun GlassTabBar(
     }
 }
 
-
-
 /**
  * Inline note. Deliberately not a glass pane: glass cannot sample other glass, and these sit
  * inside glass cards, so this is a plain inset with an accent rule.
  */
 @Composable
-fun GlassNote(text: String, modifier: Modifier = Modifier) {
+fun GlassNote(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     val colors = PaceTheme.colors
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(vertical = 2.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Box(
