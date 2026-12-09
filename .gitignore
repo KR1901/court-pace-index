@@ -29,3 +29,6 @@ hs_err_pid*.log
 
 # Dataset build cache (downloaded match CSVs)
 .cache/
+
+# Player Stats is read only from the bundled Android asset
+data/player_stats.json

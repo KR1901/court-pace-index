@@ -219,11 +219,8 @@ jobs:
           from pathlib import Path
 
           bundled = Path("app/src/main/assets/player_stats.json")
-          published = Path("data/player_stats.json")
-          if not bundled.is_file() or not published.is_file():
-              raise SystemExit("Player Stats asset or published source file is missing.")
-          if bundled.read_bytes() != published.read_bytes():
-              raise SystemExit("Bundled and published Player Stats files differ.")
+          if not bundled.is_file() or bundled.stat().st_size == 0:
+              raise SystemExit("Bundled Player Stats asset is missing or empty.")
 
           payload = json.loads(bundled.read_text(encoding="utf-8"))
           meta = payload.get("meta", {})

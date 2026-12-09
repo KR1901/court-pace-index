@@ -60,9 +60,7 @@ jobs:
           from pathlib import Path
 
           bundled = Path("app/src/main/assets/player_stats.json")
-          published = Path("data/player_stats.json")
-          assert bundled.is_file() and published.is_file(), "Player Stats JSON outputs are missing"
-          assert bundled.read_bytes() == published.read_bytes(), "bundled and published Player Stats files differ"
+          assert bundled.is_file() and bundled.stat().st_size > 0, "Bundled Player Stats asset is missing or empty"
 
           payload = json.loads(bundled.read_text(encoding="utf-8"))
           players = payload.get("players")
@@ -463,7 +461,7 @@ jobs:
         run: |
           git config user.name "court-pace-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/player_stats.json app/src/main/assets/player_stats.json
+          git add app/src/main/assets/player_stats.json
           if git diff --cached --quiet; then
             echo "No Player Stats data change."
             exit 0
