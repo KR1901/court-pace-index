@@ -26,6 +26,8 @@ import ink.courtpace.index.ui.theme.PaceTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
+private const val PLAYER_SEARCH_DEBOUNCE_MILLIS = 350L
+
 @Composable
 internal fun H2HPlayerPicker(
     label: String,
@@ -47,7 +49,7 @@ internal fun H2HPlayerPicker(
             searchError = false
             return@LaunchedEffect
         }
-        delay(350)
+        delay(PLAYER_SEARCH_DEBOUNCE_MILLIS)
         searching = true
         searchError = false
         try {
