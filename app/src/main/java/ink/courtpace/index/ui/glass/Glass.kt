@@ -681,58 +681,7 @@ fun GlassTabBar(
     }
 }
 
-@Composable
-private fun TabItem(
-    glyph: Glyph,
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    labelFontSize: androidx.compose.ui.unit.TextUnit = 10.sp,
-    modifier: Modifier = Modifier,
-) {
-    val colors = PaceTheme.colors
-    val interaction = remember { MutableInteractionSource() }
-    // Concentric with the capsule: 30dp outer radius less the 6dp bar padding.
-    val pill = RoundedCornerShape(24.dp)
-    val tint by animateColorAsState(
-        targetValue = if (selected) colors.accent.copy(alpha = if (colors.isDark) 0.24f else 0.30f)
-        else Color.Transparent,
-        animationSpec = tween(280),
-        label = "tabTint",
-    )
-    val iconColor by animateColorAsState(
-        targetValue = if (selected) colors.accent else colors.textDim,
-        animationSpec = tween(280),
-        label = "tabIcon",
-    )
-    Column(
-        modifier = modifier
-            .clip(pill)
-            .background(tint, pill)
-            .selectable(
-                selected = selected,
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Tab,
-                onClick = onClick,
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        NavGlyph(glyph = glyph, color = iconColor)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = label,
-            style = TextStyle(
-                fontSize = labelFontSize,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                letterSpacing = 0.2.sp,
-            ),
-            color = if (selected) colors.text else colors.textDim,
-            maxLines = 1,
-        )
-    }
-}
+
 
 /** Empty-state / inline note block. */
 /**
