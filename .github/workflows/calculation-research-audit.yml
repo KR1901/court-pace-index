@@ -1,20 +1,6 @@
 name: CALC methodology research audit
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - ".github/workflows/calculation-research-audit.yml"
-      - "tools/compute_speed.py"
-      - "tools/chronological_loeo_study.py"
-      - "tools/calc_category_loeo_audit.py"
-      - "tools/deep_calculation_audit.py"
-      - "tools/compare_speed_variants.py"
-      - "tools/test_compute_speed.py"
-      - "tools/test_chronological_loeo_study.py"
-      - "tools/test_category_loeo_audit.py"
-      - "docs/CALC_RESEARCH_AUDIT.md"
-      - "docs/ISSUE_38_CATEGORY_AUDIT.md"
   workflow_dispatch:
 
 permissions:

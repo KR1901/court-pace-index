@@ -1,16 +1,6 @@
 name: Expected-aces formula comparison
 
 on:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/speed-variant-analysis.yml"
-      - "tools/compute_speed.py"
-      - "tools/compare_speed_variants.py"
-      - "tools/test_compare_speed_variants.py"
-      - "tools/test_compute_speed.py"
-      - "app/src/main/assets/pace_dataset.json"
   workflow_dispatch:
 
 permissions:

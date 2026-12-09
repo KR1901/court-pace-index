@@ -1,0 +1,64 @@
+name: Research audits (on demand)
+
+on:
+  workflow_dispatch:
+    inputs:
+      audit:
+        description: Select one research audit or dispatch all six
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - ace-probability-calibration
+          - calculation-research-audit
+          - deep-calculation-audit
+          - event-population-audit
+          - nextgen-sensitivity-study
+          - speed-variant-analysis
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Dispatch selected research audit workflows
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const selected = context.payload.inputs?.audit || "all";
+            const workflows = {
+              "ace-probability-calibration": "ace-probability-calibration.yml",
+              "calculation-research-audit": "calculation-research-audit.yml",
+              "deep-calculation-audit": "deep-calculation-audit.yml",
+              "event-population-audit": "event-population-audit.yml",
+              "nextgen-sensitivity-study": "nextgen-sensitivity-study.yml",
+              "speed-variant-analysis": "speed-variant-analysis.yml",
+            };
+            const names = selected === "all" ? Object.keys(workflows) : [selected];
+            if (!names.every((name) => workflows[name])) {
+              throw new Error(`Unsupported audit selection: ${selected}`);
+            }
+
+            const dispatched = [];
+            for (const name of names) {
+              await github.rest.actions.createWorkflowDispatch({
+                owner,
+                repo,
+                workflow_id: workflows[name],
+                ref: "main",
+              });
+              dispatched.push(name);
+              core.info(`Dispatched ${name} on main.`);
+            }
+
+            await core.summary
+              .addHeading("Research audits dispatched")
+              .addList(dispatched)
+              .addRaw("Each audit runs as its own workflow. This dispatcher confirms dispatch requests, not the final audit conclusions.")
+              .write();
