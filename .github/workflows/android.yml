@@ -260,3 +260,64 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 1
+
+  lint:
+    if: ${{ github.repository == 'KR1901/court-pace-index' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Generate initial Detekt baseline when absent
+        run: |
+          set -euo pipefail
+          if [[ ! -f detekt-baseline.xml ]]; then
+            ./gradlew :app:detektBaseline --stacktrace
+          fi
+          test -s detekt-baseline.xml
+
+      - name: Report Detekt baseline count
+        id: baseline
+        run: |
+          count="$(grep -c '<ID>' detekt-baseline.xml || true)"
+          echo "Initial Detekt baseline findings: $count"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+      - name: Run ktlintCheck
+        run: ./gradlew ktlintCheck --stacktrace
+
+      - name: Run Detekt
+        if: always()
+        run: ./gradlew :app:detekt --stacktrace
+
+      - name: Print ktlint report for initial baseline
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -d app/build/reports/ktlint ]]; then
+            find app/build/reports/ktlint -type f -print -exec cat {} +
+          else
+            echo "No ktlint report directory was generated."
+          fi
+
+      - name: Upload Detekt baseline and reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: detekt-baseline-initial
+          path: |
+            detekt-baseline.xml
+            app/build/reports/detekt/
+            app/build/reports/ktlint/
+          if-no-files-found: warn
+          retention-days: 7

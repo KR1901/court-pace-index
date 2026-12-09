@@ -1,7 +1,7 @@
 package ink.courtpace.index.core.data
 
-import ink.courtpace.index.core.model.Metric
 import ink.courtpace.index.core.model.LiveEvent
+import ink.courtpace.index.core.model.Metric
 import ink.courtpace.index.core.model.PaceDataset
 import ink.courtpace.index.core.model.PaceReading
 import ink.courtpace.index.core.model.Surface

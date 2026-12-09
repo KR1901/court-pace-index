@@ -2,9 +2,9 @@ package ink.courtpace.index.core
 
 import ink.courtpace.index.core.data.DatasetPolicy
 import ink.courtpace.index.core.data.PaceData
-import ink.courtpace.index.core.model.PaceDataset
-import ink.courtpace.index.core.model.LiveEvent
 import ink.courtpace.index.core.model.Level
+import ink.courtpace.index.core.model.LiveEvent
+import ink.courtpace.index.core.model.PaceDataset
 import ink.courtpace.index.core.model.Surface
 import ink.courtpace.index.core.model.Tournament
 import org.junit.Assert.assertEquals

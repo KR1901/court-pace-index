@@ -2,6 +2,20 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ktlint)
+    alias(libs.plugins.detekt)
+}
+
+ktlint {
+    version.set(libs.versions.ktlintEngine.get())
+    baseline.set(file("config/ktlint/baseline.xml"))
+}
+
+detekt {
+    config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
+    buildUponDefaultConfig = true
+    allRules = false
+    baseline = file("$rootDir/detekt-baseline.xml")
 }
 
 // Read through providers so the configuration cache invalidates when these change.
@@ -9,20 +23,25 @@ val keystorePath: String? = providers.environmentVariable("COURT_PACE_KEYSTORE")
 val keystorePass: String? = providers.environmentVariable("COURT_PACE_KEYSTORE_PASSWORD").orNull
 val keyAliasName: String? = providers.environmentVariable("COURT_PACE_KEY_ALIAS").orNull
 val keyPass: String? = providers.environmentVariable("COURT_PACE_KEY_PASSWORD").orNull
-val hasReleaseSigning = keystorePath != null && keystorePass != null &&
-    keyAliasName != null && keyPass != null && file(keystorePath).exists()
+val hasReleaseSigning =
+    keystorePath != null && keystorePass != null &&
+        keyAliasName != null && keyPass != null && file(keystorePath).exists()
 
 // R8 is on by default. Small build machines can pass -Pcourtpace.minify=false to skip it;
 // CI and normal developer machines should leave this alone.
-val minifyRelease: Boolean = providers.gradleProperty("courtpace.minify").orNull
-    ?.toBooleanStrictOrNull() ?: true
+val minifyRelease: Boolean =
+    providers
+        .gradleProperty("courtpace.minify")
+        .orNull
+        ?.toBooleanStrictOrNull() ?: true
 
 android {
     namespace = "ink.courtpace.index"
     compileSdk {
-        version = release(37) {
-            minorApiLevel = 2
-        }
+        version =
+            release(37) {
+                minorApiLevel = 2
+            }
     }
 
 // Use the app's canonical package identity; distribution channel is not part of the package name.
@@ -63,11 +82,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = if (hasReleaseSigning) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            signingConfig =
+                if (hasReleaseSigning) {
+                    signingConfigs.getByName("release")
+                } else {
+                    signingConfigs.getByName("debug")
+                }
         }
     }
 
@@ -133,5 +153,4 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
-
 }

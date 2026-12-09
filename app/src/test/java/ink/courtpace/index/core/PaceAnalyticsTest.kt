@@ -4,9 +4,9 @@ import ink.courtpace.index.core.analytics.PaceAnalytics
 import ink.courtpace.index.core.data.PaceData
 import ink.courtpace.index.core.model.DatasetMeta
 import ink.courtpace.index.core.model.Metric
+import ink.courtpace.index.core.model.PaceCategory
 import ink.courtpace.index.core.model.PaceDataset
 import ink.courtpace.index.core.model.PaceReading
-import ink.courtpace.index.core.model.PaceCategory
 import ink.courtpace.index.core.model.SpeedBand
 import ink.courtpace.index.core.model.Surface
 import org.junit.Assert.assertEquals
