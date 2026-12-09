@@ -305,7 +305,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -d app/build/reports/ktlint ]]; then
-            find app/build/reports/ktlint -type f -print -exec cat {} \\;
+            find app/build/reports/ktlint -type f -print -exec cat {} +
           else
             echo "No ktlint report directory was generated."
           fi
@@ -318,5 +318,6 @@ jobs:
           path: |
             detekt-baseline.xml
             app/build/reports/detekt/
+            app/build/reports/ktlint/
           if-no-files-found: warn
           retention-days: 7
