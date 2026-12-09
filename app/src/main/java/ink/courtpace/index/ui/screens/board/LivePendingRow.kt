@@ -31,12 +31,12 @@ import ink.courtpace.index.ui.theme.PaceTheme
 private const val MAX_DISPLAYED_ADJUSTMENT_ISSUES = 4
 private const val PERCENTAGE_SCALE = 100
 
-// Keep the multi-branch status summary together so every live-data state is rendered consistently.
-@Suppress("detekt:CyclomaticComplexMethod")
 /**
  * An event being played right now that has no rating yet. It is listed rather than hidden,
  * and it says why there is no number instead of showing a placeholder that looks like data.
  */
+@Suppress("detekt:CyclomaticComplexMethod")
+// Keep the multi-branch status summary together so every live-data state is rendered consistently.
 @Composable
 internal fun LivePendingRow(
     tournament: Tournament,
