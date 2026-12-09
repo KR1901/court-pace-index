@@ -315,7 +315,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.COURT_PACE_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.COURT_PACE_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.COURT_PACE_KEY_PASSWORD }}
-          EXPECTED_CERT_SHA256: "b926c85062406061557bd1557c2edaa3f7710189ac4084c0a4cecb363c9223e9"
+          EXPECTED_CERT_SHA256: "6c7e48eb7459fefabf58632bc4dddfdd5a1726fc7c60107e7c5f4923dd46323e"
         run: |
           set -euo pipefail
           keyfile="$RUNNER_TEMP/court-pace-release-v1.jks"
@@ -380,7 +380,7 @@ jobs:
           signature_report="$("$build_tools/apksigner" verify --verbose --print-certs "$apk")"
           printf '%s\\n' "$signature_report"
           actual_signer="$(printf '%s\\n' "$signature_report" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')"
-          expected_signer="b926c85062406061557bd1557c2edaa3f7710189ac4084c0a4cecb363c9223e9"
+          expected_signer="6c7e48eb7459fefabf58632bc4dddfdd5a1726fc7c60107e7c5f4923dd46323e"
           if [[ "$actual_signer" != "$expected_signer" ]]; then
             echo "::error::APK signer fingerprint does not match the pinned release certificate."
             exit 1
