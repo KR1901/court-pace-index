@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   cleanup:
-    if: \${{ github.repository == 'KR1901/court-pace-index' }}
+    if: ${{ github.repository == 'KR1901/court-pace-index' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -135,11 +135,11 @@ jobs:
               byReason.set(reason, (byReason.get(reason) || 0) + 1);
             }
             core.info(
-              \`Run inventory: \${runs.length}; completed: \${completed.length}; \` +
-              \`scheduled for deletion: \${deletions.size}.\`
+              `Run inventory: ${runs.length}; completed: ${completed.length}; ` +
+              `scheduled for deletion: ${deletions.size}.`
             );
             for (const [reason, count] of byReason) {
-              core.info(\`Run policy — \${reason}: \${count}.\`);
+              core.info(`Run policy — ${reason}: ${count}.`);
             }
 
             let deletedRuns = 0;
@@ -154,7 +154,7 @@ jobs:
                   removed = true;
                   deletedRuns += 1;
                   if (deletedRuns % 25 === 0) {
-                    core.info(\`Deleted \${deletedRuns} workflow runs so far.\`);
+                    core.info(`Deleted ${deletedRuns} workflow runs so far.`);
                     await new Promise((resolve) => setTimeout(resolve, 500));
                   }
                 } catch (error) {
@@ -168,12 +168,12 @@ jobs:
                   ) {
                     const delay = 2000 * (2 ** attempt);
                     core.warning(
-                      \`Temporary GitHub API error deleting run \${run.id} (\${status}); retrying in \${delay} ms.\`
+                      `Temporary GitHub API error deleting run ${run.id} (${status}); retrying in ${delay} ms.`
                     );
                     await new Promise((resolve) => setTimeout(resolve, delay));
                   } else {
                     throw new Error(
-                      \`Could not delete workflow run \${run.id} (\${run.name}; \${reason}): \${error.message}\`
+                      `Could not delete workflow run ${run.id} (${run.name}; ${reason}): ${error.message}`
                     );
                   }
                 }
@@ -242,7 +242,7 @@ jobs:
                 if ([404, 410].includes(status)) continue;
                 if ([429, 500, 502, 503, 504].includes(status)) {
                   core.warning(
-                    \`Temporary artifact API error deleting \${artifact.id}; it will be retried on the next daily run.\`
+                    `Temporary artifact API error deleting ${artifact.id}; it will be retried on the next daily run.`
                   );
                   continue;
                 }
@@ -267,17 +267,17 @@ jobs:
                 ["Already-missing runs", String(missingRuns)],
                 ["Active artifacts before cleanup", String(artifactsBefore.length)],
                 ["Artifacts deleted directly", String(deletedArtifacts)],
-                ["Artifact storage before cleanup", \`\${mib(beforeBytes)} MiB\`],
-                ["Artifact storage after cleanup", \`\${mib(afterBytes)} MiB\`],
-                ["Observed storage reduction", \`\${releasedMiB} MiB\`],
+                ["Artifact storage before cleanup", `${mib(beforeBytes)} MiB`],
+                ["Artifact storage after cleanup", `${mib(afterBytes)} MiB`],
+                ["Observed storage reduction", `${releasedMiB} MiB`],
               ])
               .addRaw(
                 "Production release runs are preserved. Active runs are never deleted. " +
                 "Unknown artifact types are preserved. " +
-                "Successful research report artifacts retain the latest copy by artifact name.\\n"
+                "Successful research report artifacts retain the latest copy by artifact name.\n"
               )
               .write();
 
             core.info(
-              \`Cleanup complete: \${deletedRuns} runs deleted, \${deletedArtifacts} artifacts deleted, \${releasedMiB} MiB observed reduction.\`
+              `Cleanup complete: ${deletedRuns} runs deleted, ${deletedArtifacts} artifacts deleted, ${releasedMiB} MiB observed reduction.`
             );
