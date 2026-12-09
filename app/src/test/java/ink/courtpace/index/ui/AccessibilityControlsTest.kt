@@ -31,9 +31,9 @@ import ink.courtpace.index.ui.theme.DefaultAccent
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import kotlin.math.abs
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
