@@ -3,13 +3,13 @@ package ink.courtpace.index.core
 import ink.courtpace.index.core.data.DatasetPolicy
 import ink.courtpace.index.core.data.PaceData
 import ink.courtpace.index.core.data.isCurrentLiveEvent
-import ink.courtpace.index.core.model.Metric
 import ink.courtpace.index.core.model.LiveEvent
+import ink.courtpace.index.core.model.Metric
 import ink.courtpace.index.core.model.PaceReading
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 /**
  * Guards the bundled dataset itself: a typo in a tournament id, a value off by a factor of
