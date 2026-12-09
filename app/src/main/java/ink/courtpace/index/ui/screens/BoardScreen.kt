@@ -373,7 +373,6 @@ fun BoardScreen(
     }
 }
 
-/** Small circular action that checks the project's published copy for a newer dataset. */
 /** 2026-11-02 -> 2 Nov, so the row reads like prose rather than a timestamp. */
 internal fun prettyDate(iso: String): String = runCatching {
     val date = java.time.LocalDate.parse(iso)
