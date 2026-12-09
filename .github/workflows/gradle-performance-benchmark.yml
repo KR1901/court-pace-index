@@ -57,10 +57,10 @@ jobs:
 
           variants = [
               ("baseline", None, 3),
-              ("parallel_true", ("org.gradle.parallel", "true"), 1),
-              ("workers_max_4", ("org.gradle.workers.max", "4"), 1),
-              ("kotlin_daemon", ("kotlin.compiler.execution.strategy", "daemon"), 1),
-              ("remove_serial_gc", ("remove_serial_gc", None), 1),
+              ("parallel_true", ("org.gradle.parallel", "true"), 3),
+              ("workers_max_4", ("org.gradle.workers.max", "4"), 3),
+              ("kotlin_daemon", ("kotlin.compiler.execution.strategy", "daemon"), 3),
+              ("remove_serial_gc", ("remove_serial_gc", None), 3),
           ]
 
           results = []
