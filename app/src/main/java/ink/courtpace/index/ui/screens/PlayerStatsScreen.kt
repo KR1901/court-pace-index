@@ -547,7 +547,8 @@ fun PlayerStatsScreen(
                     .takeIf { it > 0 }
                     ?.let { count ->
                         " " + count +
-                            " ranking row(s) in the selected cohort could not be matched to a stable ATP/TML player ID and are excluded from player-level height calculations."
+                            " ranking row(s) in the selected cohort could not be matched to a stable ATP/TML " +
+                                "player ID and are excluded from player-level height calculations."
                     }.orEmpty()
             val unresolvedExamples =
                 heightResult.unresolvedDetails.take(5).joinToString(" · ") { row ->
@@ -674,9 +675,13 @@ fun PlayerStatsScreen(
                     GlassNote(
                         text =
                             if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
-                                "Group percentages are pooled from all eligible games in the group, not averaged across player percentages. Results include completed ATP Tour main-draw, ATP Challenger main-draw and ATP Tour qualifying singles matches. Missing heights and missing match statistics are not imputed."
+                                "Group percentages are pooled from all eligible games in the group, not averaged across player percentages. " +
+                                    "Results include completed ATP Tour main-draw, ATP Challenger main-draw and ATP Tour " +
+                                    "qualifying singles matches. Missing heights and missing match statistics are not imputed."
                             } else {
-                                "Group percentages are pooled from all eligible games in the group, not averaged across player percentages. Results show completed ATP Tour main-draw singles matches only. Missing heights and missing match statistics are not imputed."
+                                "Group percentages are pooled from all eligible games in the group, not averaged across player percentages. " +
+                                    "Results show completed ATP Tour main-draw singles matches only. " +
+                                    "Missing heights and missing match statistics are not imputed."
                             },
                     )
                 }
