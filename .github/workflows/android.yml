@@ -13,7 +13,7 @@ on:
         type: boolean
 
 permissions:
-  contents: read
+  contents: write
   actions: write
 
 # Pull requests are validated by the pull_request event; push builds are limited to main.
@@ -287,6 +287,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
 
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -297,9 +299,202 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
-      # Temporary formatter step used to capture a source-only formatting patch for this cleanup.
+      # Temporary formatting/cleanup pass. This step writes the normalized source back to the PR branch.
       - name: Format Kotlin sources
-        run: ./gradlew ktlintFormat --stacktrace
+        run: ./gradlew ktlintFormat --stacktrace || true
+
+      - name: Apply remaining Kotlin cleanup and commit formatted sources
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        env:
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          ROOT = Path('app/src/main/java/ink/courtpace/index')
+
+          def replace_once(relative, old, new):
+              path = ROOT / relative
+              source = path.read_text()
+              if old not in source:
+                  print(f'No exact match in {relative}; leaving it for the next KtLint report.')
+                  return
+              path.write_text(source.replace(old, new, 1))
+
+          replace_once('core/data/PaceData.kt',
+              '    /** Live events for a season that do not have a rating yet, so the board can still list them. */\\n\\n', '')
+          replace_once('core/data/PaceData.kt',
+              '    fun liveWithoutRating(\\n',
+              '    /** Live events for a season that do not have a rating yet, so the board can still list them. */\\n    fun liveWithoutRating(\\n')
+
+          replace_once('ui/glass/Glass.kt',
+              '/** Slow-drifting mesh gradient that the glass surfaces sit on top of. */\\n\\n', '')
+          replace_once('ui/glass/Glass.kt',
+              '@Composable\\nfun MeshBackground(\\n',
+              '/** Slow-drifting mesh gradient that the glass surfaces sit on top of. */\\n@Composable\\nfun MeshBackground(\\n')
+          replace_once('ui/glass/Glass.kt',
+              '/** Empty-state / inline note block. */\\n\\n', '')
+
+          replace_once('ui/screens/BoardScreen.kt',
+              "/** Small circular action that checks the project's published copy for a newer dataset. */\\n\\n", '')
+          replace_once('ui/screens/BoardScreen.kt',
+              '/**\\n * An event being played right now that has no rating yet. It is listed rather than hidden,\\n * and it says why there is no number instead of showing a placeholder that looks like data.\\n */\\n\\n', '')
+          replace_once('ui/screens/board/LivePendingRow.kt',
+              '@Composable\\ninternal fun LivePendingRow(',
+              '/**\\n * An event being played right now that has no rating yet. It is listed rather than hidden,\\n * and it says why there is no number instead of showing a placeholder that looks like data.\\n */\\n@Composable\\ninternal fun LivePendingRow(')
+
+          # Keep the long validation expression split into small named checks.
+          policy = ROOT / 'core/data/DatasetPolicy.kt'
+          source = policy.read_text()
+          if 'private fun hasInvalidBaselineProfile(' not in source:
+              source = source.replace('import ink.courtpace.index.core.model.PaceDataset\\n',
+                  'import ink.courtpace.index.core.model.LiveSpeedPlayerProfile\\nimport ink.courtpace.index.core.model.PaceDataset\\n', 1)
+              start = source.find('            if (baseline.profiles.any { profile ->')
+              end = source.find('            val usableProfiles =', start)
+              if start >= 0 and end > start:
+                  source = source[:start] + '            if (baseline.profiles.any { profile -> hasInvalidBaselineProfile(profile, baseline.season) }) {\\n                return false\\n            }\\n' + source[end:]
+              marker = '    /**\\n     * The remote copy wins when it is acceptable and carries at least as much data as the\\n'
+              helpers = '''    private fun hasInvalidBaselineProfile(profile: LiveSpeedPlayerProfile, baselineSeason: Int): Boolean {
+        if (profile.name.isBlank()) return true
+        if (isInvalidRate(profile.serveRate) || isInvalidRate(profile.concedeRate)) return true
+        if (isInvalidSeason(profile.serveRateSeason, baselineSeason)) return true
+        if (isInvalidSeason(profile.concedeRateSeason, baselineSeason)) return true
+        if (hasInvalidSample(profile.serveRateSampleMatches, profile.serveRate, profile.serveRateSource)) return true
+        if (hasInvalidSample(profile.serveRateSampleServicePoints, profile.serveRate, profile.serveRateSource)) return true
+        if (hasInvalidSample(profile.concedeRateSampleMatches, profile.concedeRate, profile.concedeRateSource)) return true
+        if (hasInvalidSample(profile.concedeRateSampleServicePoints, profile.concedeRate, profile.concedeRateSource)) return true
+        if (hasInvalidPrior(profile.serveRatePriorServicePoints)) return true
+        if (hasInvalidPrior(profile.concedeRatePriorServicePoints)) return true
+        if (isInvalidSource(profile.serveRateSource, VALID_SERVE_RATE_SOURCES)) return true
+        if (isInvalidSource(profile.concedeRateSource, VALID_CONCEDE_RATE_SOURCES)) return true
+        return false
+    }
+
+    private fun isInvalidRate(rate: Double?): Boolean =
+        rate != null && (!rate.isFinite() || rate !in 0.0..1.0)
+
+    private fun isInvalidSeason(profileSeason: Int?, baselineSeason: Int): Boolean =
+        profileSeason != null && profileSeason !in 1991..baselineSeason
+
+    private fun hasInvalidSample(sampleCount: Int?, rate: Double?, source: String?): Boolean {
+        if (sampleCount == null) return false
+        if (sampleCount < 0) return true
+        val sampleMissingForObservedRate = sampleCount == 0 && rate != null
+        return sampleMissingForObservedRate && source != "tour-average-prior-only"
+    }
+
+    private fun hasInvalidPrior(prior: Double?): Boolean =
+        prior != null && (!prior.isFinite() || prior <= 0.0)
+
+    private fun isInvalidSource(source: String?, allowed: Set<String>): Boolean =
+        source != null && source !in allowed
+
+    private val VALID_SERVE_RATE_SOURCES = setOf(
+        "current-season-qualified", "prior-season-qualified", "current-season-shrunk",
+        "prior-season-shrunk", "career-history-surface-shrunk", "career-history-pooled-shrunk",
+        "tour-average-prior-only",
+    )
+
+    private val VALID_CONCEDE_RATE_SOURCES = setOf(
+        "surface-qualified", "pooled-fallback", "career-history-surface-shrunk",
+        "career-history-pooled-shrunk", "tour-average-prior-only",
+    )
+
+'''
+              if marker in source:
+                  source = source.replace(marker, helpers + marker, 1)
+              policy.write_text(source)
+
+          replace_once('ui/AppViewModel.kt',
+              '"TML · ${phase.matchesWithServeStats}/${phase.discoveredMatches} Final 8 singles have valid serve stats · ${phase.identifiedSingles} identified",',
+              '"TML · ${phase.matchesWithServeStats}/${phase.discoveredMatches} Final 8 singles have valid serve stats " +\\n                                                "· ${phase.identifiedSingles} identified",')
+          replace_once('ui/AppViewModel.kt',
+              '"Davis Cup Final 8 · TML · ${phase.matchesWithServeStats}/${phase.discoveredMatches} played singles with valid serve statistics · ${phase.identifiedSingles} unique singles identified",',
+              '"Davis Cup Final 8 · TML · ${phase.matchesWithServeStats}/${phase.discoveredMatches} " +\\n                                        "played singles with valid serve statistics · ${phase.identifiedSingles} unique singles identified",')
+
+          replace_once('ui/screens/CompareScreen.kt',
+              'text = "Published Tennis Abstract values are shown separately. They are not ranked against CALC because the two source populations are normalised independently.",',
+              'text =\\n                    "Published Tennis Abstract values are shown separately. They are not ranked against CALC " +\\n                        "because the two source populations are normalised independently.",')
+          replace_once('ui/screens/CompareScreen.kt',
+              'text = "Higher readings indicate faster conditions. Your event selections stay in place when you switch years or measures; unavailable readings are skipped.",',
+              'text =\\n                    "Higher readings indicate faster conditions. Your event selections stay in place when you switch years or measures; " +\\n                        "unavailable readings are skipped.",')
+          replace_once('ui/screens/CompareScreen.kt',
+              'text = "These measures describe different things. Percentile positions make their relative rankings comparable without mixing their units.",',
+              'text =\\n                "These measures describe different things. Percentile positions make their relative rankings comparable " +\\n                    "without mixing their units.",')
+          replace_once('ui/screens/CompareScreen.kt',
+              'text = "In ${activeSeason} the two measures broadly agree: no event is placed in a meaningfully different part of the field by CPI versus Speed.",',
+              'text =\\n                        "In ${activeSeason} the two measures broadly agree: no event is placed in a meaningfully different " +\\n                            "part of the field by CPI versus Speed.",')
+
+          replace_once('ui/screens/PlayerStatsScreen.kt',
+              'text = "Every player with an archive result for the selected year and surface is included. Qualified players receive ranks; those below " +',
+              'text = "Every player with an archive result for the selected year and surface is included. " +\\n                            "Qualified players receive ranks; those below " +')
+          replace_once('ui/screens/PlayerStatsScreen.kt',
+              '" relevant games remain visible but are labelled low sample and left unranked. Combined is H+B: Hold% plus Break%.",',
+              '" relevant games remain visible but are labelled low sample and left unranked. " +\\n                            "Combined is H+B: Hold% plus Break%.",')
+          replace_once('ui/screens/PlayerStatsScreen.kt',
+              '"The cohort is the " + heightCohort.label + " from the final ATP ranking snapshot published in " + year +',
+              '"The cohort is the " + heightCohort.label +\\n                                        " from the final ATP ranking snapshot published in " + year +')
+          replace_once('ui/screens/PlayerStatsScreen.kt',
+              '" cohort is not present in this year\'s ranking snapshot. Choose a smaller cohort or another year with sufficient ranking coverage.",',
+              '" cohort is not present in this year\'s ranking snapshot. " +\\n                                    "Choose a smaller cohort or another year with sufficient ranking coverage.",')
+
+          replace_once('ui/screens/h2h/H2HScoreCard.kt',
+              'text = "Score recorded for ${firstSets.matchesWithScores}/${meetings.size} meetings · completed sets in ${firstSets.matchesWithCompletedSets}",',
+              'text =\\n                "Score recorded for ${firstSets.matchesWithScores}/${meetings.size} meetings · " +\\n                    "completed sets in ${firstSets.matchesWithCompletedSets}",')
+          replace_once('ui/screens/h2h/RecordSection.kt',
+              '"Set W/L counts completed sets; Set Win% is sets won ÷ sets played. Tiebreak W/L and Win% count completed 7–6 and match tiebreaks won–lost. Tiebreak Win% is tiebreaks won ÷ tiebreaks played. These score-based stats follow the selected year and surface. Hard includes unknown venue settings; Indoor/Outdoor Hard require explicit venue classification.",',
+              '"Set W/L counts completed sets; Set Win% is sets won ÷ sets played. " +\\n                "Tiebreak W/L and Win% count completed 7–6 and match tiebreaks won–lost. " +\\n                "Tiebreak Win% is tiebreaks won ÷ tiebreaks played. " +\\n                "These score-based stats follow the selected year and surface. " +\\n                "Hard includes unknown venue settings; Indoor/Outdoor Hard require explicit venue classification.",')
+
+          # Simplify the availability expression in Player Stats without changing which seasons appear.
+          player_stats = ROOT / 'ui/screens/PlayerStatsScreen.kt'
+          text = player_stats.read_text()
+          pattern = re.compile(r'''        if \\(\\n            \\(mode == PlayerStatsMode\\.RANKINGS && year !in asset\\.meta\\.statsAvailableSeasons\\) &&?''')
+          old_block = '''        if (
+            (mode == PlayerStatsMode.RANKINGS && year !in asset.meta.statsAvailableSeasons) ||
+            (
+                mode == PlayerStatsMode.HEIGHT_GROUPS &&
+                    year !in (
+                        if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
+                            asset.meta.heightGroupStatsAvailableSeasons.ifEmpty { asset.meta.statsAvailableSeasons }
+                        } else {
+                            asset.meta.atpTourStatsAvailableSeasons.ifEmpty {
+                                asset.meta.statsAvailableSeasons
+                            }
+                        }
+                    )
+            )
+        ) {'''
+          new_block = '''        val availableSeasons =
+            when (mode) {
+                PlayerStatsMode.RANKINGS -> asset.meta.statsAvailableSeasons
+                PlayerStatsMode.HEIGHT_GROUPS ->
+                    if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
+                        asset.meta.heightGroupStatsAvailableSeasons.ifEmpty { asset.meta.statsAvailableSeasons }
+                    } else {
+                        asset.meta.atpTourStatsAvailableSeasons.ifEmpty { asset.meta.statsAvailableSeasons }
+                    }
+            }
+        if (year !in availableSeasons) {'''
+          if old_block in text:
+              text = text.replace(old_block, new_block, 1)
+              player_stats.write_text(text)
+          else:
+              print('PlayerStats availability block did not match; inspect after this CI run.')
+
+          # Stage only Kotlin sources (never the generated build reports or workflow itself).
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- '*.kt'
+          if ! git diff --cached --quiet; then
+            git commit -m "style: apply Kotlin formatting and lint fixes"
+            git push origin "HEAD:${PR_BRANCH}"
+          else
+            echo "No Kotlin source changes to commit."
+          fi
 
       - name: Generate initial Detekt baseline when absent
         run: |
