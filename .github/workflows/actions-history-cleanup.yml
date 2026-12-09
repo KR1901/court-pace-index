@@ -1,0 +1,283 @@
+name: Actions history cleanup
+
+on:
+  # Apply the policy immediately when it changes, then maintain it daily.
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/actions-history-cleanup.yml"
+      - "docs/WORKFLOW_MAINTENANCE.md"
+  schedule:
+    - cron: "15 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: actions-history-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    if: ${{ github.repository == 'KR1901/court-pace-index' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Apply guarded workflow-run and artifact retention
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const DAY = 24 * 60 * 60 * 1000;
+            const now = Date.now();
+            const olderThan = (run, days) =>
+              now - Date.parse(run.created_at) >= days * DAY;
+            const activeReleaseShas = new Set();
+            const openPulls = await github.paginate(github.rest.pulls.list, {
+              owner, repo, state: "open", per_page: 100,
+            });
+            const openPrHeadShas = new Set(
+              openPulls.map((pull) => pull.head?.sha).filter(Boolean)
+            );
+
+            // One complete inventory means the rules are applied consistently
+            // across every workflow, rather than only the first page of history.
+            const runs = await github.paginate(
+              github.rest.actions.listWorkflowRunsForRepo,
+              { owner, repo, per_page: 100 },
+            );
+            for (const run of runs) {
+              if (
+                run.name === "Release signed Android APK" &&
+                run.status !== "completed" &&
+                run.head_sha
+              ) {
+                activeReleaseShas.add(run.head_sha);
+              }
+            }
+
+            const deletions = new Map();
+            const schedule = (run, reason) => {
+              if (!run || run.id === context.runId || run.status !== "completed") return;
+              if (activeReleaseShas.has(run.head_sha)) return;
+              if (!deletions.has(run.id)) deletions.set(run.id, { run, reason });
+            };
+
+            const completed = runs.filter((run) => run.status === "completed");
+
+            // Explicit 1-day rules requested for the repository.
+            for (const run of completed) {
+              if (run.conclusion === "skipped" && olderThan(run, 1)) {
+                schedule(run, "skipped runs older than 1 day");
+              } else if (
+                run.name === "Android CI" &&
+                run.conclusion === "cancelled" &&
+                olderThan(run, 1)
+              ) {
+                schedule(run, "cancelled Android CI older than 1 day");
+              } else if (
+                run.event === "pull_request" &&
+                run.conclusion === "failure" &&
+                olderThan(run, 1)
+              ) {
+                schedule(run, "failed pull-request builds older than 1 day");
+              }
+            }
+
+            // Keep only the newest 20 successful production-branch Android CI runs.
+            const successfulMainAndroid = completed
+              .filter((run) =>
+                run.name === "Android CI" &&
+                run.event === "push" &&
+                run.head_branch === "main" &&
+                run.conclusion === "success"
+              )
+              .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+            for (const run of successfulMainAndroid.slice(20)) {
+              schedule(run, "successful main Android CI beyond newest 20");
+            }
+
+            // Keep successful Android PR validation for 14 days, except the head
+            // commit of any PR that is still open.
+            for (const run of completed) {
+              if (
+                run.name === "Android CI" &&
+                run.event === "pull_request" &&
+                run.conclusion === "success" &&
+                olderThan(run, 14) &&
+                !openPrHeadShas.has(run.head_sha)
+              ) {
+                schedule(run, "successful Android PR validation older than 14 days");
+              }
+            }
+
+            // Keep the newest 10 successful production data/snapshot refreshes per
+            // workflow. Never touch active runs or refreshes required by an active release.
+            const refreshNames = new Set([
+              "Refresh dataset",
+              "Refresh Player Stats",
+              "Publish app dataset snapshot",
+            ]);
+            for (const name of refreshNames) {
+              const successful = completed
+                .filter((run) => run.name === name && run.conclusion === "success")
+                .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+              for (const run of successful.slice(10)) {
+                schedule(run, "successful refresh beyond newest 10");
+              }
+            }
+
+            const byReason = new Map();
+            for (const { reason } of deletions.values()) {
+              byReason.set(reason, (byReason.get(reason) || 0) + 1);
+            }
+            core.info(
+              `Run inventory: ${runs.length}; completed: ${completed.length}; ` +
+              `scheduled for deletion: ${deletions.size}.`
+            );
+            for (const [reason, count] of byReason) {
+              core.info(`Run policy — ${reason}: ${count}.`);
+            }
+
+            let deletedRuns = 0;
+            let missingRuns = 0;
+            for (const { run, reason } of deletions.values()) {
+              let removed = false;
+              for (let attempt = 0; attempt < 4 && !removed; attempt += 1) {
+                try {
+                  await github.rest.actions.deleteWorkflowRun({
+                    owner, repo, run_id: run.id,
+                  });
+                  removed = true;
+                  deletedRuns += 1;
+                  if (deletedRuns % 25 === 0) {
+                    core.info(`Deleted ${deletedRuns} workflow runs so far.`);
+                    await new Promise((resolve) => setTimeout(resolve, 500));
+                  }
+                } catch (error) {
+                  const status = error.status || error.response?.status;
+                  if (status === 404) {
+                    missingRuns += 1;
+                    removed = true;
+                  } else if (
+                    [403, 429, 500, 502, 503, 504].includes(status) &&
+                    attempt < 3
+                  ) {
+                    const delay = 2000 * (2 ** attempt);
+                    core.warning(
+                      `Temporary GitHub API error deleting run ${run.id} (${status}); retrying in ${delay} ms.`
+                    );
+                    await new Promise((resolve) => setTimeout(resolve, delay));
+                  } else {
+                    throw new Error(
+                      `Could not delete workflow run ${run.id} (${run.name}; ${reason}): ${error.message}`
+                    );
+                  }
+                }
+              }
+            }
+
+            // Artifact policy: preserve the last 10 large rolling diagnostics and
+            // policy audits; one latest copy of each named research report; one
+            // optional debug APK; and remove any legacy signing-key recovery artifact.
+            const listArtifacts = () => github.paginate(
+              github.rest.actions.listArtifactsForRepo,
+              { owner, repo, per_page: 100 },
+            );
+            const artifactsBefore = (await listArtifacts()).filter((item) => !item.expired);
+            const beforeBytes = artifactsBefore.reduce(
+              (sum, item) => sum + (item.size_in_bytes || 0), 0
+            );
+            const keepCount = (name) => {
+              if (name.startsWith("court-pace-release-signing-key-v")) return 0;
+              if (name === "generated-dataset-and-test-diagnostics") return 10;
+              if (name === "dataset-policy-audit-current") return 10;
+              if (name === "court-pace-debug-apk") return 1;
+              const researchPrefixes = [
+                "court-pace-calc-methodology-research",
+                "chronological-loeo-study-",
+                "lower-tier-profile-backfill-",
+                "all-event-profile-coverage-",
+                "court-pace-ace-probability-calibration",
+                "lower-tier-profile-and-2026-forward-audit",
+                "court-pace-nextgen-sensitivity-study",
+                "court-pace-deep-calculation-audit",
+                "expected-aces-formula-comparison-",
+                "surface-specific-tier-backfill-",
+              ];
+              return researchPrefixes.some((prefix) => name.startsWith(prefix))
+                ? 1
+                : null; // Unknown/new artifact types are preserved by default.
+            };
+
+            const groups = new Map();
+            for (const artifact of artifactsBefore) {
+              if (!groups.has(artifact.name)) groups.set(artifact.name, []);
+              groups.get(artifact.name).push(artifact);
+            }
+            const artifactCandidates = [];
+            for (const [name, items] of groups) {
+              const limit = keepCount(name);
+              if (limit === null) continue;
+              const ordered = items.sort(
+                (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)
+              );
+              artifactCandidates.push(...ordered.slice(limit));
+            }
+
+            let deletedArtifacts = 0;
+            let deletedArtifactBytes = 0;
+            for (const artifact of artifactCandidates) {
+              try {
+                await github.rest.actions.deleteArtifact({
+                  owner, repo, artifact_id: artifact.id,
+                });
+                deletedArtifacts += 1;
+                deletedArtifactBytes += artifact.size_in_bytes || 0;
+              } catch (error) {
+                const status = error.status || error.response?.status;
+                if ([404, 410].includes(status)) continue;
+                if ([429, 500, 502, 503, 504].includes(status)) {
+                  core.warning(
+                    `Temporary artifact API error deleting ${artifact.id}; it will be retried on the next daily run.`
+                  );
+                  continue;
+                }
+                throw error;
+              }
+            }
+
+            const artifactsAfter = (await listArtifacts()).filter((item) => !item.expired);
+            const afterBytes = artifactsAfter.reduce(
+              (sum, item) => sum + (item.size_in_bytes || 0), 0
+            );
+            const mib = (bytes) => (bytes / (1024 * 1024)).toFixed(2);
+            const releasedMiB = mib(Math.max(0, beforeBytes - afterBytes));
+
+            await core.summary
+              .addHeading("Actions history cleanup")
+              .addTable([
+                [{ data: "Metric", header: true }, { data: "Result", header: true }],
+                ["Workflow runs scanned", String(runs.length)],
+                ["Completed runs scheduled for deletion", String(deletions.size)],
+                ["Workflow runs deleted", String(deletedRuns)],
+                ["Already-missing runs", String(missingRuns)],
+                ["Active artifacts before cleanup", String(artifactsBefore.length)],
+                ["Artifacts deleted directly", String(deletedArtifacts)],
+                ["Artifact storage before cleanup", `${mib(beforeBytes)} MiB`],
+                ["Artifact storage after cleanup", `${mib(afterBytes)} MiB`],
+                ["Observed storage reduction", `${releasedMiB} MiB`],
+              ])
+              .addRaw(
+                "Production release runs are preserved. Active runs are never deleted. " +
+                "Unknown artifact types are preserved. " +
+                "Successful research report artifacts retain the latest copy by artifact name.\n"
+              )
+              .write();
+
+            core.info(
+              `Cleanup complete: ${deletedRuns} runs deleted, ${deletedArtifacts} artifacts deleted, ${releasedMiB} MiB observed reduction.`
+            );
