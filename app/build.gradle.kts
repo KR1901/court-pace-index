@@ -1,4 +1,11 @@
 import java.security.MessageDigest
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
 
 plugins {
     alias(libs.plugins.android.application)
@@ -6,6 +13,46 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
+}
+
+abstract class GeneratePaceDatasetAsset : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sourceFile: RegularFileProperty
+
+    @get:OutputFile
+    abstract val outputFile: RegularFileProperty
+
+    @TaskAction
+    fun generate() {
+        val source = sourceFile.get().asFile
+        val destination = outputFile.get().asFile
+        check(source.isFile && source.length() > 0L) {
+            "Canonical pace dataset source is missing or empty: $source"
+        }
+
+        fun sha256(file: java.io.File): String {
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().buffered().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            return digest.digest().joinToString("") { byte -> byte.toUByte().toString(16).padStart(2, '0') }
+        }
+
+        val alreadyCurrent =
+            destination.isFile &&
+                destination.length() == source.length() &&
+                sha256(destination) == sha256(source)
+        if (!alreadyCurrent) {
+            destination.parentFile.mkdirs()
+            source.copyTo(destination, overwrite = true)
+        }
+    }
 }
 
 ktlint {
@@ -38,50 +85,17 @@ val minifyRelease: Boolean =
         ?.toBooleanStrictOrNull() ?: true
 
 // Generate the bundled pace asset from the single tracked data source.
-// The task is lazy and uses declared file inputs/outputs for configuration-cache support.
-val paceDatasetSource = rootProject.layout.projectDirectory.file("data/latest.json")
-val paceDatasetBundledAsset = layout.projectDirectory.file("src/main/assets/pace_dataset.json")
 val generatePaceDatasetAsset =
-    tasks.register("generatePaceDatasetAsset") {
-        inputs.file(paceDatasetSource)
-        outputs.file(paceDatasetBundledAsset)
-
-        doLast {
-            val source = paceDatasetSource.asFile
-            val destination = paceDatasetBundledAsset.asFile
-            check(source.isFile && source.length() > 0L) {
-                "Canonical pace dataset source is missing or empty: $source"
-            }
-
-            fun sha256(file: java.io.File): String {
-                val digest = MessageDigest.getInstance("SHA-256")
-                file.inputStream().buffered().use { input ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        digest.update(buffer, 0, count)
-                    }
-                }
-                return digest.digest().joinToString("") { byte -> byte.toUByte().toString(16).padStart(2, '0') }
-            }
-
-            val alreadyCurrent =
-                destination.isFile &&
-                    destination.length() == source.length() &&
-                    sha256(destination) == sha256(source)
-            if (!alreadyCurrent) {
-                destination.parentFile.mkdirs()
-                source.copyTo(destination, overwrite = true)
-            }
-        }
+    tasks.register<GeneratePaceDatasetAsset>("generatePaceDatasetAsset") {
+        sourceFile.set(rootProject.layout.projectDirectory.file("data/latest.json"))
+        outputFile.set(layout.projectDirectory.file("src/main/assets/pace_dataset.json"))
     }
 
 tasks.configureEach {
     if (
         name == "mergeDebugAssets" ||
         name == "mergeReleaseAssets" ||
-        name == "processDebugUnitTestJavaRes"
+        name == "compressDebugUnitTestJavaRes"
     ) {
         dependsOn(generatePaceDatasetAsset)
     }
