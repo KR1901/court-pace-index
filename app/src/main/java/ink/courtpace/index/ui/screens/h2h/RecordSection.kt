@@ -53,7 +53,11 @@ internal fun RecordSection(
             }
         }
         GlassNote(
-            "Set W/L counts completed sets; Set Win% is sets won ÷ sets played. Tiebreak W/L and Win% count completed 7–6 and match tiebreaks won–lost. Tiebreak Win% is tiebreaks won ÷ tiebreaks played. These score-based stats follow the selected year and surface. Hard includes unknown venue settings; Indoor/Outdoor Hard require explicit venue classification."
+            "Set W/L counts completed sets; Set Win% is sets won ÷ sets played. " +
+                "Tiebreak W/L and Win% count completed 7–6 and match tiebreaks won–lost. " +
+                "Tiebreak Win% is tiebreaks won ÷ tiebreaks played. " +
+                "These score-based stats follow the selected year and surface. " +
+                "Hard includes unknown venue settings; Indoor/Outdoor Hard require explicit venue classification."
         )
         GlassSurface(
             modifier = Modifier.fillMaxWidth(),
