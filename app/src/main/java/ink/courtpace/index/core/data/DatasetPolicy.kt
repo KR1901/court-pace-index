@@ -90,21 +90,23 @@ object DatasetPolicy {
     private fun hasInvalidBaselineProfile(
         profile: LiveSpeedPlayerProfile,
         baselineSeason: Int,
-    ): Boolean {
-        if (profile.name.isBlank()) return true
-        if (isInvalidRate(profile.serveRate) || isInvalidRate(profile.concedeRate)) return true
-        if (isInvalidSeason(profile.serveRateSeason, baselineSeason)) return true
-        if (isInvalidSeason(profile.concedeRateSeason, baselineSeason)) return true
-        if (hasInvalidSample(profile.serveRateSampleMatches, profile.serveRate, profile.serveRateSource)) return true
-        if (hasInvalidSample(profile.serveRateSampleServicePoints, profile.serveRate, profile.serveRateSource)) return true
-        if (hasInvalidSample(profile.concedeRateSampleMatches, profile.concedeRate, profile.concedeRateSource)) return true
-        if (hasInvalidSample(profile.concedeRateSampleServicePoints, profile.concedeRate, profile.concedeRateSource)) return true
-        if (hasInvalidPrior(profile.serveRatePriorServicePoints)) return true
-        if (hasInvalidPrior(profile.concedeRatePriorServicePoints)) return true
-        if (isInvalidSource(profile.serveRateSource, VALID_SERVE_RATE_SOURCES)) return true
-        if (isInvalidSource(profile.concedeRateSource, VALID_CONCEDE_RATE_SOURCES)) return true
-        return false
-    }
+    ): Boolean =
+        when {
+            profile.name.isBlank() -> true
+            isInvalidRate(profile.serveRate) -> true
+            isInvalidRate(profile.concedeRate) -> true
+            isInvalidSeason(profile.serveRateSeason, baselineSeason) -> true
+            isInvalidSeason(profile.concedeRateSeason, baselineSeason) -> true
+            hasInvalidSample(profile.serveRateSampleMatches, profile.serveRate, profile.serveRateSource) -> true
+            hasInvalidSample(profile.serveRateSampleServicePoints, profile.serveRate, profile.serveRateSource) -> true
+            hasInvalidSample(profile.concedeRateSampleMatches, profile.concedeRate, profile.concedeRateSource) -> true
+            hasInvalidSample(profile.concedeRateSampleServicePoints, profile.concedeRate, profile.concedeRateSource) -> true
+            hasInvalidPrior(profile.serveRatePriorServicePoints) -> true
+            hasInvalidPrior(profile.concedeRatePriorServicePoints) -> true
+            isInvalidSource(profile.serveRateSource, VALID_SERVE_RATE_SOURCES) -> true
+            isInvalidSource(profile.concedeRateSource, VALID_CONCEDE_RATE_SOURCES) -> true
+            else -> false
+        }
 
     private fun isInvalidRate(rate: Double?): Boolean = rate != null && (!rate.isFinite() || rate !in 0.0..1.0)
 
@@ -117,12 +119,13 @@ object DatasetPolicy {
         sampleCount: Int?,
         rate: Double?,
         source: String?,
-    ): Boolean {
-        if (sampleCount == null) return false
-        if (sampleCount < 0) return true
-        val sampleMissingForObservedRate = sampleCount == 0 && rate != null
-        return sampleMissingForObservedRate && source != "tour-average-prior-only"
-    }
+    ): Boolean =
+        when {
+            sampleCount == null -> false
+            sampleCount < 0 -> true
+            sampleCount == 0 && rate != null -> source != "tour-average-prior-only"
+            else -> false
+        }
 
     private fun hasInvalidPrior(prior: Double?): Boolean = prior != null && (!prior.isFinite() || prior <= 0.0)
 
