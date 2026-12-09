@@ -67,7 +67,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ink.courtpace.index.ui.theme.PaceTheme
 
-/** Slow-drifting mesh gradient that the glass surfaces sit on top of. */
 /** True when the system animation scale is off, so decoration must hold still. */
 @Composable
 fun rememberReduceMotion(): Boolean {
@@ -684,7 +683,6 @@ fun GlassTabBar(
 
 
 
-/** Empty-state / inline note block. */
 /**
  * Inline note. Deliberately not a glass pane: glass cannot sample other glass, and these sit
  * inside glass cards, so this is a plain inset with an accent rule.
