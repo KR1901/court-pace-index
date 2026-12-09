@@ -357,21 +357,17 @@ fun PlayerStatsScreen(
             }
         }
 
-        if (
-            (mode == PlayerStatsMode.RANKINGS && year !in asset.meta.statsAvailableSeasons) ||
-            (
-                mode == PlayerStatsMode.HEIGHT_GROUPS &&
-                    year !in (
-                        if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
-                            asset.meta.heightGroupStatsAvailableSeasons.ifEmpty { asset.meta.statsAvailableSeasons }
-                        } else {
-                            asset.meta.atpTourStatsAvailableSeasons.ifEmpty {
-                                asset.meta.statsAvailableSeasons
-                            }
-                        }
-                    )
-            )
-        ) {
+        val availableSeasons =
+            when (mode) {
+                PlayerStatsMode.RANKINGS -> asset.meta.statsAvailableSeasons
+                PlayerStatsMode.HEIGHT_GROUPS ->
+                    if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
+                        asset.meta.heightGroupStatsAvailableSeasons.ifEmpty { asset.meta.statsAvailableSeasons }
+                    } else {
+                        asset.meta.atpTourStatsAvailableSeasons.ifEmpty { asset.meta.statsAvailableSeasons }
+                    }
+            }
+        if (year !in availableSeasons) {
             item {
                 GlassNote(
                     text =
