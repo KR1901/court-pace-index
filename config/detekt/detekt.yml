@@ -4,9 +4,32 @@ config:
 
 naming:
   active: true
+  FunctionNaming:
+    # Compose Unit functions are intentionally named in PascalCase.
+    ignoreAnnotated:
+      - Composable
+  InvalidPackageDeclaration:
+    # These UI files deliberately share their feature package for internal visibility.
+    # The rule remains active for every other source folder.
+    excludes:
+      - '**/ui/glass/components/**/*.kt'
+      - '**/ui/screens/board/**/*.kt'
+      - '**/ui/screens/compare/**/*.kt'
+      - '**/ui/screens/h2h/**/*.kt'
+      - '**/ui/screens/playerstats/**/*.kt'
+
+complexity:
+  active: true
+  LongMethod:
+    # Declarative Compose functions naturally span UI layout blocks.
+    ignoreAnnotated:
+      - Composable
 
 style:
   active: true
+  MaxLineLength:
+    # Match KtLint's configured project line-length convention.
+    maxLineLength: 140
 
 potential-bugs:
   active: true
