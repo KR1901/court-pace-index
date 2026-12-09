@@ -4,12 +4,9 @@
 
 Player Stats is a separate calendar-year ATP Tour and Davis Cup singles statistics module. It does not reuse or modify CPI readings, tournament Surface Speed ratings, the live ATP calculation, its baseline, `PaceData`, or `AppViewModel`. The Android screen reads its own `player_stats.json` asset through `PlayerStatsRepository`.
 
-The independent builder is `tools/build_player_stats.py`. It downloads source CSVs into the temporary `.cache/player_stats/` directory and writes two byte-identical outputs:
+The independent builder is `tools/build_player_stats.py`. It downloads source CSVs into the temporary `.cache/player_stats/` directory and writes only `app/src/main/assets/player_stats.json`, the asset read by the Android app. The former `data/player_stats.json` repository copy was byte-identical but redundant because no runtime or build consumer reads it.
 
-- `data/player_stats.json`
-- `app/src/main/assets/player_stats.json`
-
-Raw CSVs and raw ranking API responses are not committed. The dedicated Player Stats workflow stages only these two JSON outputs; it does not run the CPI/Surface Speed data builders or change `pace_dataset.json` / `data/latest.json`.
+Raw CSVs and raw ranking API responses are not committed. The dedicated Player Stats workflow validates and stages only the bundled JSON asset; it does not run the CPI/Surface Speed data builders or change `pace_dataset.json` / `data/latest.json`.
 
 ## Player directory and calendar-year coverage
 
@@ -104,7 +101,7 @@ python3 -m unittest tools/test_build_player_stats.py -v
 python3 tools/build_player_stats.py
 ```
 
-The dedicated `.github/workflows/refresh-player-stats.yml` workflow tests the parser and formulas, validates every dated Top-100 and Top-1000 season cohort, including co-ranked players and source rank depth, verifies stable IDs and unique player-season rows, checks valid game numerators/denominators, confirms the height and archive-player counts, and verifies the two JSON outputs are byte-identical. It commits only `data/player_stats.json` and `app/src/main/assets/player_stats.json`. It never invokes `tools/compute_speed.py`, `tools/build_dataset.py` or updates the existing CPI/Surface Speed datasets.
+The dedicated `.github/workflows/refresh-player-stats.yml` workflow tests the parser and formulas, validates every dated Top-100 and Top-1000 season cohort, including co-ranked players and source rank depth, verifies stable IDs and unique player-season rows, checks valid game numerators/denominators, confirms the height and archive-player counts, and verifies that the bundled JSON asset is present and valid. It commits only `app/src/main/assets/player_stats.json`. It never invokes `tools/compute_speed.py`, `tools/build_dataset.py` or updates the existing CPI/Surface Speed datasets.
 
 The archive workflow runs weekly and refreshes the repository's generated Player Stats asset. The installed Android app does not need a new APK for current-season match updates.
 

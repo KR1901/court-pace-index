@@ -44,10 +44,7 @@ SACKMANN_ATP_PLAYERS_URL = (
 OFFICIAL_ATP_ID_OVERRIDES_PATH = ROOT / "tools" / "player_identity_overrides.json"
 OFFICIAL_ATP_PROFILE_BASE_URL = "https://www.atptour.com/en/players/-/"
 VERIFIED_PLAYER_HEIGHT_OVERRIDES_PATH = ROOT / "tools" / "player_height_overrides.json"
-OUTPUTS = (
-    ROOT / "data" / "player_stats.json",
-    ROOT / "app" / "src" / "main" / "assets" / "player_stats.json",
-)
+OUTPUT = ROOT / "app" / "src" / "main" / "assets" / "player_stats.json"
 DATA_SOURCE = "TennisMyLife ATP Match Database"
 DATA_SOURCE_URL = "https://stats.tennismylife.org/tennis-match-database"
 USER_AGENT = "CourtPaceIndex-PrivatePlayerStats/1.0 (personal research)"
@@ -1914,12 +1911,11 @@ def build() -> dict:
 def main() -> None:
     payload = build()
     encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n"
-    for path in OUTPUTS:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = path.with_suffix(path.suffix + ".tmp")
-        temporary.write_text(encoded, encoding="utf-8")
-        temporary.replace(path)
-        print(f"wrote {path}: {len(payload['players'])} players, {len(encoded)} bytes")
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    temporary = OUTPUT.with_suffix(OUTPUT.suffix + ".tmp")
+    temporary.write_text(encoded, encoding="utf-8")
+    temporary.replace(OUTPUT)
+    print(f"wrote {OUTPUT}: {len(payload['players'])} players, {len(encoded)} bytes")
     meta = payload["meta"]
     print(
         "player stats coverage: "
