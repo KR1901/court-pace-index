@@ -558,7 +558,8 @@ fun PlayerStatsScreen(
                                     " ranking list for " + year + " from " + snapshotProvider +
                                     ". Group performance uses match statistics from " + year + "."
                             else ->
-                                "The cohort is the " + heightCohort.label + " from the final ATP ranking snapshot published in " + year + " (" +
+                                "The cohort is the " + heightCohort.label +
+                                        " from the final ATP ranking snapshot published in " + year + " (" +
                                     (snapshotDate ?: snapshotDateValue.orEmpty()) +
                                     ") using " + snapshotProvider + ". Group performance uses match statistics from that same calendar year."
                         } + unresolvedNote,
@@ -589,7 +590,8 @@ fun PlayerStatsScreen(
             } else {
                 item {
                     EmptyPlayerStats(
-                        text = "The selected " + heightCohort.label + " cohort is not present in this year's ranking snapshot. Choose a smaller cohort or another year with sufficient ranking coverage.",
+                        text = "The selected " + heightCohort.label + " cohort is not present in this year's ranking snapshot. " +
+                                    "Choose a smaller cohort or another year with sufficient ranking coverage.",
                     )
                 }
             }
