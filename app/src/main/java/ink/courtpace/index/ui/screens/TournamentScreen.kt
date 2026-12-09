@@ -25,8 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,8 +34,8 @@ import ink.courtpace.index.core.analytics.PaceAnalytics
 import ink.courtpace.index.core.data.PaceData
 import ink.courtpace.index.core.live.AceRating
 import ink.courtpace.index.core.model.CalculationDiagnostics
-import ink.courtpace.index.core.model.SideRatioDiagnostic
 import ink.courtpace.index.core.model.Metric
+import ink.courtpace.index.core.model.SideRatioDiagnostic
 import ink.courtpace.index.core.model.Tournament
 import ink.courtpace.index.ui.components.ChartPoint
 import ink.courtpace.index.ui.components.ChartSeries
@@ -46,8 +46,8 @@ import ink.courtpace.index.ui.components.StatTile
 import ink.courtpace.index.ui.components.ValueBadge
 import ink.courtpace.index.ui.glass.GlassNote
 import ink.courtpace.index.ui.glass.GlassSurface
-import ink.courtpace.index.ui.glass.LocalTabBarInset
 import ink.courtpace.index.ui.glass.HairLine
+import ink.courtpace.index.ui.glass.LocalTabBarInset
 import ink.courtpace.index.ui.glass.SectionLabel
 import ink.courtpace.index.ui.glass.StatRow
 import ink.courtpace.index.ui.theme.PaceTheme
