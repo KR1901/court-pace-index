@@ -2,20 +2,21 @@ package ink.courtpace.index.ui
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ink.courtpace.index.core.Datasets
 import ink.courtpace.index.core.data.PaceData
+import ink.courtpace.index.core.model.Metric
 import ink.courtpace.index.core.playerstats.PlayerSeasonStats
 import ink.courtpace.index.core.playerstats.PlayerStatsBucket
 import ink.courtpace.index.core.playerstats.PlayerStatsData
@@ -23,12 +24,11 @@ import ink.courtpace.index.core.playerstats.PlayerStatsMeta
 import ink.courtpace.index.core.playerstats.PlayerStatsPlayer
 import ink.courtpace.index.core.playerstats.PlayerTop100SeasonRank
 import ink.courtpace.index.core.playerstats.PlayerTop100SeasonSnapshot
-import ink.courtpace.index.core.model.Metric
 import ink.courtpace.index.ui.glass.MeshBackground
 import ink.courtpace.index.ui.screens.BoardScreen
 import ink.courtpace.index.ui.screens.CompareScreen
-import ink.courtpace.index.ui.screens.MethodScreen
 import ink.courtpace.index.ui.screens.H2HScreen
+import ink.courtpace.index.ui.screens.MethodScreen
 import ink.courtpace.index.ui.screens.PlayerStatsScreen
 import ink.courtpace.index.ui.screens.SurfacesScreen
 import ink.courtpace.index.ui.screens.TournamentScreen
