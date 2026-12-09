@@ -1,0 +1,450 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:AtpEvents.kt:AtpEvents$startDate == null || endDate == null || startDate.isAfter(today) || endDate.isBefore(today)</ID>
+    <ID>ComplexCondition:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$firstAces &lt; 0 || secondAces &lt; 0 || firstAces &gt; firstPoints || secondAces &gt; secondPoints</ID>
+    <ID>ComplexCondition:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$p1 &lt;= 0 || p2 &lt;= 0 || a1 &lt; 0 || a2 &lt; 0 || a1 &gt; p1 || a2 &gt; p2</ID>
+    <ID>ComplexCondition:AtpStatsParser.kt:AceRating$!serveRate.isFinite() || serveRate &lt;= 0.0 || serveRate &gt;= 1.0 || !concedeRate.isFinite() || concedeRate &lt;= 0.0 || concedeRate &gt;= 1.0</ID>
+    <ID>ComplexCondition:AtpStatsParser.kt:AceRating$tourAceRate == null || !tourAceRate.isFinite() || tourAceRate &lt;= 0.0 || tourAceRate &gt;= 1.0</ID>
+    <ID>ComplexCondition:BoardScreen.kt:reading != null &amp;&amp; source == "computed" &amp;&amp; adjustedSides != null &amp;&amp; adjustedSides in 1 until PaceAnalytics.STABLE_SPEED_SAMPLE_SERVER_SIDES</ID>
+    <ID>ComplexCondition:DatasetPolicy.kt:DatasetPolicy$baseline.profiles.any { profile -&gt; profile.name.isBlank() || (profile.serveRate != null &amp;&amp; (!profile.serveRate.isFinite() || profile.serveRate !in 0.0..1.0)) || (profile.concedeRate != null &amp;&amp; (!profile.concedeRate.isFinite() || profile.concedeRate !in 0.0..1.0)) || (profile.serveRateSeason != null &amp;&amp; profile.serveRateSeason !in 1991..baseline.season) || (profile.concedeRateSeason != null &amp;&amp; profile.concedeRateSeason !in 1991..baseline.season) || (profile.serveRateSampleMatches != null &amp;&amp; (profile.serveRateSampleMatches &lt; 0 || (profile.serveRateSampleMatches == 0 &amp;&amp; profile.serveRate != null &amp;&amp; profile.serveRateSource != "tour-average-prior-only"))) || (profile.serveRateSampleServicePoints != null &amp;&amp; (profile.serveRateSampleServicePoints &lt; 0 || (profile.serveRateSampleServicePoints == 0 &amp;&amp; profile.serveRate != null &amp;&amp; profile.serveRateSource != "tour-average-prior-only"))) || (profile.concedeRateSampleMatches != null &amp;&amp; (profile.concedeRateSampleMatches &lt; 0 || (profile.concedeRateSampleMatches == 0 &amp;&amp; profile.concedeRate != null &amp;&amp; profile.concedeRateSource != "tour-average-prior-only"))) || (profile.concedeRateSampleServicePoints != null &amp;&amp; (profile.concedeRateSampleServicePoints &lt; 0 || (profile.concedeRateSampleServicePoints == 0 &amp;&amp; profile.concedeRate != null &amp;&amp; profile.concedeRateSource != "tour-average-prior-only"))) || (profile.serveRatePriorServicePoints != null &amp;&amp; (!profile.serveRatePriorServicePoints.isFinite() || profile.serveRatePriorServicePoints &lt;= 0.0)) || (profile.concedeRatePriorServicePoints != null &amp;&amp; (!profile.concedeRatePriorServicePoints.isFinite() || profile.concedeRatePriorServicePoints &lt;= 0.0)) || (profile.serveRateSource != null &amp;&amp; profile.serveRateSource !in setOf( "current-season-qualified", "prior-season-qualified", "current-season-shrunk", "prior-season-shrunk", "career-history-surface-shrunk", "career-history-pooled-shrunk", "tour-average-prior-only", )) || (profile.concedeRateSource != null &amp;&amp; profile.concedeRateSource !in setOf( "surface-qualified", "pooled-fallback", "career-history-surface-shrunk", "career-history-pooled-shrunk", "tour-average-prior-only", )) }</ID>
+    <ID>ComplexCondition:DatasetPolicy.kt:DatasetPolicy$baseline.season != dataset.meta.season || baseline.profileSeason !in (baseline.season - 1)..baseline.season || baseline.generated.isBlank() || baseline.profiles.size &lt; MIN_SPEED_BASELINE_PROFILES</ID>
+    <ID>ComplexCondition:LiveRatingCache.kt:CachedLiveRating$methodVersion != CURRENT_METHOD_VERSION || matches &lt;= 0 || discovered &lt; matches || total != discovered * 2 || adjusted &lt;= 0 || adjusted &gt; total || // Every parsed match contributes two candidate sides. If any are excluded, // their per-side diagnostics must survive the cache round-trip. This prevents // an older partial result (for example 50/98 from the former 0.5 cutoff) from // being restored as an unexplained current rating. adjusted + adjustmentIssues.size != matches * 2 || !speed.isFinite() || !rate.isFinite() || rate !in 0.0..1.0</ID>
+    <ID>ComplexCondition:MatchStatsStore.kt:MatchStatsStore.Companion$firstAces &lt; 0 || secondAces &lt; 0 || firstPoints &lt;= 0 || secondPoints &lt;= 0 || firstAces &gt; firstPoints || secondAces &gt; secondPoints</ID>
+    <ID>ComplexCondition:PlayerStatsAnalytics.kt:PlayerStatsAnalytics$cohort == HeightGroupCohort.TOP_100 &amp;&amp; (legacySnapshot != null || hasLegacyLiveCohort || hasLegacySeasonCohort)</ID>
+    <ID>ComplexCondition:PlayerStatsLiveAggregator.kt:PlayerStatsLiveAggregator$addedTourMatches == 0 &amp;&amp; enrichedTourMatches == 0 &amp;&amp; addedDavisCupMatches == 0 &amp;&amp; enrichedDavisCupMatches == 0 &amp;&amp; addedHeightMatches == 0 &amp;&amp; enrichedHeightMatches == 0 &amp;&amp; !venueMetadataChanged</ID>
+    <ID>ComplexCondition:PlayerStatsLiveAggregator.kt:PlayerStatsLiveAggregator$winnerId.isBlank() || loserId.isBlank() || winnerId == loserId || matchNumber.isBlank() || score.isBlank()</ID>
+    <ID>ComplexCondition:PlayerStatsScreen.kt:(mode == PlayerStatsMode.RANKINGS &amp;&amp; year !in asset.meta.statsAvailableSeasons) || (mode == PlayerStatsMode.HEIGHT_GROUPS &amp;&amp; year !in (if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) { asset.meta.heightGroupStatsAvailableSeasons.ifEmpty { asset.meta.statsAvailableSeasons } } else asset.meta.atpTourStatsAvailableSeasons.ifEmpty { asset.meta.statsAvailableSeasons }))</ID>
+    <ID>ComplexCondition:TmlDavisCupClient.kt:TmlDavisCupClient$row["tourney_level"] == "D" &amp;&amp; isDavisCupName(row["tourney_name"]) &amp;&amp; row["tourney_date"].orEmpty().take(4) == year.toString() &amp;&amp; row["winner_id"].orEmpty().isNotBlank() &amp;&amp; row["loser_id"].orEmpty().isNotBlank() &amp;&amp; !isDoubles(row)</ID>
+    <ID>ComplexCondition:TmlDavisCupClient.kt:TmlDavisCupClient$winnerAces &lt; 0 || loserAces &lt; 0 || winnerServicePoints &lt;= 0 || loserServicePoints &lt;= 0 || winnerAces &gt; winnerServicePoints || loserAces &gt; loserServicePoints</ID>
+    <ID>ComplexCondition:TournamentScreen.kt:speed != null &amp;&amp; speedSource == "computed" &amp;&amp; seasonReading?.adjustedServerSides != null &amp;&amp; seasonReading.adjustedServerSides in 1 until PaceAnalytics.STABLE_SPEED_SAMPLE_SERVER_SIDES</ID>
+    <ID>CyclomaticComplexMethod:AppNav.kt:@Composable fun CourtPaceRoot</ID>
+    <ID>CyclomaticComplexMethod:AppViewModel.kt:AppViewModel$private suspend fun refreshLivePace</ID>
+    <ID>CyclomaticComplexMethod:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$internal fun aggregateSetStatsRows: AtpMatchStats?</ID>
+    <ID>CyclomaticComplexMethod:AtpLiveClient.kt:AtpLiveClient$private suspend fun fetchAceRatingInternal: AceRating.Result</ID>
+    <ID>CyclomaticComplexMethod:AtpStatsParser.kt:AceRating$private fun evaluate: Evaluation</ID>
+    <ID>CyclomaticComplexMethod:AtpWebReader.kt:AtpWebReader$@SuppressLint("SetJavaScriptEnabled") suspend fun read: String?</ID>
+    <ID>CyclomaticComplexMethod:AtpWebReader.kt:AtpWebReader$@SuppressLint("SetJavaScriptEnabled") suspend fun readPageSource: String?</ID>
+    <ID>CyclomaticComplexMethod:BoardScreen.kt:@Composable fun BoardScreen</ID>
+    <ID>CyclomaticComplexMethod:BoardScreen.kt:@Composable private fun LivePendingRow</ID>
+    <ID>CyclomaticComplexMethod:Charts.kt:@Composable fun LineChart</ID>
+    <ID>CyclomaticComplexMethod:CompareScreen.kt:@Composable fun CompareScreen</ID>
+    <ID>CyclomaticComplexMethod:DatasetPolicy.kt:DatasetPolicy$fun isAcceptable: Boolean</ID>
+    <ID>CyclomaticComplexMethod:DatasetTest.kt:DatasetTest$@Test fun `calibrated readings lead and published values remain available as comparisons`</ID>
+    <ID>CyclomaticComplexMethod:DatasetTest.kt:DatasetTest$@Test fun `values sit inside plausible ranges`</ID>
+    <ID>CyclomaticComplexMethod:H2HAnalytics.kt:H2HAnalytics$fun setRecord: H2HSetRecord</ID>
+    <ID>CyclomaticComplexMethod:H2HScreen.kt:@Composable fun H2HScreen</ID>
+    <ID>CyclomaticComplexMethod:LiveRatingCache.kt:CachedLiveRating$fun toAceRatingResultOrNull: AceRating.Result?</ID>
+    <ID>CyclomaticComplexMethod:MatchStatsStore.kt:MatchStatsStore.Companion$internal fun decodeStatsCache: Map&lt;String, AtpMatchStats&gt;</ID>
+    <ID>CyclomaticComplexMethod:PlayerStatsAnalytics.kt:PlayerStatsAnalytics$fun heightGroups: HeightGroupsResult</ID>
+    <ID>CyclomaticComplexMethod:PlayerStatsAnalytics.kt:PlayerStatsAnalytics$fun rankings: List&lt;PlayerRankingRow&gt;</ID>
+    <ID>CyclomaticComplexMethod:PlayerStatsAnalytics.kt:PlayerStatsAnalytics$private fun combinedTourAndDavisCupBucket: PlayerStatsBucket?</ID>
+    <ID>CyclomaticComplexMethod:PlayerStatsLiveAggregator.kt:PlayerStatsLiveAggregator$fun apply: PlayerStatsLiveApplyResult</ID>
+    <ID>CyclomaticComplexMethod:PlayerStatsLiveAggregator.kt:PlayerStatsLiveAggregator$private fun addPlayerMatch: PlayerStatsPlayer</ID>
+    <ID>CyclomaticComplexMethod:PlayerStatsLiveAggregator.kt:PlayerStatsLiveAggregator$private fun isCompletedResult: Boolean</ID>
+    <ID>CyclomaticComplexMethod:PlayerStatsLiveAggregator.kt:PlayerStatsLiveCsvParser$private fun readRecords: List&lt;List&lt;String&gt;&gt;</ID>
+    <ID>CyclomaticComplexMethod:PlayerStatsScreen.kt:@Composable fun PlayerStatsScreen</ID>
+    <ID>CyclomaticComplexMethod:TmlDavisCupClient.kt:TmlDavisCupClient$private fun parseCsv: List&lt;Map&lt;String, String&gt;&gt;</ID>
+    <ID>CyclomaticComplexMethod:TournamentScreen.kt:@Composable fun TournamentScreen</ID>
+    <ID>CyclomaticComplexMethod:TournamentScreen.kt:@Composable private fun CalculationDiagnosticsContent</ID>
+    <ID>FunctionNaming:AppNav.kt:@Composable fun CourtPaceRoot</ID>
+    <ID>FunctionNaming:AppNav.kt:@Composable private fun LoadingState</ID>
+    <ID>FunctionNaming:BoardScreen.kt:@Composable fun BoardScreen</ID>
+    <ID>FunctionNaming:BoardScreen.kt:@Composable internal fun LivePill</ID>
+    <ID>FunctionNaming:BoardScreen.kt:@Composable private fun LivePendingRow</ID>
+    <ID>FunctionNaming:BoardScreen.kt:@Composable private fun RankRow</ID>
+    <ID>FunctionNaming:BoardScreen.kt:@Composable private fun RefreshButton</ID>
+    <ID>FunctionNaming:Charts.kt:@Composable fun ChartLegend</ID>
+    <ID>FunctionNaming:Charts.kt:@Composable fun DotKey</ID>
+    <ID>FunctionNaming:Charts.kt:@Composable fun DumbbellRow</ID>
+    <ID>FunctionNaming:Charts.kt:@Composable fun LineChart</ID>
+    <ID>FunctionNaming:Charts.kt:@Composable fun SurfaceBar</ID>
+    <ID>FunctionNaming:Charts.kt:@Composable fun ValueBar</ID>
+    <ID>FunctionNaming:CompareScreen.kt:@Composable fun CompareScreen</ID>
+    <ID>FunctionNaming:CompareScreen.kt:@Composable fun SurfacesScreen</ID>
+    <ID>FunctionNaming:CompareScreen.kt:@Composable private fun CompareContentSurface</ID>
+    <ID>FunctionNaming:Glass.kt:@Composable fun GlassButton</ID>
+    <ID>FunctionNaming:Glass.kt:@Composable fun GlassChip</ID>
+    <ID>FunctionNaming:Glass.kt:@Composable fun GlassNote</ID>
+    <ID>FunctionNaming:Glass.kt:@Composable fun GlassSurface</ID>
+    <ID>FunctionNaming:Glass.kt:@Composable fun GlassTabBar</ID>
+    <ID>FunctionNaming:Glass.kt:@Composable fun HairLine</ID>
+    <ID>FunctionNaming:Glass.kt:@Composable fun MeshBackground</ID>
+    <ID>FunctionNaming:Glass.kt:@Composable fun NavGlyph</ID>
+    <ID>FunctionNaming:Glass.kt:@Composable fun ScreenScaffold</ID>
+    <ID>FunctionNaming:Glass.kt:@Composable fun SectionLabel</ID>
+    <ID>FunctionNaming:Glass.kt:@Composable fun StatRow</ID>
+    <ID>FunctionNaming:Glass.kt:@Composable private fun TabItem</ID>
+    <ID>FunctionNaming:H2HScreen.kt:@Composable fun H2HHost</ID>
+    <ID>FunctionNaming:H2HScreen.kt:@Composable fun H2HScreen</ID>
+    <ID>FunctionNaming:H2HScreen.kt:@Composable private fun FactLine</ID>
+    <ID>FunctionNaming:H2HScreen.kt:@Composable private fun H2HMeetingRow</ID>
+    <ID>FunctionNaming:H2HScreen.kt:@Composable private fun H2HPlayerPicker</ID>
+    <ID>FunctionNaming:H2HScreen.kt:@Composable private fun H2HScoreCard</ID>
+    <ID>FunctionNaming:H2HScreen.kt:@Composable private fun H2HSetSummary</ID>
+    <ID>FunctionNaming:H2HScreen.kt:@Composable private fun PlayerFactsCard</ID>
+    <ID>FunctionNaming:H2HScreen.kt:@Composable private fun RecordPlayerColumn</ID>
+    <ID>FunctionNaming:H2HScreen.kt:@Composable private fun RecordSection</ID>
+    <ID>FunctionNaming:MethodScreen.kt:@Composable fun MethodScreen</ID>
+    <ID>FunctionNaming:MethodScreen.kt:@Composable private fun FormulaBox</ID>
+    <ID>FunctionNaming:MethodScreen.kt:@Composable private fun GapRow</ID>
+    <ID>FunctionNaming:MethodScreen.kt:@Composable private fun MethodCard</ID>
+    <ID>FunctionNaming:PaceTheme.kt:@Composable fun CourtPaceTheme</ID>
+    <ID>FunctionNaming:PlayerStatsScreen.kt:@Composable fun PlayerStatsHost</ID>
+    <ID>FunctionNaming:PlayerStatsScreen.kt:@Composable fun PlayerStatsScreen</ID>
+    <ID>FunctionNaming:PlayerStatsScreen.kt:@Composable private fun EmptyPlayerStats</ID>
+    <ID>FunctionNaming:PlayerStatsScreen.kt:@Composable private fun GroupMetric</ID>
+    <ID>FunctionNaming:PlayerStatsScreen.kt:@Composable private fun HeightGroupCard</ID>
+    <ID>FunctionNaming:PlayerStatsScreen.kt:@Composable private fun PlayerRankingItem</ID>
+    <ID>FunctionNaming:PlayerStatsScreen.kt:@Composable private fun PlayerStatsError</ID>
+    <ID>FunctionNaming:PlayerStatsScreen.kt:@Composable private fun PlayerStatsLoading</ID>
+    <ID>FunctionNaming:TournamentScreen.kt:@Composable fun TournamentScreen</ID>
+    <ID>FunctionNaming:TournamentScreen.kt:@Composable private fun CalculationDiagnosticsContent</ID>
+    <ID>FunctionNaming:Widgets.kt:@Composable fun AnimatedBar</ID>
+    <ID>FunctionNaming:Widgets.kt:@Composable fun DeltaBadge</ID>
+    <ID>FunctionNaming:Widgets.kt:@Composable fun MetricToggle</ID>
+    <ID>FunctionNaming:Widgets.kt:@Composable fun SeasonStepper</ID>
+    <ID>FunctionNaming:Widgets.kt:@Composable fun SourceLine</ID>
+    <ID>FunctionNaming:Widgets.kt:@Composable fun StatTile</ID>
+    <ID>FunctionNaming:Widgets.kt:@Composable fun ValueBadge</ID>
+    <ID>InvalidPackageDeclaration:PlayerStatsLiveSyncTest.kt:package ink.courtpace.index.core.playerstats</ID>
+    <ID>LongMethod:AppNav.kt:@Composable fun CourtPaceRoot</ID>
+    <ID>LongMethod:AppViewModel.kt:AppViewModel$private suspend fun refreshLivePace</ID>
+    <ID>LongMethod:AtpLiveClient.kt:AtpLiveClient$private suspend fun fetchAceRatingInternal: AceRating.Result</ID>
+    <ID>LongMethod:AtpStatsParser.kt:AceRating$fun addSide</ID>
+    <ID>LongMethod:BoardScreen.kt:@Composable fun BoardScreen</ID>
+    <ID>LongMethod:BoardScreen.kt:@Composable private fun LivePendingRow</ID>
+    <ID>LongMethod:BoardScreen.kt:@Composable private fun RankRow</ID>
+    <ID>LongMethod:Charts.kt:@Composable fun LineChart</ID>
+    <ID>LongMethod:CompareScreen.kt:@Composable fun CompareScreen</ID>
+    <ID>LongMethod:CompareScreen.kt:@Composable fun SurfacesScreen</ID>
+    <ID>LongMethod:DatasetPolicy.kt:DatasetPolicy$fun isAcceptable: Boolean</ID>
+    <ID>LongMethod:DatasetTest.kt:DatasetTest$@Test fun `calibrated readings lead and published values remain available as comparisons`</ID>
+    <ID>LongMethod:Glass.kt:@Composable fun GlassButton</ID>
+    <ID>LongMethod:Glass.kt:@Composable fun GlassChip</ID>
+    <ID>LongMethod:Glass.kt:@Composable fun NavGlyph</ID>
+    <ID>LongMethod:H2HAnalyticsTest.kt:H2HAnalyticsTest$@Test fun player_set_and_tiebreak_records_follow_ytd_career_and_all_surface_filters</ID>
+    <ID>LongMethod:H2HScreen.kt:@Composable fun H2HScreen</ID>
+    <ID>LongMethod:H2HScreen.kt:@Composable private fun H2HPlayerPicker</ID>
+    <ID>LongMethod:H2HScreen.kt:@Composable private fun H2HScoreCard</ID>
+    <ID>LongMethod:H2HScreen.kt:@Composable private fun RecordPlayerColumn</ID>
+    <ID>LongMethod:MethodScreen.kt:@Composable fun MethodScreen</ID>
+    <ID>LongMethod:PlayerStatsAnalytics.kt:PlayerStatsAnalytics$fun heightGroups: HeightGroupsResult</ID>
+    <ID>LongMethod:PlayerStatsAssetTest.kt:PlayerStatsAssetTest$@Test fun `bundled asset decodes year specific Top 100 snapshots`</ID>
+    <ID>LongMethod:PlayerStatsLiveAggregator.kt:PlayerStatsLiveAggregator$fun apply: PlayerStatsLiveApplyResult</ID>
+    <ID>LongMethod:PlayerStatsLiveUpdater.kt:PlayerStatsLiveUpdater$suspend fun refresh: PlayerStatsLiveRefreshResult</ID>
+    <ID>LongMethod:PlayerStatsScreen.kt:@Composable fun PlayerStatsScreen</ID>
+    <ID>LongMethod:PlayerStatsScreen.kt:@Composable private fun HeightGroupCard</ID>
+    <ID>LongMethod:PlayerStatsScreen.kt:@Composable private fun PlayerRankingItem</ID>
+    <ID>LongMethod:TournamentScreen.kt:@Composable fun TournamentScreen</ID>
+    <ID>LongMethod:TournamentScreen.kt:@Composable private fun CalculationDiagnosticsContent</ID>
+    <ID>LoopWithTooManyJumpStatements:AtpResultsParser.kt:AtpResultsParser$for</ID>
+    <ID>LoopWithTooManyJumpStatements:DatasetUpdater.kt:while</ID>
+    <ID>LoopWithTooManyJumpStatements:PlayerStatsLiveAggregator.kt:PlayerStatsLiveAggregator$for</ID>
+    <ID>MagicNumber:AppNav.kt:140</ID>
+    <ID>MagicNumber:AppNav.kt:220</ID>
+    <ID>MagicNumber:AppNav.kt:3</ID>
+    <ID>MagicNumber:AppNav.kt:30</ID>
+    <ID>MagicNumber:AppNav.kt:4</ID>
+    <ID>MagicNumber:AppNav.kt:60</ID>
+    <ID>MagicNumber:AppNav.kt:6_000</ID>
+    <ID>MagicNumber:AtpEvents.kt:AtpEvents$4</ID>
+    <ID>MagicNumber:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$0xff</ID>
+    <ID>MagicNumber:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$100</ID>
+    <ID>MagicNumber:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$14</ID>
+    <ID>MagicNumber:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$16</ID>
+    <ID>MagicNumber:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$280</ID>
+    <ID>MagicNumber:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$36</ID>
+    <ID>MagicNumber:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$403</ID>
+    <ID>MagicNumber:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$408</ID>
+    <ID>MagicNumber:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$425</ID>
+    <ID>MagicNumber:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$429</ID>
+    <ID>MagicNumber:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$500</ID>
+    <ID>MagicNumber:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$599</ID>
+    <ID>MagicNumber:AtpResultsParser.kt:AtpResultsParser$3</ID>
+    <ID>MagicNumber:AtpResultsParser.kt:AtpResultsParser$3600</ID>
+    <ID>MagicNumber:AtpResultsParser.kt:AtpResultsParser$60</ID>
+    <ID>MagicNumber:AtpStatsParser.kt:AtpStatsParser$4</ID>
+    <ID>MagicNumber:BoardScreen.kt:0.12f</ID>
+    <ID>MagicNumber:BoardScreen.kt:0.76f</ID>
+    <ID>MagicNumber:BoardScreen.kt:100</ID>
+    <ID>MagicNumber:BoardScreen.kt:32</ID>
+    <ID>MagicNumber:BoardScreen.kt:34</ID>
+    <ID>MagicNumber:BoardScreen.kt:4</ID>
+    <ID>MagicNumber:BoardScreen.kt:50</ID>
+    <ID>MagicNumber:BoardScreen.kt:62</ID>
+    <ID>MagicNumber:Charts.kt:1.01f</ID>
+    <ID>MagicNumber:Charts.kt:100f</ID>
+    <ID>MagicNumber:Charts.kt:1e-4f</ID>
+    <ID>MagicNumber:Charts.kt:6f</ID>
+    <ID>MagicNumber:CompareScreen.kt:0.35</ID>
+    <ID>MagicNumber:CompareScreen.kt:35.0</ID>
+    <ID>MagicNumber:DatasetPolicy.kt:DatasetPolicy$0.30</ID>
+    <ID>MagicNumber:DatasetPolicy.kt:DatasetPolicy$10.0</ID>
+    <ID>MagicNumber:DatasetPolicy.kt:DatasetPolicy$1990</ID>
+    <ID>MagicNumber:DatasetPolicy.kt:DatasetPolicy$1991</ID>
+    <ID>MagicNumber:DatasetPolicy.kt:DatasetPolicy$2012</ID>
+    <ID>MagicNumber:DatasetPolicy.kt:DatasetPolicy$2100</ID>
+    <ID>MagicNumber:DatasetPolicy.kt:DatasetPolicy$60.0</ID>
+    <ID>MagicNumber:DatasetUpdater.kt:DatasetUpdater$1024</ID>
+    <ID>MagicNumber:Glass.kt:0.01f</ID>
+    <ID>MagicNumber:Glass.kt:0.02f</ID>
+    <ID>MagicNumber:Glass.kt:0.05f</ID>
+    <ID>MagicNumber:Glass.kt:0.06f</ID>
+    <ID>MagicNumber:Glass.kt:0.07f</ID>
+    <ID>MagicNumber:Glass.kt:0.10f</ID>
+    <ID>MagicNumber:Glass.kt:0.12f</ID>
+    <ID>MagicNumber:Glass.kt:0.16f</ID>
+    <ID>MagicNumber:Glass.kt:0.18f</ID>
+    <ID>MagicNumber:Glass.kt:0.20f</ID>
+    <ID>MagicNumber:Glass.kt:0.25f</ID>
+    <ID>MagicNumber:Glass.kt:0.29f</ID>
+    <ID>MagicNumber:Glass.kt:0.30f</ID>
+    <ID>MagicNumber:Glass.kt:0.31f</ID>
+    <ID>MagicNumber:Glass.kt:0.34f</ID>
+    <ID>MagicNumber:Glass.kt:0.37f</ID>
+    <ID>MagicNumber:Glass.kt:0.40f</ID>
+    <ID>MagicNumber:Glass.kt:0.42f</ID>
+    <ID>MagicNumber:Glass.kt:0.45f</ID>
+    <ID>MagicNumber:Glass.kt:0.46f</ID>
+    <ID>MagicNumber:Glass.kt:0.48f</ID>
+    <ID>MagicNumber:Glass.kt:0.52f</ID>
+    <ID>MagicNumber:Glass.kt:0.53f</ID>
+    <ID>MagicNumber:Glass.kt:0.55f</ID>
+    <ID>MagicNumber:Glass.kt:0.56f</ID>
+    <ID>MagicNumber:Glass.kt:0.57f</ID>
+    <ID>MagicNumber:Glass.kt:0.5f</ID>
+    <ID>MagicNumber:Glass.kt:0.63f</ID>
+    <ID>MagicNumber:Glass.kt:0.68f</ID>
+    <ID>MagicNumber:Glass.kt:0.72f</ID>
+    <ID>MagicNumber:Glass.kt:0.75f</ID>
+    <ID>MagicNumber:Glass.kt:0.76f</ID>
+    <ID>MagicNumber:Glass.kt:0.80f</ID>
+    <ID>MagicNumber:Glass.kt:0.82f</ID>
+    <ID>MagicNumber:Glass.kt:0.95f</ID>
+    <ID>MagicNumber:Glass.kt:0.98f</ID>
+    <ID>MagicNumber:Glass.kt:0.9f</ID>
+    <ID>MagicNumber:Glass.kt:0xE60B0D13</ID>
+    <ID>MagicNumber:Glass.kt:0xF2FFFFFF</ID>
+    <ID>MagicNumber:Glass.kt:6</ID>
+    <ID>MagicNumber:H2HAnalytics.kt:H2HAnalytics$140</ID>
+    <ID>MagicNumber:H2HAnalytics.kt:H2HAnalytics$220</ID>
+    <ID>MagicNumber:H2HData.kt:H2HRepository$140</ID>
+    <ID>MagicNumber:H2HData.kt:H2HRepository$220</ID>
+    <ID>MagicNumber:H2HData.kt:H2HRepository$8</ID>
+    <ID>MagicNumber:H2HScreen.kt:350</ID>
+    <ID>MagicNumber:LiveRatingCache.kt:CachedLiveRating.Companion$4</ID>
+    <ID>MagicNumber:MainActivity.kt:MainActivity$15_000L</ID>
+    <ID>MagicNumber:MatchStatsStore.kt:MatchStatsStore.Companion$8</ID>
+    <ID>MagicNumber:Pace.kt:PaceCategory.Companion$29.0</ID>
+    <ID>MagicNumber:Pace.kt:PaceCategory.Companion$34.0</ID>
+    <ID>MagicNumber:Pace.kt:PaceCategory.Companion$39.0</ID>
+    <ID>MagicNumber:Pace.kt:PaceCategory.Companion$44.0</ID>
+    <ID>MagicNumber:Pace.kt:PaceCategory.FAST$200.0</ID>
+    <ID>MagicNumber:Pace.kt:PaceCategory.FAST$45.0</ID>
+    <ID>MagicNumber:Pace.kt:PaceCategory.MEDIUM$35.0</ID>
+    <ID>MagicNumber:Pace.kt:PaceCategory.MEDIUM$39.0</ID>
+    <ID>MagicNumber:Pace.kt:PaceCategory.MEDIUM_FAST$40.0</ID>
+    <ID>MagicNumber:Pace.kt:PaceCategory.MEDIUM_FAST$44.0</ID>
+    <ID>MagicNumber:Pace.kt:PaceCategory.MEDIUM_SLOW$30.0</ID>
+    <ID>MagicNumber:Pace.kt:PaceCategory.MEDIUM_SLOW$34.0</ID>
+    <ID>MagicNumber:Pace.kt:PaceCategory.SLOW$29.0</ID>
+    <ID>MagicNumber:Pace.kt:SpeedBand.Companion$0.75</ID>
+    <ID>MagicNumber:Pace.kt:SpeedBand.Companion$0.92</ID>
+    <ID>MagicNumber:Pace.kt:SpeedBand.Companion$1.08</ID>
+    <ID>MagicNumber:Pace.kt:SpeedBand.Companion$1.25</ID>
+    <ID>MagicNumber:Pace.kt:SpeedBand.FAST$1.08</ID>
+    <ID>MagicNumber:Pace.kt:SpeedBand.FAST$1.25</ID>
+    <ID>MagicNumber:Pace.kt:SpeedBand.MEDIUM$0.92</ID>
+    <ID>MagicNumber:Pace.kt:SpeedBand.MEDIUM$1.08</ID>
+    <ID>MagicNumber:Pace.kt:SpeedBand.SLOW$0.75</ID>
+    <ID>MagicNumber:Pace.kt:SpeedBand.SLOW$0.92</ID>
+    <ID>MagicNumber:Pace.kt:SpeedBand.VERY_FAST$1.25</ID>
+    <ID>MagicNumber:Pace.kt:SpeedBand.VERY_FAST$3.0</ID>
+    <ID>MagicNumber:Pace.kt:SpeedBand.VERY_SLOW$0.75</ID>
+    <ID>MagicNumber:PaceAnalytics.kt:PaceAnalytics$0.05</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFF010204</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFF05060A</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFF0B0E17</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFF0B4A48</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFF1E2F6B</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFF3E92D8</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFF414A5C</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFF43206E</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFF4FB07C</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFF5F6879</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFF8B7BFF</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFF9099AB</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFF9A8BE8</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFFB6BDCC</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFFBFD3FF</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFFBFF0E4</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFFC63B3B</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFFD8A03C</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFFE07A48</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFFE3C8FF</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFFE4E8F2</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFFF1F3F9</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFFF4F6FB</ID>
+    <ID>MagicNumber:PaceTheme.kt:0xFFFF7A7A</ID>
+    <ID>MagicNumber:PlayerStatsAnalytics.kt:HeightGroupCohort.TOP_100$100</ID>
+    <ID>MagicNumber:PlayerStatsAnalytics.kt:HeightGroupCohort.TOP_1000$1000</ID>
+    <ID>MagicNumber:PlayerStatsAnalytics.kt:HeightGroupCohort.TOP_500$500</ID>
+    <ID>MagicNumber:PlayerStatsAnalytics.kt:PlayerStatsAnalytics$100.0</ID>
+    <ID>MagicNumber:PlayerStatsAnalytics.kt:PlayerStatsAnalytics$140</ID>
+    <ID>MagicNumber:PlayerStatsAnalytics.kt:PlayerStatsAnalytics$183</ID>
+    <ID>MagicNumber:PlayerStatsAnalytics.kt:PlayerStatsAnalytics$185</ID>
+    <ID>MagicNumber:PlayerStatsAnalytics.kt:PlayerStatsAnalytics$188</ID>
+    <ID>MagicNumber:PlayerStatsAnalytics.kt:PlayerStatsAnalytics$191</ID>
+    <ID>MagicNumber:PlayerStatsAnalytics.kt:PlayerStatsAnalytics$194</ID>
+    <ID>MagicNumber:PlayerStatsAnalytics.kt:PlayerStatsAnalytics$220</ID>
+    <ID>MagicNumber:PlayerStatsLiveAggregator.kt:PlayerStatsLiveAggregator$140</ID>
+    <ID>MagicNumber:PlayerStatsLiveAggregator.kt:PlayerStatsLiveAggregator$220</ID>
+    <ID>MagicNumber:PlayerStatsScreen.kt:100</ID>
+    <ID>MagicNumber:PlayerStatsScreen.kt:250</ID>
+    <ID>MagicNumber:PlayerStatsScreen.kt:50</ID>
+    <ID>MagicNumber:TmlDavisCupClient.kt:TmlDavisCupClient$2020</ID>
+    <ID>MagicNumber:TmlDavisCupClient.kt:TmlDavisCupClient$2035</ID>
+    <ID>MagicNumber:TmlDavisCupClient.kt:TmlDavisCupClient$4</ID>
+    <ID>MagicNumber:TournamentScreen.kt:100</ID>
+    <ID>MagicNumber:TournamentScreen.kt:100.0</ID>
+    <ID>MatchingDeclarationName:AppNav.kt:Route</ID>
+    <ID>MatchingDeclarationName:CompareScreen.kt:CompareMenuEvent</ID>
+    <ID>MatchingDeclarationName:LiveRatingCache.kt:CachedLiveRating</ID>
+    <ID>MaxLineLength:AppNav.kt:liveAceRating = vm.liveAceByEvent[current.tournamentId].takeIf { current.season == data.latestSeason }</ID>
+    <ID>MaxLineLength:AppViewModel.kt:AppViewModel$append("Davis Cup Final 8 · TML · ${phase.matchesWithServeStats}/${phase.discoveredMatches} played singles with valid serve statistics · ${phase.identifiedSingles} unique singles identified")</ID>
+    <ID>MaxLineLength:AppViewModel.kt:AppViewModel$append("TML · ${phase.matchesWithServeStats}/${phase.discoveredMatches} Final 8 singles have valid serve stats · ${phase.identifiedSingles} identified")</ID>
+    <ID>MaxLineLength:AppViewModel.kt:AppViewModel$if (phase.malformedStatsMatches &gt; 0) append(" · ${phase.malformedStatsMatches} completed singles with invalid statistics")</ID>
+    <ID>MaxLineLength:AppViewModel.kt:AppViewModel$if (phase.malformedStatsMatches &gt; 0) append(" · ${phase.malformedStatsMatches} invalid-stat matches")</ID>
+    <ID>MaxLineLength:AppViewModel.kt:AppViewModel$if (phase.missingStatsMatches &gt; 0) append(" · ${phase.missingStatsMatches} completed singles missing statistics")</ID>
+    <ID>MaxLineLength:AppViewModel.kt:AppViewModel$if (phase.missingStatsMatches &gt; 0) append(" · ${phase.missingStatsMatches} missing serve stats")</ID>
+    <ID>MaxLineLength:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$failures += "${endpoint.substringAfter("/prod/")}: ${error.javaClass.simpleName}: ${error.message.orEmpty().take(100)}"</ID>
+    <ID>MaxLineLength:AtpInfosysStatsClientTest.kt:AtpInfosysStatsClientTest$"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"</ID>
+    <ID>MaxLineLength:AtpInfosysStatsClientTest.kt:AtpInfosysStatsClientTest$"https://itp-atp-sls.infosys-platforms.com/prod/api/stats-plus/v1/keystats/year/2026/eventId/352/matchId/MS043"</ID>
+    <ID>MaxLineLength:AtpStatsParser.kt:AceRating$val playerConcedeRate = if (returner?.concedeRateSource == "tour-average-prior-only") null else resolvedConcedeRate</ID>
+    <ID>MaxLineLength:AtpStatsParser.kt:AtpStatsParser$"""(?:([0-9]+)/([0-9]+)\s*\([0-9]+%\)\s*Service Points Won|Service Points Won\s*([0-9]+)/([0-9]+)\s*\([0-9]+%\))"""</ID>
+    <ID>MaxLineLength:BoardScreen.kt:Metric.CPI -&gt; if (surfaces.isEmpty()) "Ranked" else surfaces.joinToString(" + ") { it.label } + " only"</ID>
+    <ID>MaxLineLength:BoardScreen.kt:publishedSpeed = if (metric == Metric.SPEED) data.publishedSpeed(row.tournament.id, season) else null</ID>
+    <ID>MaxLineLength:BoardScreen.kt:style = TextStyle(fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)</ID>
+    <ID>MaxLineLength:BoardScreen.kt:text = "Published Tennis Abstract values are shown separately. They are not ranked against CALC because the two source populations are normalised independently."</ID>
+    <ID>MaxLineLength:Charts.kt:listOf(xRange.start, (xRange.start + xRange.endInclusive) / 2f, xRange.endInclusive)</ID>
+    <ID>MaxLineLength:CompareScreen.kt:"Percentiles are calculated within the paired-event cohort for each measure. A wide gap means bounce readings and ace-rate behaviour rank that event differently."</ID>
+    <ID>MaxLineLength:CompareScreen.kt:Metric.SPEED -&gt; "Ace-based speed ratings, ranked against every available Speed reading in $activeSeason."</ID>
+    <ID>MaxLineLength:CompareScreen.kt:Row</ID>
+    <ID>MaxLineLength:CompareScreen.kt:Text("VIEW", style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.SemiBold), color = colors.accent)</ID>
+    <ID>MaxLineLength:CompareScreen.kt:text = "Choose a season, switch between the two pace measures, and compare up to three tournaments side by side."</ID>
+    <ID>MaxLineLength:CompareScreen.kt:text = "Higher readings indicate faster conditions. Your event selections stay in place when you switch years or measures; unavailable readings are skipped."</ID>
+    <ID>MaxLineLength:CompareScreen.kt:text = "In $activeSeason the two measures broadly agree: no event is placed in a meaningfully different part of the field by CPI versus Speed."</ID>
+    <ID>MaxLineLength:CompareScreen.kt:text = "These measures describe different things. Percentile positions make their relative rankings comparable without mixing their units."</ID>
+    <ID>MaxLineLength:DatasetPolicy.kt:DatasetPolicy$(!profile.concedeRatePriorServicePoints.isFinite() || profile.concedeRatePriorServicePoints &lt;= 0.0)</ID>
+    <ID>MaxLineLength:DatasetPolicy.kt:DatasetPolicy$(!profile.serveRatePriorServicePoints.isFinite() || profile.serveRatePriorServicePoints &lt;= 0.0)</ID>
+    <ID>MaxLineLength:DatasetPolicy.kt:DatasetPolicy$(profile.concedeRate != null &amp;&amp; (!profile.concedeRate.isFinite() || profile.concedeRate !in 0.0..1.0))</ID>
+    <ID>MaxLineLength:DatasetPolicy.kt:DatasetPolicy$(profile.serveRate != null &amp;&amp; (!profile.serveRate.isFinite() || profile.serveRate !in 0.0..1.0))</ID>
+    <ID>MaxLineLength:DatasetTest.kt:DatasetTest$assertTrue("speed $it at ${reading.t}", validStandardRating || validSupportedStandardCalc || validFormatSpecificNextGenRating)</ID>
+    <ID>MaxLineLength:DatasetTest.kt:DatasetTest$assertTrue("standard-format live ratings must keep the normal upper bound", !DatasetPolicy.isAcceptable(standardLive))</ID>
+    <ID>MaxLineLength:DatasetUpdater.kt:DatasetUpdater$val</ID>
+    <ID>MaxLineLength:DatasetUpdaterTest.kt:DatasetUpdaterTest$"""{"fetchedAt":123,"dataset":{"meta":{"generated":"2026-11-28T00:00:00Z","season":2026},"tournaments":[],"readings":[]}}"""</ID>
+    <ID>MaxLineLength:H2HScreen.kt:"Set W/L counts completed sets; Set Win% is sets won ÷ sets played. Tiebreak W/L and Win% count completed 7–6 and match tiebreaks won–lost. Tiebreak Win% is tiebreaks won ÷ tiebreaks played. These score-based stats follow the selected year and surface. Hard includes unknown venue settings; Indoor/Outdoor Hard require explicit venue classification."</ID>
+    <ID>MaxLineLength:H2HScreen.kt:GlassNote("Search for two ATP players above. Their head-to-head history and player records will appear here.")</ID>
+    <ID>MaxLineLength:H2HScreen.kt:item { GlassNote("Player W/L archive is unavailable for these selections; match-level H2H data remains available.") }</ID>
+    <ID>MaxLineLength:H2HScreen.kt:item { GlassNote("Player W/L archive unavailable: $message. H2H meetings and player facts can still be shown.") }</ID>
+    <ID>MaxLineLength:H2HScreen.kt:text = "Score recorded for ${firstSets.matchesWithScores}/${meetings.size} meetings · completed sets in ${firstSets.matchesWithCompletedSets}"</ID>
+    <ID>MaxLineLength:LiveRatingCacheTest.kt:LiveRatingCacheTest$fun</ID>
+    <ID>MaxLineLength:LiveRatingCacheTest.kt:LiveRatingCacheTest$val legacy = """{"t":"daviscup","s":2026,"speed":1.04,"matches":150,"ace":0.105,"asOf":"2026-11-25T14:00:00Z","methodVersion":8,"baselineGenerated":"2026-11-25T13:00:00Z","discoveredMatches":176,"adjustedServerSides":300,"totalServerSides":352}"""</ID>
+    <ID>MaxLineLength:LiveRatingCacheTest.kt:LiveRatingCacheTest$val legacy = """{"t":"paris","s":2026,"speed":1.41,"matches":48,"ace":0.112,"asOf":"2026-11-06T17:00:00Z","methodVersion":2,"baselineGenerated":"2026-11-06T16:34:12Z"}"""</ID>
+    <ID>MaxLineLength:MethodScreen.kt:GapRow("Grand Slam history", "CPI history for the majors is thin before 2016; the ace-based rating goes back to 1991.")</ID>
+    <ID>MaxLineLength:MethodScreen.kt:GapRow("Show courts only", "CPI covers the courts with Hawk-Eye, so early rounds on outer courts are unmeasured.")</ID>
+    <ID>MaxLineLength:MethodScreen.kt:style = TextStyle(fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)</ID>
+    <ID>MaxLineLength:MethodScreen.kt:text = if (category == PaceCategory.FAST) "45+" else "${category.lower.toInt()}–${category.upper.toInt()}"</ID>
+    <ID>MaxLineLength:Pace.kt:LiveSpeedPlayerProfile$/** current-season-qualified, career-history-surface-shrunk, career-history-pooled-shrunk, or tour-average-prior-only. */</ID>
+    <ID>MaxLineLength:PaceAnalyticsTest.kt:PaceAnalyticsTest$assertTrue("clay should be slower than hard", clayAvg &lt; PaceAnalytics.average(data, 2026, Metric.CPI, Surface.HARD)!!)</ID>
+    <ID>MaxLineLength:PlayerStatsAnalyticsTest.kt:PlayerStatsAnalyticsTest$"all" to PlayerStatsBucket(mp = 10, w = 7, l = 3, sp = 100, sw = 90, rp = 100, rw = 20, sm = 10)</ID>
+    <ID>MaxLineLength:PlayerStatsAnalyticsTest.kt:PlayerStatsAnalyticsTest$"all" to PlayerStatsBucket(mp = 10, w = 7, l = 3, sp = 100, sw = 90, rp = 100, rw = 25, sm = 10)</ID>
+    <ID>MaxLineLength:PlayerStatsAnalyticsTest.kt:PlayerStatsAnalyticsTest$"all" to PlayerStatsBucket(mp = 100, w = 90, l = 10, sp = 1000, sw = 990, rp = 1000, rw = 900, sm = 100)</ID>
+    <ID>MaxLineLength:PlayerStatsAnalyticsTest.kt:PlayerStatsAnalyticsTest$"all" to PlayerStatsBucket(mp = 50, w = 40, l = 10, sp = 500, sw = 450, rp = 500, rw = 150, sm = 50)</ID>
+    <ID>MaxLineLength:PlayerStatsData.kt:PlayerStatsMeta$/** Dedupe keys for ATP Tour + Davis Cup + Challenger + qualifying matches used by the all-levels Height Groups ledger. */</ID>
+    <ID>MaxLineLength:PlayerStatsLiveSyncTest.kt:PlayerStatsLiveSyncTest$val first = PlayerStatsLiveAggregator.apply(baseline(), PlayerStatsLiveCsvParser.parse(csv), 2026, "2026-11-11T10:00:00Z")</ID>
+    <ID>MaxLineLength:PlayerStatsLiveSyncTest.kt:PlayerStatsLiveSyncTest$val result = PlayerStatsLiveAggregator.apply(baseline(), PlayerStatsLiveCsvParser.parse(csv), 2026, "2026-11-22")</ID>
+    <ID>MaxLineLength:PlayerStatsLiveSyncTest.kt:PlayerStatsLiveSyncTest$val second = PlayerStatsLiveAggregator.apply(first.data, PlayerStatsLiveCsvParser.parse(csv), 2026, "2026-11-11T10:01:00Z")</ID>
+    <ID>MaxLineLength:PlayerStatsScreen.kt:" " + count + " ranking row(s) in the selected cohort could not be matched to a stable ATP/TML player ID and are excluded from player-level height calculations."</ID>
+    <ID>MaxLineLength:PlayerStatsScreen.kt:"#" + row.rank + " " + row.name + (row.country.takeIf { it.isNotBlank() }?.let { " (" + it + ")" } ?: "")</ID>
+    <ID>MaxLineLength:PlayerStatsScreen.kt:"The cohort is the " + heightCohort.label + " from the final ATP ranking snapshot published in " + year + " ("</ID>
+    <ID>MaxLineLength:PlayerStatsScreen.kt:"Unresolved examples: " + it + (heightResult.unresolvedRankRows - heightResult.unresolvedDetails.size).takeIf { n -&gt; n &gt; 0 }?.let { more -&gt; " · " + more + " other rows" }.orEmpty()</ID>
+    <ID>MaxLineLength:PlayerStatsScreen.kt:GroupMetric(label = "H+B", value = group.combined?.let { formatNumber(it) } ?: "—", modifier = Modifier.weight(1f))</ID>
+    <ID>MaxLineLength:PlayerStatsScreen.kt:text = "Calendar years · automatic foreground checks about every 15 seconds · Android background checks at 15-minute intervals or later · source publication may lag"</ID>
+    <ID>MaxLineLength:PlayerStatsScreen.kt:text = "Every player with an archive result for the selected year and surface is included. Qualified players receive ranks; those below " + minimumGames + " relevant games remain visible but are labelled low sample and left unranked. Combined is H+B: Hold% plus Break%."</ID>
+    <ID>MaxLineLength:PlayerStatsScreen.kt:text = "Hold " + formatPct(row.holdPct) + " · Break " + formatPct(row.breakPct) + " · H+B " + (row.combined?.let { formatNumber(it) } ?: "—")</ID>
+    <ID>MaxLineLength:PlayerStatsScreen.kt:text = "Live sync issue: " + liveError + " · saved statistics remain available and the app will retry automatically."</ID>
+    <ID>MaxLineLength:PlayerStatsScreen.kt:text = "No eligible service/return match-stat rows are available for " + year + ". Match results may still be present, but Hold% and Break% cannot be calculated for this season."</ID>
+    <ID>MaxLineLength:PlayerStatsScreen.kt:text = "S " + row.serviceGames + " games · R " + row.returnGames + " games · " + row.wins + "–" + row.losses + " W–L · " + row.matches + " matches"</ID>
+    <ID>MaxLineLength:PlayerStatsScreen.kt:text = "Service games held " + group.serviceGamesWon + "/" + group.serviceGames + " · Return games won " + group.returnGamesWon + "/" + group.returnGames</ID>
+    <ID>MaxLineLength:PlayerStatsScreen.kt:text = "The ATP match-data provider has not changed its current-season files for at least 12 hours. The app keeps checking automatically; new results and game statistics will appear after the provider publishes them."</ID>
+    <ID>MaxLineLength:PlayerStatsScreen.kt:text = "The selected " + heightCohort.label + " cohort is not present in this year's ranking snapshot. Choose a smaller cohort or another year with sufficient ranking coverage."</ID>
+    <ID>MaxLineLength:PlayerStatsScreen.kt:text = "W–L " + group.wins + "–" + group.losses + " · " + (group.winPct?.let { formatPct(it) } ?: "—") + " wins"</ID>
+    <ID>MaxLineLength:PlayerStatsScreen.kt:text = heightResult.heightKnown.toString() + " heights known · " + heightResult.unassignedHeight + " unassigned"</ID>
+    <ID>MaxLineLength:ScreenshotTest.kt:ScreenshotTest$"all" to PlayerStatsBucket(mp = 62, w = 45, l = 17, sp = 780, sw = 700, rp = 790, rw = 230, sm = 62)</ID>
+    <ID>MaxLineLength:ScreenshotTest.kt:ScreenshotTest$"all" to PlayerStatsBucket(mp = 68, w = 54, l = 14, sp = 920, sw = 820, rp = 870, rw = 220, sm = 68)</ID>
+    <ID>MaxLineLength:TmlDavisCupClient.kt:TmlDavisCupClient$throw IllegalStateException("TML request failed: HTTP ${response.code} for ${url.substringAfterLast('/')}")</ID>
+    <ID>MaxLineLength:TournamentScreen.kt:" · ${seasonReading.adjustedServerSides ?: "?"} eligible server sides. Whole matches are resampled; "</ID>
+    <ID>MaxLineLength:TournamentScreen.kt:"CALC is the calibrated archive calculation. TA is the original published Tennis Abstract value, "</ID>
+    <ID>MaxLineLength:TournamentScreen.kt:"Speed: calibrated server/returner-adjusted calculation where available, with published Tennis Abstract values retained as references or labelled fallbacks."</ID>
+    <ID>MaxLineLength:TournamentScreen.kt:"This row predates the current no-minimum CALC eligibility rule; refresh the dataset to promote it."</ID>
+    <ID>MaxLineLength:TournamentScreen.kt:.</ID>
+    <ID>MaxLineLength:TournamentScreen.kt:StatRow("Raw adjusted event score", String.format(java.util.Locale.US, "%.5f", diagnostics.rawAdjustedEventScore))</ID>
+    <ID>MaxLineLength:TournamentScreen.kt:text = "${cpiPoints.size} readings, ${cpiPoints.first().x.toInt()}–${cpiPoints.last().x.toInt()}"</ID>
+    <ID>MaxLineLength:TournamentScreen.kt:text = "${side.actualAces} actual / ${String.format(java.util.Locale.US, "%.2f", side.expectedAces)} expected · ${side.servicePoints} service points"</ID>
+    <ID>MaxLineLength:TournamentScreen.kt:text = "Actual aces ÷ expected aces. Highest and lowest ten sides are shown to identify influential matchups."</ID>
+    <ID>NestedBlockDepth:AtpStatsParser.kt:AceRating$private fun profileIndex: ProfileIndex</ID>
+    <ID>ReturnCount:AppViewModel.kt:AppViewModel$private fun restoreCachedLiveRating</ID>
+    <ID>ReturnCount:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$internal fun aggregateSetStatsRows: AtpMatchStats?</ID>
+    <ID>ReturnCount:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$internal fun parseStatsRows: AtpMatchStats?</ID>
+    <ID>ReturnCount:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$private fun denominator: Int?</ID>
+    <ID>ReturnCount:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$private fun request: Pair&lt;String?, String&gt;</ID>
+    <ID>ReturnCount:AtpResultsParser.kt:AtpResultsParser$fun pace: LivePace?</ID>
+    <ID>ReturnCount:AtpStatsParser.kt:AceRating$fun addSide</ID>
+    <ID>ReturnCount:AtpStatsParser.kt:AceRating$fun rate: Result?</ID>
+    <ID>ReturnCount:AtpStatsParser.kt:AceRating.ProfileIndex$fun resolve: ink.courtpace.index.core.model.LiveSpeedPlayerProfile?</ID>
+    <ID>ReturnCount:AtpStatsParser.kt:AtpStatsParser$fun parse: AtpMatchStats?</ID>
+    <ID>ReturnCount:AtpStatsParser.kt:AtpStatsParser$private fun acePair: Pair&lt;Int, Int&gt;?</ID>
+    <ID>ReturnCount:DatasetPolicy.kt:DatasetPolicy$fun choose: PaceDataset</ID>
+    <ID>ReturnCount:DatasetPolicy.kt:DatasetPolicy$fun isAcceptable: Boolean</ID>
+    <ID>ReturnCount:H2HAnalytics.kt:H2HAnalytics$fun isTitleFinal: Boolean</ID>
+    <ID>ReturnCount:H2HData.kt:H2HRepository$private fun parseHeight: Int?</ID>
+    <ID>ReturnCount:H2HData.kt:H2HRepository$private fun parseMatch: H2HMatch?</ID>
+    <ID>ReturnCount:LiveRatingCache.kt:CachedLiveRating$fun toAceRatingResultOrNull: AceRating.Result?</ID>
+    <ID>ReturnCount:LiveRatingCache.kt:CachedLiveRating.Companion$fun fromJson: CachedLiveRating?</ID>
+    <ID>ReturnCount:LiveRatingCache.kt:CachedLiveRating.Companion$private fun field: String?</ID>
+    <ID>ReturnCount:MatchStatsStore.kt:MatchStatsStore.Companion$private fun isUsablePlayerName: Boolean</ID>
+    <ID>ReturnCount:PaceAnalytics.kt:PaceAnalytics$fun nearestSeason: Int</ID>
+    <ID>ReturnCount:PaceData.kt:PaceData$fun tournament: Tournament?</ID>
+    <ID>ReturnCount:PlayerStatsDateTime.kt:PlayerStatsDateTime$fun formatDate: String?</ID>
+    <ID>ReturnCount:PlayerStatsDateTime.kt:PlayerStatsDateTime$fun formatTimestamp: String?</ID>
+    <ID>ReturnCount:PlayerStatsLiveAggregator.kt:PlayerStatsLiveAggregator$private fun isCompletedResult: Boolean</ID>
+    <ID>ReturnCount:PlayerStatsLiveAggregator.kt:PlayerStatsLiveAggregator$private fun nonNegativeInt: Int?</ID>
+    <ID>ReturnCount:PlayerStatsLiveAggregator.kt:PlayerStatsLiveAggregator$private fun serviceReturnStats: ServiceReturnStats?</ID>
+    <ID>ReturnCount:TmlDavisCupClient.kt:TmlDavisCupClient$private fun toMatchStats: AtpMatchStats?</ID>
+    <ID>StringShouldBeRawString:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$"sec-ch-ua" to "\"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"126\", \"Google Chrome\";v=\"126\""</ID>
+    <ID>StringShouldBeRawString:AtpStatsParserTest.kt:AtpStatsParserTest$"7\nAces\n2\nAces"</ID>
+    <ID>StringShouldBeRawString:AtpStatsParserTest.kt:AtpStatsParserTest$"Aces\n7\nAces\n2"</ID>
+    <ID>StringShouldBeRawString:LiveRatingCache.kt:CachedLiveRating$"\"adjustmentIssues\":\""</ID>
+    <ID>StringShouldBeRawString:LiveRatingCache.kt:CachedLiveRating$"\"asOf\":\""</ID>
+    <ID>StringShouldBeRawString:LiveRatingCache.kt:CachedLiveRating$"\"baselineGenerated\":\""</ID>
+    <ID>StringShouldBeRawString:LiveRatingCache.kt:CachedLiveRating$"\"source\":\""</ID>
+    <ID>StringShouldBeRawString:LiveRatingCache.kt:CachedLiveRating$"\"t\":\""</ID>
+    <ID>StringShouldBeRawString:LiveRatingCacheTest.kt:LiveRatingCacheTest$"{\"t\":\"paris\"}"</ID>
+    <ID>TooGenericExceptionCaught:AppViewModel.kt:AppViewModel$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:AtpLiveClient.kt:AtpLiveClient$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:H2HScreen.kt:failure: Exception</ID>
+    <ID>TooGenericExceptionCaught:MainActivity.kt:MainActivity$failure: Exception</ID>
+    <ID>TooGenericExceptionCaught:PlayerStatsData.kt:PlayerStatsRepository$error: Exception</ID>
+    <ID>TooManyFunctions:AppViewModel.kt:AppViewModel : AndroidViewModel</ID>
+    <ID>TooManyFunctions:AtpInfosysStatsClient.kt:AtpInfosysStatsClient</ID>
+    <ID>TooManyFunctions:Glass.kt:ink.courtpace.index.ui.glass.Glass.kt</ID>
+    <ID>TooManyFunctions:H2HData.kt:H2HRepository</ID>
+    <ID>TooManyFunctions:PaceAnalytics.kt:PaceAnalytics</ID>
+    <ID>TooManyFunctions:PaceData.kt:PaceData</ID>
+    <ID>TooManyFunctions:TmlDavisCupClient.kt:TmlDavisCupClient</ID>
+  </CurrentIssues>
+</SmellBaseline>
