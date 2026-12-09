@@ -51,7 +51,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from compute_speed import LEVELS, MIN_MATCHES_PER_SURFACE, load, num  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT_DATASET = os.path.join(ROOT, "app", "src", "main", "assets", "pace_dataset.json")
+DEFAULT_DATASET = os.path.join(ROOT, "data", "latest.json")
 VARIANTS = ("drop", "floor", "calibrated", "surface_returner", "ratio_of_sums", "pooled")
 FLOOR = 0.5
 MIN_SIDES = 20

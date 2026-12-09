@@ -23,6 +23,9 @@ captures/
 hs_err_pid*.log
 *.hprof
 
+# Generated Android asset; source of truth is data/latest.json
+app/src/main/assets/pace_dataset.json
+
 # Delivered artifacts
 *.apk
 *.aab

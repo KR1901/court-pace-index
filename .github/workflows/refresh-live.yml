@@ -36,15 +36,12 @@ jobs:
       - name: Rebuild the app dataset snapshot
         run: python tools/build_dataset.py
 
-      - name: Publish the payload used by app dataset refresh
-        run: cp app/src/main/assets/pace_dataset.json data/latest.json
-
       - name: Report visible events and retained schedule windows
         run: |
           python - <<'PY'
           import json
           from datetime import date as dt_date
-          with open("app/src/main/assets/pace_dataset.json", encoding="utf-8") as stream:
+          with open("data/latest.json", encoding="utf-8") as stream:
               dataset = json.load(stream)
           visible = dataset.get("live", [])
           schedule = dataset.get("liveSchedule", [])
@@ -127,7 +124,7 @@ jobs:
         run: |
           git config user.name "court-pace-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data app/src/main/assets/pace_dataset.json
+          git add data
           if git diff --quiet --cached; then
             echo "No change."
           else

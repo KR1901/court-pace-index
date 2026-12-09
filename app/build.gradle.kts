@@ -35,6 +35,56 @@ val minifyRelease: Boolean =
         .orNull
         ?.toBooleanStrictOrNull() ?: true
 
+// Generate the bundled pace asset from the single tracked data source.
+// The task is lazy and uses declared file inputs/outputs for configuration-cache support.
+val paceDatasetSource = rootProject.layout.projectDirectory.file("data/latest.json")
+val paceDatasetBundledAsset = layout.projectDirectory.file("src/main/assets/pace_dataset.json")
+val generatePaceDatasetAsset =
+    tasks.register("generatePaceDatasetAsset") {
+        inputs.file(paceDatasetSource)
+        outputs.file(paceDatasetBundledAsset)
+
+        doLast {
+            val source = paceDatasetSource.asFile
+            val destination = paceDatasetBundledAsset.asFile
+            check(source.isFile && source.length() > 0L) {
+                "Canonical pace dataset source is missing or empty: $source"
+            }
+
+            fun sha256(file: java.io.File): String {
+                val digest = java.security.MessageDigest.getInstance("SHA-256")
+                file.inputStream().buffered().use { input ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        digest.update(buffer, 0, count)
+                    }
+                }
+                return digest.digest().joinToString("") { "%02x".format(it) }
+            }
+
+            val alreadyCurrent =
+                destination.isFile &&
+                    destination.length() == source.length() &&
+                    sha256(destination) == sha256(source)
+            if (!alreadyCurrent) {
+                destination.parentFile.mkdirs()
+                source.copyTo(destination, overwrite = true)
+            }
+        }
+    }
+
+tasks.configureEach {
+    if (
+        name == "mergeDebugAssets" ||
+        name == "mergeReleaseAssets" ||
+        name == "processDebugUnitTestJavaRes"
+    ) {
+        dependsOn(generatePaceDatasetAsset)
+    }
+}
+
 android {
     namespace = "ink.courtpace.index"
     compileSdk {

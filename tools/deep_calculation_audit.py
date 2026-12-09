@@ -19,7 +19,7 @@ import compare_speed_variants as reference  # noqa: E402
 import compute_speed  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-DATASET = ROOT / "app" / "src" / "main" / "assets" / "pace_dataset.json"
+DATASET = ROOT / "data" / "latest.json"
 FLOOR = compute_speed.EXPECTED_ACES_FLOOR
 MIN_SIDES = 20
 
