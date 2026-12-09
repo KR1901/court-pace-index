@@ -8,6 +8,7 @@ plugins {
 
 ktlint {
     version.set(libs.versions.ktlintEngine.get())
+    baseline.set(file("config/ktlint/baseline.xml"))
 }
 
 detekt {
