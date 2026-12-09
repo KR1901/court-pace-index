@@ -104,7 +104,9 @@ internal fun H2HScoreCard(
             )
         }
         Text(
-            text = "Score recorded for ${firstSets.matchesWithScores}/${meetings.size} meetings · completed sets in ${firstSets.matchesWithCompletedSets}",
+            text =
+                "Score recorded for ${firstSets.matchesWithScores}/${meetings.size} meetings · " +
+                    "completed sets in ${firstSets.matchesWithCompletedSets}",
             style = TextStyle(fontSize = 11.sp),
             color = colors.textDim,
         )
