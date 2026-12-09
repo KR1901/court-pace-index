@@ -67,6 +67,26 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 
+      - name: Assemble release APK
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Verify release APK contains the canonical pace dataset
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+
+          apk = Path("app/build/outputs/apk/release/app-release.apk")
+          source = Path("data/latest.json")
+          assert apk.is_file() and apk.stat().st_size > 0, "Release APK is missing or empty"
+          expected = source.read_bytes()
+          with zipfile.ZipFile(apk) as archive:
+              asset = "assets/pace_dataset.json"
+              assert asset in archive.namelist(), "Release APK is missing assets/pace_dataset.json"
+              assert archive.read(asset) == expected, "Release APK dataset differs from data/latest.json"
+          print("Release APK contains the canonical pace dataset byte-for-byte.")
+          PY
+
       # Keep only the newest optional debug APK artifact. Production APKs are GitHub
       # Release assets and are not touched by this Actions-artifact cleanup.
       - name: Prune older debug APK artifacts
