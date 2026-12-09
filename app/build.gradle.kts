@@ -25,13 +25,13 @@ android {
         }
     }
 
-// Public app identity and signing certificate remain unchanged for this ARM64-only 4.2.7 release.
+// Use the app's canonical package identity; distribution channel is not part of the package name.
     defaultConfig {
-        applicationId = "ink.courtpace.index.public"
+        applicationId = "ink.courtpace.index"
         minSdk = 26
         targetSdk = 37
-        versionCode = 69
-        versionName = "4.2.7"
+        versionCode = 70
+        versionName = "4.2.8"
 
         // Production and debug APKs contain native code only for modern 64-bit ARM devices.
         // armeabi-v7a, x86 and x86_64 are intentionally excluded.
