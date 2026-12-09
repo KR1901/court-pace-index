@@ -148,8 +148,9 @@ android {
     sourceSets {
         // The bundled dataset is read from the classpath by the JVM tests, so the tests
         // guard the same file the app ships.
-        getByName("main").assets.srcDir(generatePaceDatasetAsset.flatMap { it.outputDirectory })
-        getByName("test").resources.srcDir(generatePaceDatasetAsset.flatMap { it.outputDirectory })
+        getByName("test").resources.srcDir(
+            layout.buildDirectory.dir("generated/paceDatasetAssets/main").get().asFile,
+        )
     }
 
     testOptions {
@@ -165,6 +166,22 @@ android {
         }
     }
 }
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            generatePaceDatasetAsset,
+            GeneratePaceDatasetAsset::outputDirectory,
+        )
+    }
+}
+
+tasks.configureEach {
+    if (name == "compressDebugUnitTestJavaRes") {
+        dependsOn(generatePaceDatasetAsset)
+    }
+}
+
 
 dependencies {
     implementation(libs.androidx.core.ktx)
