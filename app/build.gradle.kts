@@ -22,18 +22,22 @@ val keystorePath: String? = providers.environmentVariable("COURT_PACE_KEYSTORE")
 val keystorePass: String? = providers.environmentVariable("COURT_PACE_KEYSTORE_PASSWORD").orNull
 val keyAliasName: String? = providers.environmentVariable("COURT_PACE_KEY_ALIAS").orNull
 val keyPass: String? = providers.environmentVariable("COURT_PACE_KEY_PASSWORD").orNull
-val hasReleaseSigning = keystorePath != null && keystorePass != null &&
-    keyAliasName != null && keyPass != null && file(keystorePath).exists()
+val hasReleaseSigning =
+    keystorePath != null && keystorePass != null &&
+        keyAliasName != null && keyPass != null && file(keystorePath).exists()
 
 // R8 is on by default. Small build machines can pass -Pcourtpace.minify=false to skip it;
 // CI and normal developer machines should leave this alone.
-val minifyRelease: Boolean = providers.gradleProperty("courtpace.minify").orNull
-    ?.toBooleanStrictOrNull() ?: true
+val minifyRelease: Boolean =
+    providers.gradleProperty("courtpace.minify")
+        .orNull
+        ?.toBooleanStrictOrNull() ?: true
 
 android {
     namespace = "ink.courtpace.index"
     compileSdk {
-        version = release(37) {
+        version =
+            release(37) {
             minorApiLevel = 2
         }
     }
@@ -76,7 +80,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = if (hasReleaseSigning) {
+            signingConfig =
+                if (hasReleaseSigning) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
@@ -146,5 +151,4 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
-
 }
