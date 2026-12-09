@@ -1,0 +1,16 @@
+config:
+  validation: true
+  warningsAsErrors: false
+  excludes: ''
+
+naming:
+  active: true
+
+style:
+  active: true
+
+potential-bugs:
+  active: true
+
+coroutines:
+  active: true
