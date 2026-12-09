@@ -197,8 +197,8 @@ jobs:
                 core.info("No eligible same-repository merged PR head branch to delete.");
               }
             } else {
-              // PR #54 was squash-merged. Its branch tip is not an ancestor of
-              // main by design, so verify its exact merged PR record separately.
+              // M1 candidate refs are all matched to exact merged PR head refs.
+              // Squash-merged PR commits are not assumed to be ancestors of main.
               const candidates = [
                 { name: "feature/atp-event-period-contract-pace-year-picker-20261127", mergedPr: 48 },
                 { name: "feature/davis-cup-final8-separation", mergedPr: 45 },
