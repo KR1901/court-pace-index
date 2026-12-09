@@ -306,7 +306,7 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Load and verify the new public-release signing key
+      - name: Load and verify the release signing key
         if: ${{ steps.tag.outputs.skip != 'true' }}
         id: signing
         shell: bash
@@ -318,9 +318,9 @@ jobs:
           EXPECTED_CERT_SHA256: "b926c85062406061557bd1557c2edaa3f7710189ac4084c0a4cecb363c9223e9"
         run: |
           set -euo pipefail
-          keyfile="$RUNNER_TEMP/court-pace-public-release-v1.jks"
+          keyfile="$RUNNER_TEMP/court-pace-release-v1.jks"
           if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
-            echo "::error::The new public-release signing identity is not configured. Add all four COURT_PACE_* repository Actions secrets from the private signing kit before dispatching this workflow."
+            echo "::error::The release signing identity is not configured. Add all four COURT_PACE_* repository Actions secrets from the private signing kit before dispatching this workflow."
             exit 1
           fi
 
@@ -330,7 +330,7 @@ jobs:
           keytool -list -keystore "$keyfile" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
           actual_fingerprint="$(keytool -exportcert -keystore "$keyfile" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | sha256sum | awk '{print $1}')"
           if [[ "$actual_fingerprint" != "$EXPECTED_CERT_SHA256" ]]; then
-            echo "::error::The configured signing certificate does not match the new Court Pace public-release identity. Release blocked."
+            echo "::error::The configured signing certificate does not match the pinned release certificate. Release blocked."
             exit 1
           fi
 
@@ -345,7 +345,7 @@ jobs:
             echo "COURT_PACE_KEY_ALIAS=$KEY_ALIAS"
             echo "COURT_PACE_KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
-          echo "New public-release certificate verified: $actual_fingerprint"
+          echo "Release signing certificate verified: $actual_fingerprint"
 
       - name: Run unit tests
         if: ${{ steps.tag.outputs.skip != 'true' }}
@@ -382,12 +382,12 @@ jobs:
           actual_signer="$(printf '%s\\n' "$signature_report" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')"
           expected_signer="b926c85062406061557bd1557c2edaa3f7710189ac4084c0a4cecb363c9223e9"
           if [[ "$actual_signer" != "$expected_signer" ]]; then
-            echo "::error::APK signer fingerprint does not match the new Court Pace public-release certificate."
+            echo "::error::APK signer fingerprint does not match the pinned release certificate."
             exit 1
           fi
           echo "APK signer continuity verified: $actual_signer"
           "$build_tools/aapt" dump badging "$apk" | head -n 1 | tee package.txt
-          grep -F "name='ink.courtpace.index.public'" package.txt
+          grep -F "name='ink.courtpace.index'" package.txt
           grep -F "versionCode='$VERSION_CODE'" package.txt
           grep -F "versionName='$VERSION'" package.txt
 
@@ -438,7 +438,7 @@ jobs:
 
           version = os.environ["VERSION"]
           version_code = os.environ["VERSION_CODE"]
-          package = "ink.courtpace.index.public"
+          package = "ink.courtpace.index"
           asset = f"court-pace-{version}.apk"
           sha256 = os.environ["SHA256"]
 
@@ -454,11 +454,11 @@ jobs:
 
           if version == "4.0.0":
               lines += [
-                  "### New standalone app identity",
-                  "- Introduces the new application ID `ink.courtpace.index.public` and a new independent RSA-4096 release signing certificate.",
-                  "- Installs alongside the legacy `ink.courtpace.index` app; it does not replace or update the legacy installation.",
+                  "### Separate app installation",
+                  "- Introduces a distinct application ID and an independent RSA-4096 release signing certificate.",
+                  "- Installs alongside the earlier app package; it does not replace or update that installation.",
                   "- App-private settings and cached data are separate and are not automatically migrated from the legacy app.",
-                  "- Future releases under `ink.courtpace.index.public` use the same new certificate for normal in-place updates.",
+                  "- Future releases using the same application ID and signing certificate support normal in-place updates.",
                   "",
               ]
           elif version == "4.1.0":
@@ -681,12 +681,12 @@ jobs:
 
           if version == "4.0.0":
               lines += [
-                  "This APK is signed with the new Court Pace public-release certificate. Keep the signing kit in at least two secure offline backups; never upload it to the public repository.",
+                  "This APK is signed with the configured release certificate. Keep the signing key in at least two secure offline backups; never commit it to the repository.",
                   "",
               ]
           else:
               lines += [
-                  "This APK uses the Court Pace public-release certificate and supports in-place upgrades from earlier releases of the same application ID.",
+                  "This APK uses the configured release certificate and supports in-place upgrades from earlier releases of the same application ID.",
                   "",
               ]
 
