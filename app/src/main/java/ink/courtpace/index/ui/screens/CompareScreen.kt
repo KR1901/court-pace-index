@@ -307,7 +307,9 @@ fun CompareScreen(
             }
             Spacer(Modifier.height(7.dp))
             Text(
-                text = "Higher readings indicate faster conditions. Your event selections stay in place when you switch years or measures; unavailable readings are skipped.",
+                text =
+                    "Higher readings indicate faster conditions. Your event selections stay in place when you switch years or measures; " +
+                        "unavailable readings are skipped.",
                 style = TextStyle(fontSize = 11.sp, lineHeight = 15.sp),
                 color = colors.textFaint,
             )
@@ -492,7 +494,9 @@ fun CompareScreen(
         SectionLabel("CPI vs Speed · $activeSeason")
         Spacer(Modifier.height(5.dp))
         Text(
-            text = "These measures describe different things. Percentile positions make their relative rankings comparable without mixing their units.",
+            text =
+                "These measures describe different things. Percentile positions make their relative rankings comparable " +
+                    "without mixing their units.",
             style = TextStyle(fontSize = 11.5.sp, lineHeight = 16.sp),
             color = colors.textDim,
         )
@@ -515,7 +519,9 @@ fun CompareScreen(
             } else {
                 if (divergences.none { !it.agrees }) {
                     Text(
-                        text = "In $activeSeason the two measures broadly agree: no event is placed in a meaningfully different part of the field by CPI versus Speed.",
+                        text =
+                        "In $activeSeason the two measures broadly agree: no event is placed in a meaningfully different " +
+                            "part of the field by CPI versus Speed.",
                         style = TextStyle(fontSize = 12.sp, lineHeight = 17.sp),
                         color = colors.textDim,
                     )
