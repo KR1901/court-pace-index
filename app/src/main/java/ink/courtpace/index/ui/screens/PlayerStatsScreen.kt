@@ -675,11 +675,13 @@ fun PlayerStatsScreen(
                     GlassNote(
                         text =
                             if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
-                                "Group percentages are pooled from all eligible games in the group, not averaged across player percentages. " +
+                                "Group percentages are pooled from all eligible games in the group, " +
+                                    "not averaged across player percentages. " +
                                     "Results include completed ATP Tour main-draw, ATP Challenger main-draw and ATP Tour " +
                                     "qualifying singles matches. Missing heights and missing match statistics are not imputed."
                             } else {
-                                "Group percentages are pooled from all eligible games in the group, not averaged across player percentages. " +
+                                "Group percentages are pooled from all eligible games in the group, " +
+                                    "not averaged across player percentages. " +
                                     "Results show completed ATP Tour main-draw singles matches only. " +
                                     "Missing heights and missing match statistics are not imputed."
                             },
