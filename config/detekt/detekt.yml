@@ -19,8 +19,15 @@ complexity:
   active: true
   LongMethod:
     # Declarative Compose functions naturally span UI layout blocks.
+    # Tests are organized as named behavioural scenarios rather than production-sized methods.
     ignoreAnnotated:
       - Composable
+    excludes:
+      - '**/src/test/**'
+  LargeClass:
+    # Test classes intentionally group cases by feature; production classes remain checked.
+    excludes:
+      - '**/src/test/**'
 
 style:
   active: true
