@@ -64,30 +64,36 @@ fun MetricToggle(
         Metric.entries.forEach { option ->
             val selected = option == metric
             val fill by animateColorAsState(
-                targetValue = if (selected) colors.accent.copy(alpha = if (colors.isDark) 0.28f else 0.34f)
-                else Color.Transparent,
+                targetValue =
+                    if (selected) {
+                        colors.accent.copy(alpha = if (colors.isDark) 0.28f else 0.34f)
+                    } else {
+                        Color.Transparent
+                    },
                 animationSpec = tween(220),
                 label = "toggle",
             )
             Box(
-                modifier = Modifier
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .clip(CircleShape)
-                    .background(fill, CircleShape)
-                    .selectable(
-                        selected = selected,
-                        role = Role.RadioButton,
-                        onClick = { onChange(option) },
-                    ),
+                modifier =
+                    Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .clip(CircleShape)
+                        .background(fill, CircleShape)
+                        .selectable(
+                            selected = selected,
+                            role = Role.RadioButton,
+                            onClick = { onChange(option) },
+                        ),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = option.short,
-                    style = TextStyle(
-                        fontSize = 12.5.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        letterSpacing = 0.2.sp,
-                    ),
+                    style =
+                        TextStyle(
+                            fontSize = 12.5.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            letterSpacing = 0.2.sp,
+                        ),
                     color = if (selected) colors.text else colors.textDim,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
@@ -150,15 +156,17 @@ fun DeltaBadge(
     }
     val meaningful = PaceAnalytics.isMeaningful(delta, metric)
     val up = delta > 0
-    val tint = when {
-        !meaningful -> colors.textFaint
-        up -> Color(0xFF8B7BFF)
-        else -> Color(0xFFE07A48)
-    }
-    val text = when (metric) {
-        Metric.CPI -> String.format(java.util.Locale.US, "%s%.1f", if (up) "+" else "−", abs(delta))
-        Metric.SPEED -> String.format(java.util.Locale.US, "%s%.2f", if (up) "+" else "−", abs(delta))
-    }
+    val tint =
+        when {
+            !meaningful -> colors.textFaint
+            up -> Color(0xFF8B7BFF)
+            else -> Color(0xFFE07A48)
+        }
+    val text =
+        when (metric) {
+            Metric.CPI -> String.format(java.util.Locale.US, "%s%.1f", if (up) "+" else "−", abs(delta))
+            Metric.SPEED -> String.format(java.util.Locale.US, "%s%.2f", if (up) "+" else "−", abs(delta))
+        }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = if (up) "▲" else "▼",
@@ -176,7 +184,11 @@ fun DeltaBadge(
 
 /** Category pill for whichever metric is on screen. */
 @Composable
-fun ValueBadge(text: String, color: Color, modifier: Modifier = Modifier) {
+fun ValueBadge(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier
             .clip(CircleShape)
@@ -207,21 +219,23 @@ fun StatTile(
     Column(modifier) {
         Text(
             text = label.uppercase(),
-            style = TextStyle(
-                fontSize = 9.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.1.sp,
-            ),
+            style =
+                TextStyle(
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.1.sp,
+                ),
             color = colors.textFaint,
         )
         Spacer(Modifier.height(5.dp))
         Text(
             text = value,
-            style = TextStyle(
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.9).sp,
-            ),
+            style =
+                TextStyle(
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.9).sp,
+                ),
             color = color,
         )
         if (caption != null) {
@@ -238,7 +252,10 @@ fun StatTile(
 
 /** Attribution line. Every number in the app carries one of these. */
 @Composable
-fun SourceLine(text: String, modifier: Modifier = Modifier) {
+fun SourceLine(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text = text,
         style = TextStyle(fontSize = 10.5.sp, lineHeight = 15.sp),
@@ -249,7 +266,11 @@ fun SourceLine(text: String, modifier: Modifier = Modifier) {
 
 /** Animated bar that fills to a fraction, used behind list rows. */
 @Composable
-fun AnimatedBar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
+fun AnimatedBar(
+    fraction: Float,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
     val animated by animateFloatAsState(
         targetValue = fraction.coerceIn(0f, 1f),
         animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow),

@@ -31,13 +31,21 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface RefreshState {
     data object Idle : RefreshState
+
     data object Running : RefreshState
-    data class Done(val message: String) : RefreshState
-    data class Failed(val message: String) : RefreshState
+
+    data class Done(
+        val message: String,
+    ) : RefreshState
+
+    data class Failed(
+        val message: String,
+    ) : RefreshState
 }
 
-class AppViewModel(application: Application) : AndroidViewModel(application) {
-
+class AppViewModel(
+    application: Application,
+) : AndroidViewModel(application) {
     private val updater = DatasetUpdater(application)
 
     private val _data = MutableStateFlow<PaceData?>(null)
@@ -68,9 +76,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var livePaceNote by mutableStateOf<String?>(null)
     var liveAceProgress by mutableStateOf<String?>(null)
 
-    private val atpClient = ink.courtpace.index.data.AtpLiveClient(application)
+    private val atpClient =
+        ink.courtpace.index.data
+            .AtpLiveClient(application)
     private val tmlDavisCupClient = TmlDavisCupClient()
-    private val ratingStore = ink.courtpace.index.data.LiveRatingStore(application)
+    private val ratingStore =
+        ink.courtpace.index.data
+            .LiveRatingStore(application)
     private val liveRefreshMutex = Mutex()
     private val datasetRefreshMutex = Mutex()
     private var livePollingStarted = false
@@ -90,25 +102,30 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     refreshLivePace()
                     startLivePolling()
-                }
-                .onFailure {
+                }.onFailure {
                     _error.value = "The bundled dataset could not be read: ${it.message}"
                 }
         }
     }
 
-    private fun publish(parsed: PaceData, keepSeason: Boolean = false) {
+    private fun publish(
+        parsed: PaceData,
+        keepSeason: Boolean = false,
+    ) {
         _data.value = parsed
         val available = seasonsWithData(parsed, metric)
-        season = if (keepSeason) {
-            PaceAnalytics.nearestSeason(available, season)
-        } else {
-            available.lastOrNull() ?: parsed.latestSeason
-        }
+        season =
+            if (keepSeason) {
+                PaceAnalytics.nearestSeason(available, season)
+            } else {
+                available.lastOrNull() ?: parsed.latestSeason
+            }
     }
 
-    private fun seasonsWithData(data: PaceData, metric: Metric): List<Int> =
-        data.seasons.filter { data.entries(it, metric).isNotEmpty() }
+    private fun seasonsWithData(
+        data: PaceData,
+        metric: Metric,
+    ): List<Int> = data.seasons.filter { data.entries(it, metric).isNotEmpty() }
 
     /** Refresh the published CPI/CALC/TA dataset, preserving the selected season. */
     private suspend fun refreshPublishedDataset(reportStatus: Boolean) {
@@ -117,25 +134,29 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             when (val result = updater.refresh()) {
                 is RefreshResult.Success -> {
                     val current = _data.value
-                    val merged = if (current == null) {
-                        PaceData(result.dataset)
-                    } else {
-                        PaceData(DatasetPolicy.choose(current.dataset, result.dataset))
-                    }
+                    val merged =
+                        if (current == null) {
+                            PaceData(result.dataset)
+                        } else {
+                            PaceData(DatasetPolicy.choose(current.dataset, result.dataset))
+                        }
                     publish(merged, keepSeason = current != null)
                     // DatasetPolicy intentionally drops volatile live rows from a downloaded
                     // snapshot; restore our locally calculated ratings, including completed ones.
                     showCachedLiveRatings()
                     if (reportStatus) {
-                        refreshState = RefreshState.Done(
-                            "Updated to the ${result.dataset.meta.generated} dataset · " +
-                                "${result.dataset.readings.size} readings",
-                        )
+                        refreshState =
+                            RefreshState.Done(
+                                "Updated to the ${result.dataset.meta.generated} dataset · " +
+                                    "${result.dataset.readings.size} readings",
+                            )
                     }
                 }
+
                 RefreshResult.Unchanged -> {
                     if (reportStatus) refreshState = RefreshState.Done("Already up to date.")
                 }
+
                 is RefreshResult.Failure -> {
                     if (reportStatus) refreshState = RefreshState.Failed(result.message)
                 }
@@ -176,22 +197,27 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         aceRate: Double?,
     ) {
         val current = _data.value ?: return
-        val withoutOld = current.dataset.readings.filterNot {
-            it.t == tournamentId && it.s == season && it.src == "live"
-        }
-        val reading = ink.courtpace.index.core.model.PaceReading(
-            t = tournamentId,
-            s = season,
-            speed = speed,
-            // Historical dataset ace values are stored in percentage points (e.g. 8.5),
-            // while AceRating.Result exposes a fraction (e.g. 0.085). Keep the shared
-            // PaceReading unit consistent so detail screens do not display 0.1% instead of 8.5%.
-            ace = aceRate?.times(100.0),
-            src = "live",
-            live = true,
-            asOf = java.time.Instant.now().toString(),
-            matches = matches.takeIf { it > 0 },
-        )
+        val withoutOld =
+            current.dataset.readings.filterNot {
+                it.t == tournamentId && it.s == season && it.src == "live"
+            }
+        val reading =
+            ink.courtpace.index.core.model.PaceReading(
+                t = tournamentId,
+                s = season,
+                speed = speed,
+                // Historical dataset ace values are stored in percentage points (e.g. 8.5),
+                // while AceRating.Result exposes a fraction (e.g. 0.085). Keep the shared
+                // PaceReading unit consistent so detail screens do not display 0.1% instead of 8.5%.
+                ace = aceRate?.times(100.0),
+                src = "live",
+                live = true,
+                asOf =
+                    java.time.Instant
+                        .now()
+                        .toString(),
+                matches = matches.takeIf { it > 0 },
+            )
         publish(PaceData(current.dataset.copy(readings = withoutOld + reading)), keepSeason = true)
     }
 
@@ -204,7 +230,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (
             cached.tournamentId == "daviscupfinal8" &&
             cached.source != ink.courtpace.index.core.live.CachedLiveRating.TML_DAVIS_CUP_SOURCE
-        ) return
+        ) {
+            return
+        }
         val result = cached.toAceRatingResultOrNull() ?: return
         liveAceByEvent = liveAceByEvent + (cached.tournamentId to result)
         applyLiveRating(
@@ -221,14 +249,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val dataset = _data.value?.dataset ?: return
         val baseline = dataset.speedBaseline ?: return
         val parsed = PaceData(dataset)
-        ratingStore.readAll()
+        ratingStore
+            .readAll()
             .filter {
                 it.methodVersion == ink.courtpace.index.core.live.CachedLiveRating.CURRENT_METHOD_VERSION &&
                     it.season == baseline.season &&
                     it.baselineGenerated == baseline.generated &&
                     parsed.isLive(it.tournamentId, it.season)
-            }
-            .forEach(::restoreCachedLiveRating)
+            }.forEach(::restoreCachedLiveRating)
     }
 
     /**
@@ -247,39 +275,51 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         try {
             status("checking ATP live events")
             val initial = _data.value ?: return status("dataset not loaded")
-            val year = java.time.LocalDate.now().year
-            val discovery = atpClient.discoverEvents(
-                tournaments = initial.dataset.tournaments,
-                fallback = initial.dataset.live,
-                year = year,
-                liveSchedule = initial.dataset.liveSchedule,
-            )
+            val year =
+                java.time.LocalDate
+                    .now()
+                    .year
+            val discovery =
+                atpClient.discoverEvents(
+                    tournaments = initial.dataset.tournaments,
+                    fallback = initial.dataset.live,
+                    year = year,
+                    liveSchedule = initial.dataset.liveSchedule,
+                )
             val refs = discovery.events
-            val existing = _data.value?.dataset?.live.orEmpty()
+            val existing =
+                _data.value
+                    ?.dataset
+                    ?.live
+                    .orEmpty()
             // Davis Cup is read through its separately validated TML annual + ongoing match-stat
             // feeds. Keep the official schedule row visible while those requests are in flight.
-            val davisCupFinal8Event = existing.firstOrNull {
-                it.t == "daviscupfinal8" && it.s == year
-            }
+            val davisCupFinal8Event =
+                existing.firstOrNull {
+                    it.t == "daviscupfinal8" && it.s == year
+                }
             val davisCupFinal8Pending = "TML · checking Final 8 singles statistics"
             liveProgressByEvent = refs.associate { it.tournamentId to "Checking ATP results" } +
                 if (davisCupFinal8Event != null) {
                     mapOf("daviscupfinal8" to davisCupFinal8Pending)
-                } else emptyMap()
-            val refreshedEvents = refs.map { ref ->
-                val previous = existing.firstOrNull { it.t == ref.tournamentId && it.s == ref.year }
-                previous?.copy(
-                    status = "in_progress",
-                    atpId = ref.atpId,
-                    slug = ref.slug,
-                ) ?: LiveEvent(
-                    t = ref.tournamentId,
-                    s = ref.year,
-                    status = "in_progress",
-                    atpId = ref.atpId,
-                    slug = ref.slug,
-                )
-            }
+                } else {
+                    emptyMap()
+                }
+            val refreshedEvents =
+                refs.map { ref ->
+                    val previous = existing.firstOrNull { it.t == ref.tournamentId && it.s == ref.year }
+                    previous?.copy(
+                        status = "in_progress",
+                        atpId = ref.atpId,
+                        slug = ref.slug,
+                    ) ?: LiveEvent(
+                        t = ref.tournamentId,
+                        s = ref.year,
+                        status = "in_progress",
+                        atpId = ref.atpId,
+                        slug = ref.slug,
+                    )
+                }
             val latest = _data.value ?: initial
             // A live rating is a season observation, not an ephemeral event card. Retain it
             // after the event leaves the active ATP slate; only metadata stays active-only.
@@ -289,108 +329,124 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             )
             liveAceByEvent = emptyMap()
             if (refs.isEmpty()) {
-                liveProgressByEvent = if (davisCupFinal8Event != null) {
-                    mapOf("daviscupfinal8" to davisCupFinal8Pending)
-                } else emptyMap()
-                val note = if (discovery.hubReadable) {
-                    "current ATP hub has no active events"
-                } else {
-                    "no dated active fallback events"
-                }
+                liveProgressByEvent =
+                    if (davisCupFinal8Event != null) {
+                        mapOf("daviscupfinal8" to davisCupFinal8Pending)
+                    } else {
+                        emptyMap()
+                    }
+                val note =
+                    if (discovery.hubReadable) {
+                        "current ATP hub has no active events"
+                    } else {
+                        "no dated active fallback events"
+                    }
                 status("$note · ${discovery.pageBytes}B current page")
             }
 
             // Restore valid per-event figures from the local cache while fresh pages render.
             val activeBaseline = _data.value?.dataset?.speedBaseline
             if (activeBaseline != null) {
-                val activeKeys = refs.map { it.tournamentId to it.year }.toSet() +
-                    if (davisCupFinal8Event != null) setOf("daviscupfinal8" to year) else emptySet()
-                ratingStore.readAll()
+                val activeKeys =
+                    refs.map { it.tournamentId to it.year }.toSet() +
+                        if (davisCupFinal8Event != null) setOf("daviscupfinal8" to year) else emptySet()
+                ratingStore
+                    .readAll()
                     .filter {
                         it.season == activeBaseline.season &&
                             (it.tournamentId to it.season) in activeKeys &&
                             it.methodVersion == ink.courtpace.index.core.live.CachedLiveRating.CURRENT_METHOD_VERSION &&
                             it.baselineGenerated == activeBaseline.generated
-                    }
-                    .forEach(::restoreCachedLiveRating)
+                    }.forEach(::restoreCachedLiveRating)
             }
 
             for (ref in refs) {
                 val name = _data.value?.tournament(ref.tournamentId)?.name ?: ref.slug
+
                 fun eventStatus(text: String) {
                     liveProgressByEvent = liveProgressByEvent + (ref.tournamentId to text)
                 }
                 eventStatus("Reading completed singles links")
                 status("$name · reading completed singles links")
-                val baseline = _data.value?.dataset?.speedBaseline
-                    ?.takeIf { it.season == ref.year }
+                val baseline =
+                    _data.value
+                        ?.dataset
+                        ?.speedBaseline
+                        ?.takeIf { it.season == ref.year }
                 if (baseline == null) {
                     status("$name · season ${ref.year} opponent-adjustment baseline unavailable; refresh the dataset")
                     continue
                 }
-                val result = withTimeoutOrNull(WALK_TIMEOUT_MS) {
-                    var discoveryLine = "discovering"
-                    atpClient.fetchAceRating(
-                        event = ref,
-                        baseline = baseline,
-                        onProgress = { found, tried ->
-                            val detail = if (found > 0) {
-                                "$found matches from $tried pages"
-                            } else {
-                                "page $tried"
-                            }
-                            eventStatus("$discoveryLine · $detail")
-                            status("$name · $discoveryLine · $detail")
-                        },
-                        onDiscovery = { ids, bytes ->
-                            discoveryLine = if (ids > 0) {
-                                "$ids completed singles links"
-                            } else {
-                                "no links, $bytes B page"
-                            }
-                            eventStatus(discoveryLine)
-                            status("$name · $discoveryLine")
-                        },
+                val result =
+                    withTimeoutOrNull(WALK_TIMEOUT_MS) {
+                        var discoveryLine = "discovering"
+                        atpClient.fetchAceRating(
+                            event = ref,
+                            baseline = baseline,
+                            onProgress = { found, tried ->
+                                val detail =
+                                    if (found > 0) {
+                                        "$found matches from $tried pages"
+                                    } else {
+                                        "page $tried"
+                                    }
+                                eventStatus("$discoveryLine · $detail")
+                                status("$name · $discoveryLine · $detail")
+                            },
+                            onDiscovery = { ids, bytes ->
+                                discoveryLine =
+                                    if (ids > 0) {
+                                        "$ids completed singles links"
+                                    } else {
+                                        "no links, $bytes B page"
+                                    }
+                                eventStatus(discoveryLine)
+                                status("$name · $discoveryLine")
+                            },
+                        )
+                    } ?: Result.failure(
+                        IllegalStateException("timed out reading completed match stats"),
                     )
-                } ?: Result.failure(
-                    IllegalStateException("timed out reading completed match stats"),
-                )
 
-                result.onSuccess { rating ->
-                    liveAceByEvent = liveAceByEvent + (ref.tournamentId to rating)
-                    applyLiveRating(
-                        ref.tournamentId,
-                        ref.year,
-                        rating.rating,
-                        rating.matches,
-                        rating.aceRate,
-                    )
-                    ratingStore.write(
-                        ink.courtpace.index.core.live.CachedLiveRating(
-                            tournamentId = ref.tournamentId,
-                            season = ref.year,
-                            speed = rating.rating,
-                            matches = rating.matches,
-                            aceRate = rating.aceRate,
-                            asOf = java.time.Instant.now().toString(),
-                            baselineGenerated = baseline.generated,
-                            discoveredMatches = rating.discoveredMatches,
-                            adjustedServerSides = rating.adjustedServerSides,
-                            totalServerSides = rating.totalServerSides,
-                            aces = rating.aces,
-                            adjustmentIssues = rating.adjustmentIssues,
-                        ),
-                    )
-                    eventStatus("Updated · ${rating.matches} completed matches")
-                    status(
-                        "$name · live speed ${"%.2f".format(rating.rating)} " +
-                            "from ${rating.matches} completed matches",
-                    )
-                }.onFailure { error ->
-                    val message = error.message ?: "match stats unavailable"
-                    eventStatus(message)
-                    status("$name · $message")
-                }
+                result
+                    .onSuccess { rating ->
+                        liveAceByEvent = liveAceByEvent + (ref.tournamentId to rating)
+                        applyLiveRating(
+                            ref.tournamentId,
+                            ref.year,
+                            rating.rating,
+                            rating.matches,
+                            rating.aceRate,
+                        )
+                        ratingStore.write(
+                            ink.courtpace.index.core.live.CachedLiveRating(
+                                tournamentId = ref.tournamentId,
+                                season = ref.year,
+                                speed = rating.rating,
+                                matches = rating.matches,
+                                aceRate = rating.aceRate,
+                                asOf =
+                                    java.time.Instant
+                                        .now()
+                                        .toString(),
+                                baselineGenerated = baseline.generated,
+                                discoveredMatches = rating.discoveredMatches,
+                                adjustedServerSides = rating.adjustedServerSides,
+                                totalServerSides = rating.totalServerSides,
+                                aces = rating.aces,
+                                adjustmentIssues = rating.adjustmentIssues,
+                            ),
+                        )
+                        eventStatus("Updated · ${rating.matches} completed matches")
+                        status(
+                            "$name · live speed ${"%.2f".format(rating.rating)} " +
+                                "from ${rating.matches} completed matches",
+                        )
+                    }.onFailure { error ->
+                        val message = error.message ?: "match stats unavailable"
+                        eventStatus(message)
+                        status("$name · $message")
+                    }
             }
 
             // The live row is only the Final 8. Earlier qualifying/group ties remain a
@@ -398,8 +454,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // Both phase samples use the same existing AceRating calculation; no formula or
             // calibration change is made here.
             if (davisCupFinal8Event != null) {
-                val baseline = _data.value?.dataset?.speedBaseline
-                    ?.takeIf { it.season == year }
+                val baseline =
+                    _data.value
+                        ?.dataset
+                        ?.speedBaseline
+                        ?.takeIf { it.season == year }
                 if (baseline == null) {
                     liveProgressByEvent = liveProgressByEvent +
                         ("daviscupfinal8" to "TML · $year player baseline unavailable")
@@ -409,21 +468,30 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     runCatching {
                         val batch = tmlDavisCupClient.fetch(year)
                         val phase = batch.final8
-                        val rating = ink.courtpace.index.core.live.AceRating.rate(
-                            matches = phase.matches,
-                            baseline = baseline,
-                            discoveredMatches = phase.discoveredMatches,
-                        )
+                        val rating =
+                            ink.courtpace.index.core.live.AceRating.rate(
+                                matches = phase.matches,
+                                baseline = baseline,
+                                discoveredMatches = phase.discoveredMatches,
+                            )
                         if (rating == null) {
                             liveProgressByEvent = liveProgressByEvent + (
-                                "daviscupfinal8" to buildString {
-                                    append("TML · ${phase.matchesWithServeStats}/${phase.discoveredMatches} Final 8 singles have valid serve stats · ${phase.identifiedSingles} identified")
-                                    if (phase.scorelessRows > 0) append(" · ${phase.scorelessRows} scoreless/pending")
-                                    if (phase.noPlayRows > 0) append(" · ${phase.noPlayRows} walkover/no-play")
-                                    if (phase.missingStatsMatches > 0) append(" · ${phase.missingStatsMatches} missing serve stats")
-                                    if (phase.malformedStatsMatches > 0) append(" · ${phase.malformedStatsMatches} invalid-stat matches")
-                                    append(" · awaiting rateable sides")
-                                }
+                                "daviscupfinal8" to
+                                    buildString {
+                                        append(
+                                            "TML · ${phase.matchesWithServeStats}/${phase.discoveredMatches} Final 8 " +
+                                                "singles have valid serve stats · ${phase.identifiedSingles} identified",
+                                        )
+                                        if (phase.scorelessRows > 0) append(" · ${phase.scorelessRows} scoreless/pending")
+                                        if (phase.noPlayRows > 0) append(" · ${phase.noPlayRows} walkover/no-play")
+                                        if (phase.missingStatsMatches > 0) append(" · ${phase.missingStatsMatches} missing serve stats")
+                                        if (phase.malformedStatsMatches >
+                                            0
+                                        ) {
+                                            append(" · ${phase.malformedStatsMatches} invalid-stat matches")
+                                        }
+                                        append(" · awaiting rateable sides")
+                                    }
                             )
                         } else {
                             liveAceByEvent = liveAceByEvent + ("daviscupfinal8" to rating)
@@ -441,7 +509,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                                     speed = rating.rating,
                                     matches = rating.matches,
                                     aceRate = rating.aceRate,
-                                    asOf = java.time.Instant.now().toString(),
+                                    asOf =
+                                        java.time.Instant
+                                            .now()
+                                            .toString(),
                                     baselineGenerated = baseline.generated,
                                     discoveredMatches = phase.discoveredMatches,
                                     adjustedServerSides = rating.adjustedServerSides,
@@ -454,16 +525,29 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                             liveProgressByEvent = liveProgressByEvent + (
                                 "daviscupfinal8" to
                                     "TML · ${rating.matches} Final 8 matches rated · " +
-                                        "${rating.adjustedServerSides}/${rating.totalServerSides} sides adjusted"
+                                    "${rating.adjustedServerSides}/${rating.totalServerSides} sides adjusted"
                             )
                         }
-                        status(buildString {
-                            append("Davis Cup Final 8 · TML · ${phase.matchesWithServeStats}/${phase.discoveredMatches} played singles with valid serve statistics · ${phase.identifiedSingles} unique singles identified")
-                            if (phase.scorelessRows > 0) append(" · ${phase.scorelessRows} scoreless/pending result")
-                            if (phase.noPlayRows > 0) append(" · ${phase.noPlayRows} walkover/no-play")
-                            if (phase.missingStatsMatches > 0) append(" · ${phase.missingStatsMatches} completed singles missing statistics")
-                            if (phase.malformedStatsMatches > 0) append(" · ${phase.malformedStatsMatches} completed singles with invalid statistics")
-                        })
+                        status(
+                            buildString {
+                                append(
+                                    "Davis Cup Final 8 · TML · ${phase.matchesWithServeStats}/${phase.discoveredMatches} " +
+                                        "played singles with valid serve statistics · ${phase.identifiedSingles} unique singles identified",
+                                )
+                                if (phase.scorelessRows > 0) append(" · ${phase.scorelessRows} scoreless/pending result")
+                                if (phase.noPlayRows > 0) append(" · ${phase.noPlayRows} walkover/no-play")
+                                if (phase.missingStatsMatches >
+                                    0
+                                ) {
+                                    append(" · ${phase.missingStatsMatches} completed singles missing statistics")
+                                }
+                                if (phase.malformedStatsMatches >
+                                    0
+                                ) {
+                                    append(" · ${phase.malformedStatsMatches} completed singles with invalid statistics")
+                                }
+                            },
+                        )
                     }.onFailure { error ->
                         if (error is CancellationException) throw error
                         val detail = error.message ?: "TML match statistics unavailable"
@@ -516,26 +600,30 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleSurface(surface: Surface?) {
-        surfaces = when {
-            surface == null -> emptySet()
-            surface in surfaces -> surfaces - surface
-            else -> surfaces + surface
-        }
+        surfaces =
+            when {
+                surface == null -> emptySet()
+                surface in surfaces -> surfaces - surface
+                else -> surfaces + surface
+            }
     }
 
     fun toggleCompare(id: String) {
-        compareIds = when {
-            id in compareIds -> compareIds - id
-            compareIds.size >= MAX_COMPARE -> compareIds.drop(1) + id
-            else -> compareIds + id
-        }
+        compareIds =
+            when {
+                id in compareIds -> compareIds - id
+                compareIds.size >= MAX_COMPARE -> compareIds.drop(1) + id
+                else -> compareIds + id
+            }
     }
 
     fun isComparing(id: String): Boolean = id in compareIds
 
     /** Seasons that hold at least one reading for the active metric. */
-    fun seasonsFor(data: PaceData, metric: Metric): List<Int> =
-        data.seasons.filter { data.entries(it, metric).isNotEmpty() }
+    fun seasonsFor(
+        data: PaceData,
+        metric: Metric,
+    ): List<Int> = data.seasons.filter { data.entries(it, metric).isNotEmpty() }
 
     fun clearError() {
         _error.value = null

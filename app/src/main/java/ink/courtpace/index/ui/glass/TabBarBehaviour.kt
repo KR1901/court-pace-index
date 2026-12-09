@@ -9,7 +9,6 @@ package ink.courtpace.index.ui.glass
  * TalkBack is running, because then the bar is navigation the user cannot afford to lose.
  */
 object TabBarBehaviour {
-
     /** Movement below this is drift, not intent, and must not flicker the bar. */
     const val DEFAULT_THRESHOLD_DP = 12f
 
@@ -18,10 +17,15 @@ object TabBarBehaviour {
      *   is scrolling down the list), positive when it moves down.
      * @return true to hide, false to show, null to leave the bar as it is.
      */
-    fun next(dy: Float, thresholdPx: Float, touchExplorationActive: Boolean): Boolean? = when {
-        touchExplorationActive -> null
-        dy < -thresholdPx -> true
-        dy > thresholdPx -> false
-        else -> null
-    }
+    fun next(
+        dy: Float,
+        thresholdPx: Float,
+        touchExplorationActive: Boolean,
+    ): Boolean? =
+        when {
+            touchExplorationActive -> null
+            dy < -thresholdPx -> true
+            dy > thresholdPx -> false
+            else -> null
+        }
 }

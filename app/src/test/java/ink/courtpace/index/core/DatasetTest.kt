@@ -16,32 +16,36 @@ import java.time.LocalDate
  * ten, or a duplicated reading would otherwise surface as a strange number on screen.
  */
 class DatasetTest {
-
     private val data = PaceData.parse(Datasets.raw())
 
     @Test
     fun `dataset parses with meta and both sources`() {
         assertEquals(2026, data.dataset.meta.season)
         assertEquals(3, data.dataset.meta.sources.size)
-        assertTrue(data.dataset.meta.sources.all { it.url.startsWith("https://") })
+        assertTrue(
+            data.dataset.meta.sources
+                .all { it.url.startsWith("https://") },
+        )
     }
 
     @Test
     fun `expired and terminal live events are hidden from the speed live now list`() {
-        val staleStockholm = LiveEvent(
-            t = "stockholm",
-            s = 2026,
-            status = "in_progress",
-            start = "2026-11-08",
-            end = "2026-11-14",
-            atpId = 429,
-            slug = "stockholm",
-        )
-        val terminalWithoutDates = LiveEvent(
-            t = "paris",
-            s = 2026,
-            status = "completed",
-        )
+        val staleStockholm =
+            LiveEvent(
+                t = "stockholm",
+                s = 2026,
+                status = "in_progress",
+                start = "2026-11-08",
+                end = "2026-11-14",
+                atpId = 429,
+                slug = "stockholm",
+            )
+        val terminalWithoutDates =
+            LiveEvent(
+                t = "paris",
+                s = 2026,
+                status = "completed",
+            )
 
         assertTrue(!isCurrentLiveEvent(staleStockholm, LocalDate.of(2026, 11, 15)))
         assertTrue(!isCurrentLiveEvent(terminalWithoutDates, LocalDate.of(2026, 11, 15)))
@@ -74,18 +78,24 @@ class DatasetTest {
     fun `readings carry one primary metric or one provisional diagnostic`() {
         data.dataset.readings.forEach { reading ->
             val primary = listOfNotNull(reading.cpi, reading.speed).size
-            val provisionalOnly = reading.provisionalSpeed != null &&
-                reading.cpi == null && reading.speed == null
-            assertTrue("reading has invalid primary/provisional metric shape: $reading",
-                primary == 1 || provisionalOnly)
+            val provisionalOnly =
+                reading.provisionalSpeed != null &&
+                    reading.cpi == null && reading.speed == null
+            assertTrue(
+                "reading has invalid primary/provisional metric shape: $reading",
+                primary == 1 || provisionalOnly,
+            )
             assertTrue(reading.s in 1990..2030)
             assertTrue(reading.src.isNotBlank())
             reading.provisionalSpeed?.let {
                 assertTrue(it in 0.30..2.0)
                 assertTrue(reading.provisionalServerSides!! in 10..19)
                 assertTrue(reading.provisionalCiLow!! <= reading.provisionalCiHigh!!)
-                if (reading.speed == null) assertEquals("provisional", reading.src)
-                else assertTrue(reading.src == "tennisabstract" || reading.src == "computed")
+                if (reading.speed == null) {
+                    assertEquals("provisional", reading.src)
+                } else {
+                    assertTrue(reading.src == "tennisabstract" || reading.src == "computed")
+                }
             }
             if (reading.speedCiLow != null && reading.speedCiHigh != null) {
                 assertTrue(reading.speedCiLow <= reading.speedCiHigh)
@@ -100,19 +110,23 @@ class DatasetTest {
             reading.cpi?.let { assertTrue("cpi $it at ${reading.t}", it in 10.0..60.0) }
             reading.speed?.let {
                 val validStandardRating = it in 0.30..2.0
-                val validSupportedStandardCalc = reading.t != "nextgen" &&
-                    reading.src == "computed" &&
-                    it in 2.0..DatasetPolicy.MAX_SUPPORTED_COMPUTED_SPEED &&
-                    (reading.adjustedServerSides ?: 0) >= DatasetPolicy.MIN_SUPPORTED_COMPUTED_SERVER_SIDES &&
-                    reading.speedCiMethod == "match-cluster-conditional-v1" &&
-                    reading.speedCiLow?.isFinite() == true &&
-                    reading.speedCiHigh?.isFinite() == true &&
-                    reading.speedCiLow >= 0.30 &&
-                    reading.speedCiHigh >= reading.speedCiLow &&
-                    reading.speedCiHigh <= DatasetPolicy.MAX_SUPPORTED_COMPUTED_SPEED
+                val validSupportedStandardCalc =
+                    reading.t != "nextgen" &&
+                        reading.src == "computed" &&
+                        it in 2.0..DatasetPolicy.MAX_SUPPORTED_COMPUTED_SPEED &&
+                        (reading.adjustedServerSides ?: 0) >= DatasetPolicy.MIN_SUPPORTED_COMPUTED_SERVER_SIDES &&
+                        reading.speedCiMethod == "match-cluster-conditional-v1" &&
+                        reading.speedCiLow?.isFinite() == true &&
+                        reading.speedCiHigh?.isFinite() == true &&
+                        reading.speedCiLow >= 0.30 &&
+                        reading.speedCiHigh >= reading.speedCiLow &&
+                        reading.speedCiHigh <= DatasetPolicy.MAX_SUPPORTED_COMPUTED_SPEED
                 val validFormatSpecificNextGenRating =
                     reading.t == "nextgen" && reading.src in setOf("computed", "live") && it.isFinite() && it >= 0.30
-                assertTrue("speed $it at ${reading.t}", validStandardRating || validSupportedStandardCalc || validFormatSpecificNextGenRating)
+                assertTrue(
+                    "speed $it at ${reading.t}",
+                    validStandardRating || validSupportedStandardCalc || validFormatSpecificNextGenRating,
+                )
             }
             reading.ace?.let { assertTrue("ace $it at ${reading.t}", it in 0.0..30.0) }
         }
@@ -120,23 +134,38 @@ class DatasetTest {
 
     @Test
     fun `format-specific Next Gen live readings may exceed two while other live events may not`() {
-        val readingsWithoutNextGenLive = data.dataset.readings.filterNot {
-            it.t == "nextgen" && it.s == 2026 && it.src == "live"
-        }
-        val nextGenLive = data.dataset.copy(
-            readings = readingsWithoutNextGenLive + PaceReading(
-                t = "nextgen", s = 2026, speed = 2.15, src = "live",
-                live = true, matches = 1,
-            ),
-        )
+        val readingsWithoutNextGenLive =
+            data.dataset.readings.filterNot {
+                it.t == "nextgen" && it.s == 2026 && it.src == "live"
+            }
+        val nextGenLive =
+            data.dataset.copy(
+                readings =
+                    readingsWithoutNextGenLive +
+                        PaceReading(
+                            t = "nextgen",
+                            s = 2026,
+                            speed = 2.15,
+                            src = "live",
+                            live = true,
+                            matches = 1,
+                        ),
+            )
         assertTrue("Next Gen live CALC should use the format-specific range", DatasetPolicy.isAcceptable(nextGenLive))
 
-        val standardLive = data.dataset.copy(
-            readings = readingsWithoutNextGenLive + PaceReading(
-                t = "atpfinals", s = 2026, speed = 2.15, src = "live",
-                live = true, matches = 1,
-            ),
-        )
+        val standardLive =
+            data.dataset.copy(
+                readings =
+                    readingsWithoutNextGenLive +
+                        PaceReading(
+                            t = "atpfinals",
+                            s = 2026,
+                            speed = 2.15,
+                            src = "live",
+                            live = true,
+                            matches = 1,
+                        ),
+            )
         assertTrue("standard-format live ratings must keep the normal upper bound", !DatasetPolicy.isAcceptable(standardLive))
     }
 
@@ -158,22 +187,27 @@ class DatasetTest {
 
     @Test
     fun `calibrated readings lead and published values remain available as comparisons`() {
-        val published = data.dataset.readings.filter {
-            it.speed != null && (it.src == "tennisabstract" || it.publishedSpeed != null)
-        }
+        val published =
+            data.dataset.readings.filter {
+                it.speed != null && (it.src == "tennisabstract" || it.publishedSpeed != null)
+            }
         val computed = data.dataset.readings.filter { it.speed != null && it.src == "computed" }
         assertTrue("published coverage unexpectedly shrank: ${published.size}", published.size >= 62)
         assertTrue("calculated coverage unexpectedly shrank: ${computed.size}", computed.size >= 685)
         val publishedYears = published.map { it.s }.toSet()
         assertEquals((1991..2026).toSet(), publishedYears)
         val calc2025Ids = computed.filter { it.s == 2025 }.map { it.t }.toSet()
-        assertTrue("2025 CALC is missing restored events: $calc2025Ids",
-            calc2025Ids.containsAll(setOf("marseille", "stockholm", "nextgen")))
+        assertTrue(
+            "2025 CALC is missing restored events: $calc2025Ids",
+            calc2025Ids.containsAll(setOf("marseille", "stockholm", "nextgen")),
+        )
         val nextGen2025 = computed.first { it.t == "nextgen" && it.s == 2025 }
         assertEquals("computed", nextGen2025.src)
         assertEquals(0.81, nextGen2025.publishedSpeed!!, 0.001)
-        assertTrue("Next Gen must retain its complete eligible draw",
-            (nextGen2025.adjustedServerSides ?: 0) >= 10)
+        assertTrue(
+            "Next Gen must retain its complete eligible draw",
+            (nextGen2025.adjustedServerSides ?: 0) >= 10,
+        )
         assertEquals("computed", data.speedSource("nextgen", 2025))
         assertEquals(nextGen2025.publishedSpeed, data.publishedSpeed("nextgen", 2025))
 
@@ -199,9 +233,10 @@ class DatasetTest {
         // published values must not be pinned in this regression test.
         val rio2026 = computed.first { it.t == "rio" && it.s == 2026 }
         assertEquals("computed", data.speedSource("rio", 2026))
-        val rioPublished = requireNotNull(rio2026.publishedSpeed) {
-            "2026 Rio CALC must retain its published TA comparison"
-        }
+        val rioPublished =
+            requireNotNull(rio2026.publishedSpeed) {
+                "2026 Rio CALC must retain its published TA comparison"
+            }
         assertTrue(
             "2026 Rio published comparison is outside the valid range: $rioPublished",
             rioPublished.isFinite() && rioPublished in 0.30..2.0,
@@ -210,9 +245,10 @@ class DatasetTest {
 
         val adelaide2026 = computed.first { it.t == "adelaide" && it.s == 2026 }
         assertEquals("computed", data.speedSource("adelaide", 2026))
-        val adelaidePublished = requireNotNull(adelaide2026.publishedSpeed) {
-            "2026 Adelaide CALC must retain its published TA comparison"
-        }
+        val adelaidePublished =
+            requireNotNull(adelaide2026.publishedSpeed) {
+                "2026 Adelaide CALC must retain its published TA comparison"
+            }
         assertTrue(
             "2026 Adelaide published comparison is outside the valid range: $adelaidePublished",
             adelaidePublished.isFinite() && adelaidePublished in 0.30..2.0,
@@ -232,8 +268,9 @@ class DatasetTest {
             assertEquals(reading.matches, diagnostics.completedMatches)
             assertEquals(reading.adjustedServerSides, diagnostics.adjustedServerSides)
             assertEquals(diagnostics.completedMatches * 2, diagnostics.totalServerSides)
-            val frozenLegacyDavisCup = reading.t == "daviscup" &&
-                diagnostics.chronologySnapshotStatus == "legacy_frozen"
+            val frozenLegacyDavisCup =
+                reading.t == "daviscup" &&
+                    diagnostics.chronologySnapshotStatus == "legacy_frozen"
             if (frozenLegacyDavisCup) {
                 // The 2016–2024 Davis Cup values are explicitly retained legacy
                 // snapshots: the historical source no longer preserves tie-level IDs
@@ -247,23 +284,27 @@ class DatasetTest {
                     diagnostics.chronologySnapshotStatus == null,
                 )
                 assertTrue(diagnostics.sideDiagnostics.isNotEmpty())
-                assertTrue(diagnostics.sideDiagnostics.all {
-                    it.server.isNotBlank() && it.returner.isNotBlank() &&
-                        it.expectedAces > 0.0 && it.actualExpectedRatio.isFinite()
-                })
+                assertTrue(
+                    diagnostics.sideDiagnostics.all {
+                        it.server.isNotBlank() && it.returner.isNotBlank() &&
+                            it.expectedAces > 0.0 && it.actualExpectedRatio.isFinite()
+                    },
+                )
             }
             assertTrue(diagnostics.sideDiagnostics.size <= 20)
         }
         val comparisons = computed.filter { it.publishedSpeed != null }
         assertTrue("too few published/calculated comparisons: ${comparisons.size}", comparisons.size >= 31)
-        val montpellier = comparisons.first {
-            it.t == "montpellier" && it.s == 2026
-        }
+        val montpellier =
+            comparisons.first {
+                it.t == "montpellier" && it.s == 2026
+            }
         assertEquals(montpellier.speed, data.value("montpellier", 2026, Metric.SPEED))
         assertEquals(montpellier.publishedSpeed!!, data.publishedSpeed("montpellier", 2026)!!, 0.001)
-        val montpellierPublished = requireNotNull(montpellier.publishedSpeed) {
-            "2026 Montpellier CALC must retain its published TA comparison"
-        }
+        val montpellierPublished =
+            requireNotNull(montpellier.publishedSpeed) {
+                "2026 Montpellier CALC must retain its published TA comparison"
+            }
         assertTrue(
             "2026 Montpellier published comparison is outside the valid range: $montpellierPublished",
             montpellierPublished.isFinite() && montpellierPublished in 0.30..2.0,
@@ -272,15 +313,17 @@ class DatasetTest {
         assertEquals("computed", data.speedSource("montpellier", 2026))
         // Laver Cup's 2026 seven-match draw has fourteen valid adjusted server sides.
         // It now receives a ranked CALC point estimate, with the 2026 TA value retained.
-        val laverCup = data.dataset.readings.first {
-            it.t == "lavercup" && it.s == 2026
-        }
+        val laverCup =
+            data.dataset.readings.first {
+                it.t == "lavercup" && it.s == 2026
+            }
         assertEquals("computed", laverCup.src)
         assertEquals(7, laverCup.matches)
         assertEquals(14, laverCup.adjustedServerSides)
-        val laverCupPublished = requireNotNull(laverCup.publishedSpeed) {
-            "2026 Laver Cup CALC must retain its published TA comparison"
-        }
+        val laverCupPublished =
+            requireNotNull(laverCup.publishedSpeed) {
+                "2026 Laver Cup CALC must retain its published TA comparison"
+            }
         assertTrue(
             "2026 Laver Cup published comparison is outside the valid range: $laverCupPublished",
             laverCupPublished.isFinite() && laverCupPublished in 0.30..2.0,
@@ -298,51 +341,69 @@ class DatasetTest {
         assertEquals(2024, data.detailSeason("nextgen", 2024))
         assertEquals(2026, data.detailSeason("rio", 2026))
 
-        val opened = data.seasonRows("nextgen").first {
-            it.season == data.detailSeason("nextgen", 2026)
-        }
-        assertTrue("the default edition must include the archived CALC detail",
-            opened.calculationDiagnostics != null)
+        val opened =
+            data.seasonRows("nextgen").first {
+                it.season == data.detailSeason("nextgen", 2026)
+            }
+        assertTrue(
+            "the default edition must include the archived CALC detail",
+            opened.calculationDiagnostics != null,
+        )
     }
 
     @Test
     fun `supported standard CALC and format-specific Next Gen ratings may exceed two`() {
         val nextGen = data.dataset.readings.first { it.t == "nextgen" && it.s == 2025 }
-        val nextGenCalc = nextGen.copy(
-            speed = 2.45,
-            publishedSpeed = 0.81,
-            src = "computed",
+        val nextGenCalc =
+            nextGen.copy(
+                speed = 2.45,
+                publishedSpeed = 0.81,
+                src = "computed",
+            )
+        val withNextGenOutlier =
+            data.dataset.copy(
+                readings = data.dataset.readings.filterNot { it.t == "nextgen" && it.s == 2025 } + nextGenCalc,
+            )
+        assertTrue(
+            "format-specific Next Gen CALC above 2.0 must be accepted",
+            DatasetPolicy.isAcceptable(withNextGenOutlier),
         )
-        val withNextGenOutlier = data.dataset.copy(
-            readings = data.dataset.readings.filterNot { it.t == "nextgen" && it.s == 2025 } + nextGenCalc,
-        )
-        assertTrue("format-specific Next Gen CALC above 2.0 must be accepted",
-            DatasetPolicy.isAcceptable(withNextGenOutlier))
 
         // Marseille 1995 is a standard-format event, but its 2.268 CALC is supported by
         // 31 matches, 62 adjusted sides and a finite match-cluster interval.
         val marseille = data.dataset.readings.first { it.t == "marseille" && it.s == 1995 }
-        assertTrue("well-supported standard CALC above 2.0 must be accepted",
-            marseille.speed!! > 2.0 && DatasetPolicy.isAcceptable(data.dataset))
+        assertTrue(
+            "well-supported standard CALC above 2.0 must be accepted",
+            marseille.speed!! > 2.0 && DatasetPolicy.isAcceptable(data.dataset),
+        )
 
-        val unsupportedStandardOutlier = marseille.copy(
-            speed = 2.45,
-            speedCiHigh = 3.2,
+        val unsupportedStandardOutlier =
+            marseille.copy(
+                speed = 2.45,
+                speedCiHigh = 3.2,
+            )
+        val withUnsupportedOutlier =
+            data.dataset.copy(
+                readings =
+                    data.dataset.readings.filterNot { it.t == "marseille" && it.s == 1995 } +
+                        unsupportedStandardOutlier,
+            )
+        assertTrue(
+            "standard CALC without a bounded interval must be rejected",
+            !DatasetPolicy.isAcceptable(withUnsupportedOutlier),
         )
-        val withUnsupportedOutlier = data.dataset.copy(
-            readings = data.dataset.readings.filterNot { it.t == "marseille" && it.s == 1995 } +
-                unsupportedStandardOutlier,
-        )
-        assertTrue("standard CALC without a bounded interval must be rejected",
-            !DatasetPolicy.isAcceptable(withUnsupportedOutlier))
 
         val excessiveStandardOutlier = marseille.copy(speed = 3.01)
-        val withExcessiveOutlier = data.dataset.copy(
-            readings = data.dataset.readings.filterNot { it.t == "marseille" && it.s == 1995 } +
-                excessiveStandardOutlier,
+        val withExcessiveOutlier =
+            data.dataset.copy(
+                readings =
+                    data.dataset.readings.filterNot { it.t == "marseille" && it.s == 1995 } +
+                        excessiveStandardOutlier,
+            )
+        assertTrue(
+            "standard CALC above the supported ceiling must be rejected",
+            !DatasetPolicy.isAcceptable(withExcessiveOutlier),
         )
-        assertTrue("standard CALC above the supported ceiling must be rejected",
-            !DatasetPolicy.isAcceptable(withExcessiveOutlier))
     }
 
     @Test
@@ -354,8 +415,13 @@ class DatasetTest {
         assertEquals("USA", edition2025.country)
         assertEquals("London", edition2026.city)
         assertEquals("GBR", edition2026.country)
-        assertEquals("London", data.entries(2026, Metric.SPEED)
-            .first { it.first.id == "lavercup" }.first.city)
+        assertEquals(
+            "London",
+            data
+                .entries(2026, Metric.SPEED)
+                .first { it.first.id == "lavercup" }
+                .first.city,
+        )
     }
 
     @Test
@@ -368,9 +434,10 @@ class DatasetTest {
 
     @Test
     fun `2026 has enough overlap to compare the two metrics`() {
-        val both = data.tournaments.count {
-            data.value(it.id, 2026, Metric.CPI) != null && data.value(it.id, 2026, Metric.SPEED) != null
-        }
+        val both =
+            data.tournaments.count {
+                data.value(it.id, 2026, Metric.CPI) != null && data.value(it.id, 2026, Metric.SPEED) != null
+            }
         assertTrue("only $both events have both metrics", both >= 8)
     }
 

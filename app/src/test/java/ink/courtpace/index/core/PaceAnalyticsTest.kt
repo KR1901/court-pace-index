@@ -16,7 +16,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PaceAnalyticsTest {
-
     private val data: PaceData = PaceData.parse(Datasets.raw())
 
     @Test
@@ -73,56 +72,87 @@ class PaceAnalyticsTest {
     @Test
     fun `speed deltas do not mix calibrated and Tennis Abstract methods`() {
         val tournament = data.tournaments.first { it.id == "montpellier" }
-        val sample = PaceData(
-            data.dataset.copy(
-                tournaments = listOf(tournament),
-                readings = listOf(
-                    PaceReading(t = "montpellier", s = 2024, speed = 0.82, src = "computed"),
-                    PaceReading(t = "montpellier", s = 2025, speed = 1.70, src = "tennisabstract"),
-                    PaceReading(
-                        t = "montpellier", s = 2026, speed = 1.26,
-                        publishedSpeed = 1.49, src = "computed",
-                    ),
+        val sample =
+            PaceData(
+                data.dataset.copy(
+                    tournaments = listOf(tournament),
+                    readings =
+                        listOf(
+                            PaceReading(t = "montpellier", s = 2024, speed = 0.82, src = "computed"),
+                            PaceReading(t = "montpellier", s = 2025, speed = 1.70, src = "tennisabstract"),
+                            PaceReading(
+                                t = "montpellier",
+                                s = 2026,
+                                speed = 1.26,
+                                publishedSpeed = 1.49,
+                                src = "computed",
+                            ),
+                        ),
                 ),
-            ),
-        )
+            )
         assertEquals(0.82, PaceAnalytics.previousValue(sample, "montpellier", 2026, Metric.SPEED)!!, 1e-9)
         assertEquals(2024, PaceAnalytics.previousSeason(sample, "montpellier", 2026, Metric.SPEED))
     }
-
 
     @Test
     fun `speed rankings and averages can isolate CALC from TA-only references`() {
         val calcTournament = data.tournaments[0]
         val taTournament = data.tournaments[1]
-        val sample = PaceData(
-            data.dataset.copy(
-                tournaments = listOf(calcTournament, taTournament),
-                readings = listOf(
-                    PaceReading(
-                        t = calcTournament.id, s = 2026, speed = 1.40,
-                        publishedSpeed = 1.20, src = "computed",
-                    ),
-                    PaceReading(t = taTournament.id, s = 2026, speed = 1.30, src = "tennisabstract"),
+        val sample =
+            PaceData(
+                data.dataset.copy(
+                    tournaments = listOf(calcTournament, taTournament),
+                    readings =
+                        listOf(
+                            PaceReading(
+                                t = calcTournament.id,
+                                s = 2026,
+                                speed = 1.40,
+                                publishedSpeed = 1.20,
+                                src = "computed",
+                            ),
+                            PaceReading(t = taTournament.id, s = 2026, speed = 1.30, src = "tennisabstract"),
+                        ),
                 ),
-            ),
-        )
+            )
 
-        val calc = PaceAnalytics.ranking(
-            sample, 2026, Metric.SPEED, speedSources = setOf("computed", "live"),
-        )
-        val taOnly = PaceAnalytics.ranking(
-            sample, 2026, Metric.SPEED, speedSources = setOf("tennisabstract"),
-        )
+        val calc =
+            PaceAnalytics.ranking(
+                sample,
+                2026,
+                Metric.SPEED,
+                speedSources = setOf("computed", "live"),
+            )
+        val taOnly =
+            PaceAnalytics.ranking(
+                sample,
+                2026,
+                Metric.SPEED,
+                speedSources = setOf("tennisabstract"),
+            )
 
         assertEquals(listOf(calcTournament.id), calc.map { it.tournament.id })
         assertEquals(listOf(taTournament.id), taOnly.map { it.tournament.id })
-        assertEquals(1.40, PaceAnalytics.average(
-            sample, 2026, Metric.SPEED, speedSources = setOf("computed", "live"),
-        )!!, 1e-9)
-        assertEquals(1.30, PaceAnalytics.average(
-            sample, 2026, Metric.SPEED, speedSources = setOf("tennisabstract"),
-        )!!, 1e-9)
+        assertEquals(
+            1.40,
+            PaceAnalytics.average(
+                sample,
+                2026,
+                Metric.SPEED,
+                speedSources = setOf("computed", "live"),
+            )!!,
+            1e-9,
+        )
+        assertEquals(
+            1.30,
+            PaceAnalytics.average(
+                sample,
+                2026,
+                Metric.SPEED,
+                speedSources = setOf("tennisabstract"),
+            )!!,
+            1e-9,
+        )
     }
 
     @Test
@@ -144,10 +174,11 @@ class PaceAnalyticsTest {
     @Test
     fun `divergence needs both metrics`() {
         val rows = PaceAnalytics.divergences(data, 2026)
-        val expected = data.tournaments.count {
-            data.value(it.id, 2026, Metric.CPI) != null &&
-                data.value(it.id, 2026, Metric.SPEED) != null
-        }
+        val expected =
+            data.tournaments.count {
+                data.value(it.id, 2026, Metric.CPI) != null &&
+                    data.value(it.id, 2026, Metric.SPEED) != null
+            }
         assertEquals(expected, rows.size)
         rows.forEach {
             assertNotNull(it.cpi)
@@ -166,18 +197,20 @@ class PaceAnalyticsTest {
         val first = tournaments[0]
         val second = tournaments[1]
         val cpiOnly = tournaments[2]
-        val sample = PaceData(
-            data.dataset.copy(
-                tournaments = tournaments,
-                readings = listOf(
-                    PaceReading(t = first.id, s = 2026, cpi = 10.0, src = "courtspeed"),
-                    PaceReading(t = second.id, s = 2026, cpi = 20.0, src = "courtspeed"),
-                    PaceReading(t = cpiOnly.id, s = 2026, cpi = 100.0, src = "courtspeed"),
-                    PaceReading(t = first.id, s = 2026, speed = 0.50, src = "computed"),
-                    PaceReading(t = second.id, s = 2026, speed = 1.50, src = "computed"),
+        val sample =
+            PaceData(
+                data.dataset.copy(
+                    tournaments = tournaments,
+                    readings =
+                        listOf(
+                            PaceReading(t = first.id, s = 2026, cpi = 10.0, src = "courtspeed"),
+                            PaceReading(t = second.id, s = 2026, cpi = 20.0, src = "courtspeed"),
+                            PaceReading(t = cpiOnly.id, s = 2026, cpi = 100.0, src = "courtspeed"),
+                            PaceReading(t = first.id, s = 2026, speed = 0.50, src = "computed"),
+                            PaceReading(t = second.id, s = 2026, speed = 1.50, src = "computed"),
+                        ),
                 ),
-            ),
-        )
+            )
 
         val rows = PaceAnalytics.divergences(sample, 2026)
 
@@ -191,6 +224,7 @@ class PaceAnalyticsTest {
         assertEquals(0.0, low.gap, 1e-9)
         assertEquals(0.0, high.gap, 1e-9)
     }
+
     @Test
     fun `divergence sign follows the two percentiles`() {
         val rows = PaceAnalytics.divergences(data, 2026)
@@ -241,15 +275,17 @@ class PaceAnalyticsTest {
     fun `spread needs more than one reading`() {
         assertTrue((PaceAnalytics.spread(data, 2026, Metric.CPI) ?: 0.0) > 0.0)
 
-        val lonely = PaceData(
-            PaceDataset(
-                meta = DatasetMeta(generated = "2026-11-04", season = 2026, sources = emptyList()),
-                tournaments = listOf(data.tournaments.first()),
-                readings = listOf(
-                    PaceReading(t = data.tournaments.first().id, s = 2026, cpi = 30.0, src = "courtspeed"),
+        val lonely =
+            PaceData(
+                PaceDataset(
+                    meta = DatasetMeta(generated = "2026-11-04", season = 2026, sources = emptyList()),
+                    tournaments = listOf(data.tournaments.first()),
+                    readings =
+                        listOf(
+                            PaceReading(t = data.tournaments.first().id, s = 2026, cpi = 30.0, src = "courtspeed"),
+                        ),
                 ),
-            ),
-        )
+            )
         assertEquals(null, PaceAnalytics.spread(lonely, 2026, Metric.CPI))
     }
 

@@ -57,9 +57,10 @@ internal fun HeightGroupCard(
                     color = colors.text,
                 )
                 Text(
-                    text = group.players.toString() + " " + cohortLabel + " · " +
-                        group.playersWithSeasonData + " with results · " +
-                        group.playersWithValidStats + " with valid game stats",
+                    text =
+                        group.players.toString() + " " + cohortLabel + " · " +
+                            group.playersWithSeasonData + " with results · " +
+                            group.playersWithValidStats + " with valid game stats",
                     style = TextStyle(fontSize = 10.5.sp),
                     color = colors.textDim,
                 )
@@ -87,7 +88,10 @@ internal fun HeightGroupCard(
             )
         }
         Text(
-            text = "Service games held " + group.serviceGamesWon + "/" + group.serviceGames + " · Return games won " + group.returnGamesWon + "/" + group.returnGames,
+            text =
+                "Service games held " + group.serviceGamesWon + "/" + group.serviceGames + " · Return games won " + group.returnGamesWon +
+                    "/" +
+                    group.returnGames,
             style = TextStyle(fontSize = 10.sp),
             color = colors.textFaint,
         )

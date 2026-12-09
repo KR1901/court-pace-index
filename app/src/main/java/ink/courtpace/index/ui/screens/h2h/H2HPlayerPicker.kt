@@ -1,9 +1,5 @@
 package ink.courtpace.index.ui.screens
 
-import androidx.compose.runtime.setValue
-
-import androidx.compose.runtime.getValue
-
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,8 +8,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -25,6 +23,8 @@ import ink.courtpace.index.ui.glass.GlassSurface
 import ink.courtpace.index.ui.theme.PaceTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+
+private const val PLAYER_SEARCH_DEBOUNCE_MILLIS = 350L
 
 @Composable
 internal fun H2HPlayerPicker(
@@ -47,12 +47,14 @@ internal fun H2HPlayerPicker(
             searchError = false
             return@LaunchedEffect
         }
-        delay(350)
+        delay(PLAYER_SEARCH_DEBOUNCE_MILLIS)
         searching = true
         searchError = false
         try {
-            suggestions = H2HRepository.searchPlayers(cleaned)
-                .filter { it.id != otherPlayerId }
+            suggestions =
+                H2HRepository
+                    .searchPlayers(cleaned)
+                    .filter { it.id != otherPlayerId }
             searchError = false
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -99,14 +101,14 @@ internal fun H2HPlayerPicker(
         ) {
             suggestions.forEach { player ->
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            query = player.name
-                            suggestions = emptyList()
-                            onSelected(player)
-                        }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                query = player.name
+                                suggestions = emptyList()
+                                onSelected(player)
+                            }.padding(horizontal = 10.dp, vertical = 8.dp),
                 ) {
                     Text(
                         text = player.name,

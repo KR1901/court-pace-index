@@ -7,7 +7,6 @@ import java.time.LocalDate
 
 /** Resolves ATP score-centre routes to tournaments already known to the app. */
 object AtpEvents {
-
     data class Ref(
         val tournamentId: String,
         val atpId: Int,
@@ -26,16 +25,18 @@ object AtpEvents {
         val completedEvents: List<Ref> = emptyList(),
     )
 
-    private val legacyRefs = mapOf(
-        "paris" to Ref(tournamentId = "paris", atpId = 352, slug = "paris", year = 2026),
-        "atpfinals" to Ref(tournamentId = "atpfinals", atpId = 605, slug = "nitto-atp-finals", year = 2026),
-        "nextgen" to Ref(tournamentId = "nextgen", atpId = 7696, slug = "next-gen-atp-finals", year = 2026),
-    )
+    private val legacyRefs =
+        mapOf(
+            "paris" to Ref(tournamentId = "paris", atpId = 352, slug = "paris", year = 2026),
+            "atpfinals" to Ref(tournamentId = "atpfinals", atpId = 605, slug = "nitto-atp-finals", year = 2026),
+            "nextgen" to Ref(tournamentId = "nextgen", atpId = 7696, slug = "next-gen-atp-finals", year = 2026),
+        )
 
     // Match the route inside either an absolute URL, relative href or full rendered HTML.
-    private val currentRoute = Regex(
-        """(?i)scores/current/([^/?#"'\s]+)/([0-9]+)"""
-    )
+    private val currentRoute =
+        Regex(
+            """(?i)scores/current/([^/?#"'\s]+)/([0-9]+)""",
+        )
 
     // Next Gen is the only special-format event admitted as a target. Its matches never
     // contribute to standard-tour player profiles or the standard season normaliser.
@@ -48,11 +49,12 @@ object AtpEvents {
     fun forTournament(id: String): Ref? = legacyRefs[id]
 
     /** Build the correct ATP results route for an active or completed season event. */
-    fun resultsUrl(ref: Ref): String = if (ref.completed) {
-        "https://www.atptour.com/en/scores/archive/${ref.slug}/${ref.atpId}/${ref.year}/results"
-    } else {
-        "https://www.atptour.com/en/scores/current/${ref.slug}/${ref.atpId}/results"
-    }
+    fun resultsUrl(ref: Ref): String =
+        if (ref.completed) {
+            "https://www.atptour.com/en/scores/archive/${ref.slug}/${ref.atpId}/${ref.year}/results"
+        } else {
+            "https://www.atptour.com/en/scores/current/${ref.slug}/${ref.atpId}/results"
+        }
 
     /** Standard tour events plus the explicit format-specific Next Gen target are returned. */
     fun fromCurrentScoresPage(
@@ -71,9 +73,10 @@ object AtpEvents {
             if (atpId <= 0) return@forEach
             // ATP may retain a completed event's results route on the current-scores hub.
             // A route alone is not proof that the tournament is still in progress.
-            val scheduled = liveSchedule.firstOrNull {
-                it.t == tournament.id && it.s == year
-            }
+            val scheduled =
+                liveSchedule.firstOrNull {
+                    it.t == tournament.id && it.s == year
+                }
             if (scheduled != null && isExpired(scheduled, today)) return@forEach
             if (scheduled?.status?.lowercase() == "scheduled") {
                 val startDate = scheduled.start?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -85,17 +88,22 @@ object AtpEvents {
     }
 
     /** Use bundled live-event metadata only when the current hub cannot be read or parsed. */
-    fun fallback(events: List<LiveEvent>, year: Int): List<Ref> =
-        events.mapNotNull { event ->
-            if (isExpired(event, LocalDate.now())) return@mapNotNull null
+    fun fallback(
+        events: List<LiveEvent>,
+        year: Int,
+    ): List<Ref> =
+        events
+            .mapNotNull { event ->
+                if (isExpired(event, LocalDate.now())) return@mapNotNull null
 
-            val known = forTournament(event.t)
-            val atpId = event.atpId ?: known?.atpId ?: return@mapNotNull null
-            val slug = event.slug?.takeIf { it.isNotBlank() }
-                ?: known?.slug
-                ?: return@mapNotNull null
-            Ref(event.t, atpId, slug, event.s.takeIf { it > 0 } ?: year)
-        }.distinctBy { it.tournamentId }
+                val known = forTournament(event.t)
+                val atpId = event.atpId ?: known?.atpId ?: return@mapNotNull null
+                val slug =
+                    event.slug?.takeIf { it.isNotBlank() }
+                        ?: known?.slug
+                        ?: return@mapNotNull null
+                Ref(event.t, atpId, slug, event.s.takeIf { it > 0 } ?: year)
+            }.distinctBy { it.tournamentId }
 
     /**
      * Include explicitly scheduled events once their event window has begun, even when a
@@ -107,22 +115,28 @@ object AtpEvents {
         year: Int,
         today: LocalDate = LocalDate.now(),
     ): List<Ref> {
-        val eligibleIds = tournaments.asSequence()
-            .filter(::isEligible)
-            .map { it.id }
-            .toSet()
-        return liveSchedule.mapNotNull { event ->
-            if (event.s != year || event.t !in eligibleIds ||
-                event.status.lowercase() != "scheduled") return@mapNotNull null
-            val startDate = event.start?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-            val endDate = event.end?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-            if (startDate == null || endDate == null || startDate.isAfter(today) || endDate.isBefore(today)) {
-                return@mapNotNull null
-            }
-            val atpId = event.atpId?.takeIf { it > 0 } ?: return@mapNotNull null
-            val slug = event.slug?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            Ref(event.t, atpId, slug, year)
-        }.distinctBy { it.tournamentId }
+        val eligibleIds =
+            tournaments
+                .asSequence()
+                .filter(::isEligible)
+                .map { it.id }
+                .toSet()
+        return liveSchedule
+            .mapNotNull { event ->
+                if (event.s != year || event.t !in eligibleIds ||
+                    event.status.lowercase() != "scheduled"
+                ) {
+                    return@mapNotNull null
+                }
+                val startDate = event.start?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                val endDate = event.end?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                if (startDate == null || endDate == null || startDate.isAfter(today) || endDate.isBefore(today)) {
+                    return@mapNotNull null
+                }
+                val atpId = event.atpId?.takeIf { it > 0 } ?: return@mapNotNull null
+                val slug = event.slug?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                Ref(event.t, atpId, slug, year)
+            }.distinctBy { it.tournamentId }
     }
 
     /**
@@ -136,53 +150,76 @@ object AtpEvents {
         today: LocalDate = LocalDate.now(),
         lookbackDays: Long = 7,
     ): List<Ref> {
-        val eligibleIds = tournaments.asSequence()
-            .filter(::isEligible)
-            .map { it.id }
-            .toSet()
+        val eligibleIds =
+            tournaments
+                .asSequence()
+                .filter(::isEligible)
+                .map { it.id }
+                .toSet()
         val cutoff = today.minusDays(lookbackDays.coerceAtLeast(0))
-        return liveSchedule.mapNotNull { event ->
-            if (event.s != year || event.t !in eligibleIds) return@mapNotNull null
-            val endDate = event.end?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-                ?: return@mapNotNull null
-            val completed = event.status.lowercase() in setOf(
-                "completed", "complete", "finished", "final",
-            ) || endDate.isBefore(today)
-            if (!completed || endDate.isAfter(today) || endDate.isBefore(cutoff)) {
-                return@mapNotNull null
-            }
-            val atpId = event.atpId?.takeIf { it > 0 } ?: return@mapNotNull null
-            val slug = event.slug?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            Ref(event.t, atpId, slug, year, completed = true)
-        }.distinctBy { it.tournamentId }
+        return liveSchedule
+            .mapNotNull { event ->
+                if (event.s != year || event.t !in eligibleIds) return@mapNotNull null
+                val endDate =
+                    event.end?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                        ?: return@mapNotNull null
+                val completed =
+                    event.status.lowercase() in
+                        setOf(
+                            "completed",
+                            "complete",
+                            "finished",
+                            "final",
+                        ) || endDate.isBefore(today)
+                if (!completed || endDate.isAfter(today) || endDate.isBefore(cutoff)) {
+                    return@mapNotNull null
+                }
+                val atpId = event.atpId?.takeIf { it > 0 } ?: return@mapNotNull null
+                val slug = event.slug?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                Ref(event.t, atpId, slug, year, completed = true)
+            }.distinctBy { it.tournamentId }
     }
 
-    private fun isExpired(event: LiveEvent, today: LocalDate): Boolean {
+    private fun isExpired(
+        event: LiveEvent,
+        today: LocalDate,
+    ): Boolean {
         val endDate = event.end?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        val terminalStatus = event.status.lowercase() in setOf(
-            "completed", "complete", "finished", "final", "cancelled",
-        )
+        val terminalStatus =
+            event.status.lowercase() in
+                setOf(
+                    "completed",
+                    "complete",
+                    "finished",
+                    "final",
+                    "cancelled",
+                )
         return terminalStatus || (endDate != null && endDate.isBefore(today))
     }
 
-    private fun resolveTournament(slug: String, candidates: List<Tournament>): Tournament? {
+    private fun resolveTournament(
+        slug: String,
+        candidates: List<Tournament>,
+    ): Tournament? {
         val parts = slug.lowercase().split('-').filter { it.isNotBlank() }
         val suffixes = parts.indices.map { parts.drop(it).joinToString("") }
-        val keys = buildList {
-            add(normalise(slug))
-            addAll(suffixes)
-            when (normalise(slug)) {
-                "toronto", "montreal" -> add("canada")
-                "nextgenatpfinals", "nextgenfinals", "nextgenerationatpfinals" -> add("nextgen")
-            }
-        }.distinct()
+        val keys =
+            buildList {
+                add(normalise(slug))
+                addAll(suffixes)
+                when (normalise(slug)) {
+                    "toronto", "montreal" -> add("canada")
+                    "nextgenatpfinals", "nextgenfinals", "nextgenerationatpfinals" -> add("nextgen")
+                }
+            }.distinct()
 
         return candidates.firstOrNull { tournament ->
-            val tournamentKeys = listOf(
-                normalise(tournament.id),
-                normalise(tournament.city),
-                normalise(tournament.name),
-            )
+            val tournamentKeys =
+                listOf(
+                    normalise(tournament.id),
+                    normalise(tournament.city),
+                    normalise(tournament.name),
+                )
             keys.any { it in tournamentKeys }
         } ?: candidates.firstOrNull { tournament ->
             val city = normalise(tournament.city)
@@ -193,6 +230,5 @@ object AtpEvents {
         }
     }
 
-    private fun normalise(value: String): String =
-        value.lowercase().filter { it.isLetterOrDigit() }
+    private fun normalise(value: String): String = value.lowercase().filter { it.isLetterOrDigit() }
 }

@@ -26,9 +26,10 @@ object PlayerStatsDateTime {
     /** Formats a date-only snapshot as DD-MM-YY, or converts an ISO timestamp to its IST date. */
     fun formatDate(value: String?): String? {
         val normalized = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val dateOnly = runCatching {
-            LocalDate.parse(normalized, DateTimeFormatter.ISO_LOCAL_DATE)
-        }.getOrNull()
+        val dateOnly =
+            runCatching {
+                LocalDate.parse(normalized, DateTimeFormatter.ISO_LOCAL_DATE)
+            }.getOrNull()
         if (dateOnly != null) return dateOnly.format(dateFormatter)
 
         val instant = parseTimestamp(normalized) ?: return null
@@ -36,7 +37,10 @@ object PlayerStatsDateTime {
     }
 
     /** Converts an ISO source timestamp to DD-MM-YY HH:mm[:ss] IST. */
-    fun formatTimestamp(value: String?, includeSeconds: Boolean = true): String? {
+    fun formatTimestamp(
+        value: String?,
+        includeSeconds: Boolean = true,
+    ): String? {
         val normalized = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val instant = parseTimestamp(normalized) ?: return null
         val formatter = if (includeSeconds) dateTimeSecondsFormatter else dateTimeMinutesFormatter
@@ -49,7 +53,8 @@ object PlayerStatsDateTime {
                 .getOrNull()
             // Older archive timestamps without an explicit zone are defined by this feed as UTC.
             ?: runCatching {
-                LocalDateTime.parse(value, DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+                LocalDateTime
+                    .parse(value, DateTimeFormatter.ISO_LOCAL_DATE_TIME)
                     .toInstant(ZoneOffset.UTC)
             }.getOrNull()
 }

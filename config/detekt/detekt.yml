@@ -4,9 +4,36 @@ config:
 
 naming:
   active: true
+  FunctionNaming:
+    # Compose Unit functions are intentionally named in PascalCase.
+    ignoreAnnotated:
+      - Composable
+  InvalidPackageDeclaration:
+    # These UI files deliberately share their feature package for internal visibility.
+    # The rule remains active for every other source folder.
+    excludes:
+      - '**/ui/glass/components/**'
+      - '**/ui/screens/**'
+
+complexity:
+  active: true
+  LongMethod:
+    # Declarative Compose functions naturally span UI layout blocks.
+    # Tests are organized as named behavioural scenarios rather than production-sized methods.
+    ignoreAnnotated:
+      - Composable
+    excludes:
+      - '**/src/test/**'
+  LargeClass:
+    # Test classes intentionally group cases by feature; production classes remain checked.
+    excludes:
+      - '**/src/test/**'
 
 style:
   active: true
+  MaxLineLength:
+    # Match KtLint's configured project line-length convention.
+    maxLineLength: 140
 
 potential-bugs:
   active: true

@@ -28,6 +28,15 @@ import ink.courtpace.index.core.model.Tournament
 import ink.courtpace.index.ui.glass.GlassSurface
 import ink.courtpace.index.ui.theme.PaceTheme
 
+private const val MAX_DISPLAYED_ADJUSTMENT_ISSUES = 4
+private const val PERCENTAGE_SCALE = 100
+
+/**
+ * An event being played right now that has no rating yet. It is listed rather than hidden,
+ * and it says why there is no number instead of showing a placeholder that looks like data.
+ */
+@Suppress("detekt:CyclomaticComplexMethod")
+// Keep the multi-branch status summary together so every live-data state is rendered consistently.
 @Composable
 internal fun LivePendingRow(
     tournament: Tournament,
@@ -42,10 +51,11 @@ internal fun LivePendingRow(
 ) {
     val colors = PaceTheme.colors
     GlassSurface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .clickable(onClickLabel = "Open ${tournament.name}") { onClick() },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .clickable(onClickLabel = "Open ${tournament.name}") { onClick() },
         shape = RoundedCornerShape(22.dp),
         contentPadding = PaddingValues(14.dp),
         elevation = 14.dp,
@@ -71,103 +81,104 @@ internal fun LivePendingRow(
                 }
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = buildString {
-                        append(event.round ?: "In progress")
-                        event.start?.let { start ->
-                            append(" · since ")
-                            append(prettyDate(start))
-                        }
-                        if (datasetRating != null) {
-                            append(" · live speed ")
-                            append(String.format(java.util.Locale.UK, "%.2f", datasetRating))
-                            if (ace != null) {
+                    text =
+                        buildString {
+                            append(event.round ?: "In progress")
+                            event.start?.let { start ->
+                                append(" · since ")
+                                append(prettyDate(start))
+                            }
+                            if (datasetRating != null) {
+                                append(" · live speed ")
+                                append(String.format(java.util.Locale.UK, "%.2f", datasetRating))
+                                if (ace != null) {
+                                    append(" · ")
+                                    append(ace.matches)
+                                    append("/")
+                                    append(ace.discoveredMatches)
+                                    append(" completed")
+                                    if (tournament.id == "daviscupfinal8") append(" · TML Final 8")
+                                    append(" · ")
+                                    append(ace.adjustedServerSides)
+                                    append("/")
+                                    append(ace.totalServerSides)
+                                    append(" server sides adjusted")
+                                    if (ace.matches < AceRating.EARLY_SAMPLE_MATCH_THRESHOLD) {
+                                        append(" · early sample")
+                                    }
+                                    if (ace.adjustmentIssues.isNotEmpty()) {
+                                        append("\nNot adjusted: ")
+                                        append(
+                                            ace.adjustmentIssues.take(MAX_DISPLAYED_ADJUSTMENT_ISSUES).joinToString("; ") { issue ->
+                                                val id = issue.matchId?.let { "$it " }.orEmpty()
+                                                "$id${issue.server} → ${issue.returner} (${adjustmentIssueLabel(issue.reason)})"
+                                            },
+                                        )
+                                        if (ace.adjustmentIssues.size > MAX_DISPLAYED_ADJUSTMENT_ISSUES) {
+                                            append(" +")
+                                            append(ace.adjustmentIssues.size - MAX_DISPLAYED_ADJUSTMENT_ISSUES)
+                                            append(" more")
+                                        }
+                                    }
+                                    if (ace.inProgressMatches > 0) {
+                                        append(" · ")
+                                        append(ace.inProgressMatches)
+                                        append(" live excluded")
+                                    }
+                                    if (ace.walkoversExcluded > 0) {
+                                        append(" · ")
+                                        append(ace.walkoversExcluded)
+                                        append(" walkovers/no-play excluded")
+                                    }
+                                    if (ace.missingMatchIds.isNotEmpty()) {
+                                        append("\nMissing: ")
+                                        append(
+                                            ace.missingMatchIds.take(2).joinToString(", ") { id ->
+                                                val reason = ace.missingReasons[id].orEmpty()
+                                                val shortReason = missingReasonLabel(reason)
+                                                "$id ($shortReason)"
+                                            },
+                                        )
+                                        if (ace.missingMatchIds.size > 2) {
+                                            append(" +")
+                                            append(ace.missingMatchIds.size - 2)
+                                            append(" more")
+                                        }
+                                    }
+                                } else if (datasetMatches != null && datasetMatches > 0) {
+                                    append(" · ")
+                                    append(datasetMatches)
+                                    append(" matches")
+                                    if (tournament.id == "daviscupfinal8") {
+                                        append(" · TML Final 8")
+                                    }
+                                }
+                            } else if (ace != null) {
                                 append(" · ")
                                 append(ace.matches)
-                                append("/")
-                                append(ace.discoveredMatches)
-                                append(" completed")
-                                if (tournament.id == "daviscupfinal8") append(" · TML Final 8")
+                                append(" matches · live speed ")
+                                append(String.format(java.util.Locale.UK, "%.2f", ace.rating))
+                            } else if (pace?.rating != null) {
                                 append(" · ")
-                                append(ace.adjustedServerSides)
-                                append("/")
-                                append(ace.totalServerSides)
-                                append(" server sides adjusted")
-                                if (ace.matches < AceRating.EARLY_SAMPLE_MATCH_THRESHOLD) {
-                                    append(" · early sample")
-                                }
-                                if (ace.adjustmentIssues.isNotEmpty()) {
-                                    append("\nNot adjusted: ")
-                                    append(
-                                        ace.adjustmentIssues.take(4).joinToString("; ") { issue ->
-                                            val id = issue.matchId?.let { "$it " }.orEmpty()
-                                            "$id${issue.server} → ${issue.returner} (${adjustmentIssueLabel(issue.reason)})"
-                                        },
-                                    )
-                                    if (ace.adjustmentIssues.size > 4) {
-                                        append(" +")
-                                        append(ace.adjustmentIssues.size - 4)
-                                        append(" more")
-                                    }
-                                }
-                                if (ace.inProgressMatches > 0) {
-                                    append(" · ")
-                                    append(ace.inProgressMatches)
-                                    append(" live excluded")
-                                }
-                                if (ace.walkoversExcluded > 0) {
-                                    append(" · ")
-                                    append(ace.walkoversExcluded)
-                                    append(" walkovers/no-play excluded")
-                                }
-                                if (ace.missingMatchIds.isNotEmpty()) {
-                                    append("\nMissing: ")
-                                    append(
-                                        ace.missingMatchIds.take(2).joinToString(", ") { id ->
-                                            val reason = ace.missingReasons[id].orEmpty()
-                                            val shortReason = missingReasonLabel(reason)
-                                            "$id ($shortReason)"
-                                        },
-                                    )
-                                    if (ace.missingMatchIds.size > 2) {
-                                        append(" +")
-                                        append(ace.missingMatchIds.size - 2)
-                                        append(" more")
-                                    }
-                                }
-                            } else if (datasetMatches != null && datasetMatches > 0) {
+                                append(pace.matches)
+                                append(" matches · live pace ")
+                                append(String.format(java.util.Locale.UK, "%.2f", pace.rating))
+                            } else if (pace != null) {
                                 append(" · ")
-                                append(datasetMatches)
-                                append(" matches")
-                                if (tournament.id == "daviscupfinal8") {
-                                    append(" · TML Final 8")
-                                }
+                                append(pace.matches)
+                                append(" matches · ")
+                                append(String.format(java.util.Locale.UK, "%.0f", pace.tiebreakShare * PERCENTAGE_SCALE))
+                                append("% tie-break sets")
+                            } else if (progress != null) {
+                                append(" · ")
+                                append(progress)
+                            } else if (note != null) {
+                                append(" · ")
+                                append(note)
+                            } else {
+                                append(" · tap reload to read the ATP results page")
                             }
-                        } else if (ace != null) {
-                            append(" · ")
-                            append(ace.matches)
-                            append(" matches · live speed ")
-                            append(String.format(java.util.Locale.UK, "%.2f", ace.rating))
-                        } else if (pace?.rating != null) {
-                            append(" · ")
-                            append(pace.matches)
-                            append(" matches · live pace ")
-                            append(String.format(java.util.Locale.UK, "%.2f", pace.rating))
-                        } else if (pace != null) {
-                            append(" · ")
-                            append(pace.matches)
-                            append(" matches · ")
-                            append(String.format(java.util.Locale.UK, "%.0f", pace.tiebreakShare * 100))
-                            append("% tie-break sets")
-                        } else if (progress != null) {
-                            append(" · ")
-                            append(progress)
-                        } else if (note != null) {
-                            append(" · ")
-                            append(note)
-                        } else {
-                            append(" · tap reload to read the ATP results page")
-                        }
-                    },
+                        },
                     style = TextStyle(fontSize = 11.sp),
                     color = colors.textDim,
                     maxLines = if (ace?.adjustmentIssues?.isNotEmpty() == true) 6 else 3,

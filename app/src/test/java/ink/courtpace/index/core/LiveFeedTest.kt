@@ -15,45 +15,53 @@ import org.junit.Test
 import java.time.LocalDate
 
 class LiveFeedTest {
-
     private val data = PaceData.parse(Datasets.raw())
-    private val activeParis = LiveEvent(
-        t = "paris",
-        s = 2026,
-        status = "in_progress",
-        start = LocalDate.now().minusDays(1).toString(),
-        end = LocalDate.now().plusDays(2).toString(),
-        atpId = 352,
-        slug = "paris",
-    )
+    private val activeParis =
+        LiveEvent(
+            t = "paris",
+            s = 2026,
+            status = "in_progress",
+            start = LocalDate.now().minusDays(1).toString(),
+            end = LocalDate.now().plusDays(2).toString(),
+            atpId = 352,
+            slug = "paris",
+        )
 
     private fun withParisLive() = data.dataset.copy(live = listOf(activeParis))
 
     @Test
     fun `only the Davis Cup Final 8 is live while the earlier competition remains a separate completed CALC entry`() {
-        val liveFinal8 = LiveEvent(
-            t = "daviscupfinal8",
-            s = 2026,
-            status = "in_progress",
-            start = LocalDate.now().minusDays(1).toString(),
-            end = LocalDate.now().plusDays(2).toString(),
-            round = "Final 8",
-            slug = "davis-cup-final-8-2026",
-        )
-        val phaseData = PaceData(data.dataset.copy(
-            live = listOf(liveFinal8),
-            liveSchedule = listOf(liveFinal8),
-        ))
+        val liveFinal8 =
+            LiveEvent(
+                t = "daviscupfinal8",
+                s = 2026,
+                status = "in_progress",
+                start = LocalDate.now().minusDays(1).toString(),
+                end = LocalDate.now().plusDays(2).toString(),
+                round = "Final 8",
+                slug = "davis-cup-final-8-2026",
+            )
+        val phaseData =
+            PaceData(
+                data.dataset.copy(
+                    live = listOf(liveFinal8),
+                    liveSchedule = listOf(liveFinal8),
+                ),
+            )
 
-        val liveDavisIds = phaseData.liveEvents(2026, Metric.SPEED)
-            .map { it.first.id }
-            .filter { it == "daviscup" || it == "daviscupfinal8" }
+        val liveDavisIds =
+            phaseData
+                .liveEvents(2026, Metric.SPEED)
+                .map { it.first.id }
+                .filter { it == "daviscup" || it == "daviscupfinal8" }
         assertEquals(listOf("daviscupfinal8"), liveDavisIds)
         assertTrue(phaseData.isLive("daviscupfinal8", 2026))
         assertFalse(phaseData.isLive("daviscup", 2026))
-        assertTrue(phaseData.liveWithoutRating(2026, Metric.SPEED).any {
-            it.first.id == "daviscupfinal8"
-        })
+        assertTrue(
+            phaseData.liveWithoutRating(2026, Metric.SPEED).any {
+                it.first.id == "daviscupfinal8"
+            },
+        )
         assertTrue(phaseData.entries(2026, Metric.SPEED).any { it.first.id == "daviscup" })
         assertTrue(phaseData.entries(2026, Metric.SPEED).any { it.first.id == "daviscupfinal8" })
     }
@@ -86,12 +94,21 @@ class LiveFeedTest {
 
     @Test
     fun `a live event that has a rating leaves the pending list`() {
-        val withRating = withParisLive().copy(
-            readings = data.dataset.readings + ink.courtpace.index.core.model.PaceReading(
-                t = "paris", s = 2026, speed = 1.04, ace = 11.2, src = "live",
-                live = true, asOf = "2026-11-04T18:00:00Z", matches = 42,
-            ),
-        )
+        val withRating =
+            withParisLive().copy(
+                readings =
+                    data.dataset.readings +
+                        ink.courtpace.index.core.model.PaceReading(
+                            t = "paris",
+                            s = 2026,
+                            speed = 1.04,
+                            ace = 11.2,
+                            src = "live",
+                            live = true,
+                            asOf = "2026-11-04T18:00:00Z",
+                            matches = 42,
+                        ),
+            )
         val merged = PaceData(withRating)
         assertTrue(merged.liveWithoutRating(2026, Metric.SPEED).none { it.first.id == "paris" })
         assertEquals(1.04, merged.value("paris", 2026, Metric.SPEED)!!, 1e-9)
@@ -100,22 +117,33 @@ class LiveFeedTest {
 
     @Test
     fun `a fresh live value and match count take precedence over a published season value`() {
-        val withoutParisSeason = data.dataset.readings.filterNot {
-            it.t == "paris" && it.s == 2026 && it.speed != null
-        }
-        val merged = PaceData(
-            withParisLive().copy(
-                readings = withoutParisSeason + listOf(
-                    ink.courtpace.index.core.model.PaceReading(
-                        t = "paris", s = 2026, speed = 0.91, src = "tennisabstract",
-                    ),
-                    ink.courtpace.index.core.model.PaceReading(
-                        t = "paris", s = 2026, speed = 1.12, src = "live",
-                        live = true, matches = 55,
-                    ),
+        val withoutParisSeason =
+            data.dataset.readings.filterNot {
+                it.t == "paris" && it.s == 2026 && it.speed != null
+            }
+        val merged =
+            PaceData(
+                withParisLive().copy(
+                    readings =
+                        withoutParisSeason +
+                            listOf(
+                                ink.courtpace.index.core.model.PaceReading(
+                                    t = "paris",
+                                    s = 2026,
+                                    speed = 0.91,
+                                    src = "tennisabstract",
+                                ),
+                                ink.courtpace.index.core.model.PaceReading(
+                                    t = "paris",
+                                    s = 2026,
+                                    speed = 1.12,
+                                    src = "live",
+                                    live = true,
+                                    matches = 55,
+                                ),
+                            ),
                 ),
-            ),
-        )
+            )
 
         assertEquals(1.12, merged.value("paris", 2026, Metric.SPEED)!!, 1e-9)
         assertEquals(55, merged.reading("paris", 2026)!!.matches)
@@ -124,9 +152,10 @@ class LiveFeedTest {
 
     @Test
     fun `a cache without published comparisons cannot replace the richer bundled dataset`() {
-        val stale = data.dataset.copy(
-            readings = data.dataset.readings.map { it.copy(publishedSpeed = null) },
-        )
+        val stale =
+            data.dataset.copy(
+                readings = data.dataset.readings.map { it.copy(publishedSpeed = null) },
+            )
         assertTrue(data.dataset.readings.any { it.publishedSpeed != null })
         assertEquals(data.dataset, DatasetPolicy.choose(data.dataset, stale))
     }
@@ -148,7 +177,12 @@ class LiveFeedTest {
         val chosen = DatasetPolicy.choose(bundled, stale)
         assertTrue("the bundled definition must win", chosen.live.all { it.atpId != null })
         // And even with nothing to recover from, the registry knows where Paris lives.
-        assertEquals(352, ink.courtpace.index.core.live.AtpEvents.forTournament("paris")?.atpId)
+        assertEquals(
+            352,
+            ink.courtpace.index.core.live.AtpEvents
+                .forTournament("paris")
+                ?.atpId,
+        )
     }
 
     @Test
@@ -164,24 +198,35 @@ class LiveFeedTest {
 
     @Test
     fun `a completed event live estimate cannot override the final archived LOEO CALC`() {
-        val ended = activeParis.copy(
-            status = "completed",
-            start = LocalDate.now().minusDays(7).toString(),
-            end = LocalDate.now().minusDays(1).toString(),
-        )
-        val liveBackfill = ink.courtpace.index.core.model.PaceReading(
-            t = "paris", s = 2026, speed = 1.12, src = "live",
-            live = true, matches = 30,
-        )
-        val finalCalc = ink.courtpace.index.core.model.PaceReading(
-            t = "paris", s = 2026, speed = 1.04, src = "computed",
-            matches = 30,
-        )
-        val finished = withParisLive().copy(
-            live = listOf(ended),
-            liveSchedule = listOf(ended),
-            readings = listOf(liveBackfill, finalCalc),
-        )
+        val ended =
+            activeParis.copy(
+                status = "completed",
+                start = LocalDate.now().minusDays(7).toString(),
+                end = LocalDate.now().minusDays(1).toString(),
+            )
+        val liveBackfill =
+            ink.courtpace.index.core.model.PaceReading(
+                t = "paris",
+                s = 2026,
+                speed = 1.12,
+                src = "live",
+                live = true,
+                matches = 30,
+            )
+        val finalCalc =
+            ink.courtpace.index.core.model.PaceReading(
+                t = "paris",
+                s = 2026,
+                speed = 1.04,
+                src = "computed",
+                matches = 30,
+            )
+        val finished =
+            withParisLive().copy(
+                live = listOf(ended),
+                liveSchedule = listOf(ended),
+                readings = listOf(liveBackfill, finalCalc),
+            )
 
         val merged = PaceData(finished)
 
@@ -195,70 +240,99 @@ class LiveFeedTest {
 
     @Test
     fun `a completed Davis Cup Final 8 uses its separate archived CALC row`() {
-        val final8Tournament = data.dataset.tournaments.firstOrNull {
-            it.id == "daviscupfinal8"
-        }
+        val final8Tournament =
+            data.dataset.tournaments.firstOrNull {
+                it.id == "daviscupfinal8"
+            }
         assertNotNull("The Final 8 must have its own tournament identity", final8Tournament)
 
-        val ended = LiveEvent(
-            t = "daviscupfinal8",
-            s = 2026,
-            status = "completed",
-            start = LocalDate.now().minusDays(6).toString(),
-            end = LocalDate.now().minusDays(1).toString(),
-            slug = "davis-cup-final-8-2026",
-        )
-        val liveBackfill = ink.courtpace.index.core.model.PaceReading(
-            t = "daviscupfinal8", s = 2026, speed = 1.18, src = "live",
-            live = true, matches = 7,
-        )
-        val finalCalc = ink.courtpace.index.core.model.PaceReading(
-            t = "daviscupfinal8", s = 2026, speed = 1.03, src = "computed",
-            matches = 7,
-        )
-        val finished = data.dataset.copy(
-            live = data.dataset.live.filterNot { it.t == "daviscupfinal8" } + ended,
-            liveSchedule = data.dataset.liveSchedule.filterNot { it.t == "daviscupfinal8" } + ended,
-            readings = data.dataset.readings.filterNot {
-                it.t == "daviscupfinal8" && it.s == 2026
-            } + listOf(liveBackfill, finalCalc),
-        )
+        val ended =
+            LiveEvent(
+                t = "daviscupfinal8",
+                s = 2026,
+                status = "completed",
+                start = LocalDate.now().minusDays(6).toString(),
+                end = LocalDate.now().minusDays(1).toString(),
+                slug = "davis-cup-final-8-2026",
+            )
+        val liveBackfill =
+            ink.courtpace.index.core.model.PaceReading(
+                t = "daviscupfinal8",
+                s = 2026,
+                speed = 1.18,
+                src = "live",
+                live = true,
+                matches = 7,
+            )
+        val finalCalc =
+            ink.courtpace.index.core.model.PaceReading(
+                t = "daviscupfinal8",
+                s = 2026,
+                speed = 1.03,
+                src = "computed",
+                matches = 7,
+            )
+        val finished =
+            data.dataset.copy(
+                live = data.dataset.live.filterNot { it.t == "daviscupfinal8" } + ended,
+                liveSchedule = data.dataset.liveSchedule.filterNot { it.t == "daviscupfinal8" } + ended,
+                readings =
+                    data.dataset.readings.filterNot {
+                        it.t == "daviscupfinal8" && it.s == 2026
+                    } + listOf(liveBackfill, finalCalc),
+            )
 
         val merged = PaceData(finished)
 
         assertFalse("The completed Final 8 must leave Live now", merged.isLive("daviscupfinal8", 2026))
-        assertTrue(merged.liveEvents(2026, Metric.SPEED).none {
-            it.first.id == "daviscupfinal8"
-        })
-        assertNull("A stale live estimate must not override the archived CALC row",
-            merged.liveReading("daviscupfinal8", 2026))
+        assertTrue(
+            merged.liveEvents(2026, Metric.SPEED).none {
+                it.first.id == "daviscupfinal8"
+            },
+        )
+        assertNull(
+            "A stale live estimate must not override the archived CALC row",
+            merged.liveReading("daviscupfinal8", 2026),
+        )
         assertEquals(1.03, merged.value("daviscupfinal8", 2026, Metric.SPEED)!!, 1e-9)
         assertEquals("computed", merged.speedSource("daviscupfinal8", 2026))
-        assertTrue(merged.entries(2026, Metric.SPEED).any {
-            it.first.id == "daviscupfinal8" && kotlin.math.abs(it.second - 1.03) < 1e-9
-        })
+        assertTrue(
+            merged.entries(2026, Metric.SPEED).any {
+                it.first.id == "daviscupfinal8" && kotlin.math.abs(it.second - 1.03) < 1e-9
+            },
+        )
     }
 
     @Test
     fun `a completed event without final CALC does not expose its stale live backfill`() {
-        val ended = activeParis.copy(
-            status = "completed",
-            start = LocalDate.now().minusDays(7).toString(),
-            end = LocalDate.now().minusDays(1).toString(),
-        )
-        val finished = withParisLive().copy(
-            live = listOf(ended),
-            liveSchedule = listOf(ended),
-            readings = listOf(
-                ink.courtpace.index.core.model.PaceReading(
-                    t = "paris", s = 2026, speed = 1.12, src = "live",
-                    live = true, matches = 30,
-                ),
-                ink.courtpace.index.core.model.PaceReading(
-                    t = "paris", s = 2026, speed = 0.92, src = "tennisabstract",
-                ),
-            ),
-        )
+        val ended =
+            activeParis.copy(
+                status = "completed",
+                start = LocalDate.now().minusDays(7).toString(),
+                end = LocalDate.now().minusDays(1).toString(),
+            )
+        val finished =
+            withParisLive().copy(
+                live = listOf(ended),
+                liveSchedule = listOf(ended),
+                readings =
+                    listOf(
+                        ink.courtpace.index.core.model.PaceReading(
+                            t = "paris",
+                            s = 2026,
+                            speed = 1.12,
+                            src = "live",
+                            live = true,
+                            matches = 30,
+                        ),
+                        ink.courtpace.index.core.model.PaceReading(
+                            t = "paris",
+                            s = 2026,
+                            speed = 0.92,
+                            src = "tennisabstract",
+                        ),
+                    ),
+            )
 
         val merged = PaceData(finished)
 
@@ -269,11 +343,19 @@ class LiveFeedTest {
 
     @Test
     fun `a live event stays listed once it has a rating`() {
-        val withRating = withParisLive().copy(
-            readings = data.dataset.readings + ink.courtpace.index.core.model.PaceReading(
-                t = "paris", s = 2026, speed = 1.12, src = "live", live = true, matches = 30,
-            ),
-        )
+        val withRating =
+            withParisLive().copy(
+                readings =
+                    data.dataset.readings +
+                        ink.courtpace.index.core.model.PaceReading(
+                            t = "paris",
+                            s = 2026,
+                            speed = 1.12,
+                            src = "live",
+                            live = true,
+                            matches = 30,
+                        ),
+            )
         val merged = PaceData(withRating)
         // It leaves the "awaiting rating" list...
         assertTrue(merged.liveWithoutRating(2026, Metric.SPEED).none { it.first.id == "paris" })
@@ -286,42 +368,49 @@ class LiveFeedTest {
     @Test
     fun `live events survive the dataset policy`() {
         assertTrue(DatasetPolicy.isAcceptable(data.dataset))
-        val extra = data.dataset.copy(
-            live = data.dataset.live + LiveEvent(t = "vienna", s = 2026, status = "in_progress"),
-        )
+        val extra =
+            data.dataset.copy(
+                live = data.dataset.live + LiveEvent(t = "vienna", s = 2026, status = "in_progress"),
+            )
         assertTrue(DatasetPolicy.isAcceptable(extra))
     }
+
     @Test
     fun `a remote dataset without the new baseline cannot erase the bundled one`() {
-        val bundled = data.dataset.copy(
-            speedBaseline = LiveSpeedBaseline(
-                season = 2026,
-                normalisation = 1.02,
-                profiles = listOf(
-                    LiveSpeedPlayerProfile("Player One", serveRate = 0.12, concedeRate = 0.08),
-                ),
-            ),
-        )
+        val bundled =
+            data.dataset.copy(
+                speedBaseline =
+                    LiveSpeedBaseline(
+                        season = 2026,
+                        normalisation = 1.02,
+                        profiles =
+                            listOf(
+                                LiveSpeedPlayerProfile("Player One", serveRate = 0.12, concedeRate = 0.08),
+                            ),
+                    ),
+            )
         val chosen = DatasetPolicy.choose(bundled, data.dataset.copy(speedBaseline = null))
         assertEquals(bundled.speedBaseline, chosen.speedBaseline)
     }
 
     @Test
     fun `a live speed baseline must contain enough usable player profiles`() {
-        val profiles = (1..20).map { index ->
-            LiveSpeedPlayerProfile(
-                name = "Player $index",
-                serveRate = 0.12,
-                concedeRate = 0.08,
+        val profiles =
+            (1..20).map { index ->
+                LiveSpeedPlayerProfile(
+                    name = "Player $index",
+                    serveRate = 0.12,
+                    concedeRate = 0.08,
+                )
+            }
+        val baseline =
+            LiveSpeedBaseline(
+                season = data.dataset.meta.season,
+                profileSeason = data.dataset.meta.season,
+                normalisation = 1.02,
+                generated = "2026-11-06T00:00:00Z",
+                profiles = profiles,
             )
-        }
-        val baseline = LiveSpeedBaseline(
-            season = data.dataset.meta.season,
-            profileSeason = data.dataset.meta.season,
-            normalisation = 1.02,
-            generated = "2026-11-06T00:00:00Z",
-            profiles = profiles,
-        )
 
         assertTrue(DatasetPolicy.isAcceptable(data.dataset.copy(speedBaseline = baseline)))
         assertFalse(
@@ -333,50 +422,62 @@ class LiveFeedTest {
 
     @Test
     fun `a live baseline rejects duplicate normalized player names`() {
-        val profiles = (1..20).map { index ->
-            LiveSpeedPlayerProfile(
-                name = "Player $index",
-                serveRate = 0.12,
-                concedeRate = 0.08,
+        val profiles =
+            (1..20).map { index ->
+                LiveSpeedPlayerProfile(
+                    name = "Player $index",
+                    serveRate = 0.12,
+                    concedeRate = 0.08,
+                )
+            } +
+                LiveSpeedPlayerProfile(
+                    name = "Pláyer 1",
+                    serveRate = 0.10,
+                    concedeRate = 0.07,
+                )
+        val baseline =
+            LiveSpeedBaseline(
+                season = data.dataset.meta.season,
+                profileSeason = data.dataset.meta.season,
+                normalisation = 1.02,
+                generated = "2026-11-06T00:00:00Z",
+                profiles = profiles,
             )
-        } + LiveSpeedPlayerProfile(
-            name = "Pláyer 1",
-            serveRate = 0.10,
-            concedeRate = 0.07,
-        )
-        val baseline = LiveSpeedBaseline(
-            season = data.dataset.meta.season,
-            profileSeason = data.dataset.meta.season,
-            normalisation = 1.02,
-            generated = "2026-11-06T00:00:00Z",
-            profiles = profiles,
-        )
 
         assertFalse(DatasetPolicy.isAcceptable(data.dataset.copy(speedBaseline = baseline)))
     }
 
     @Test
     fun `an invalid opponent adjustment baseline rejects the dataset`() {
-        val invalid = data.dataset.copy(
-            speedBaseline = LiveSpeedBaseline(
-                season = 2026,
-                normalisation = -1.0,
-                profiles = emptyList(),
-            ),
-        )
+        val invalid =
+            data.dataset.copy(
+                speedBaseline =
+                    LiveSpeedBaseline(
+                        season = 2026,
+                        normalisation = -1.0,
+                        profiles = emptyList(),
+                    ),
+            )
         assertFalse(DatasetPolicy.isAcceptable(invalid))
     }
 
     @Test
     fun `an unversioned pooled live reading is not accepted as a current-method result`() {
-        val remote = data.dataset.copy(
-            readings = data.dataset.readings + ink.courtpace.index.core.model.PaceReading(
-                t = "paris", s = 2026, speed = 1.47, ace = 11.5, src = "live",
-                live = true, matches = 47,
-            ),
-        )
+        val remote =
+            data.dataset.copy(
+                readings =
+                    data.dataset.readings +
+                        ink.courtpace.index.core.model.PaceReading(
+                            t = "paris",
+                            s = 2026,
+                            speed = 1.47,
+                            ace = 11.5,
+                            src = "live",
+                            live = true,
+                            matches = 47,
+                        ),
+            )
         val chosen = DatasetPolicy.choose(data.dataset, remote)
         assertNull(PaceData(chosen).liveReading("paris", 2026))
     }
-
 }

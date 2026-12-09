@@ -70,9 +70,10 @@ fun MethodScreen(data: PaceData) {
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "The ATP does not publish a downloadable court pace feed. What exists publicly is two " +
-                "different kinds of measurement, made by different people for different reasons. This app " +
-                "carries both and shows where they part company.",
+            text =
+                "The ATP does not publish a downloadable court pace feed. What exists publicly is two " +
+                    "different kinds of measurement, made by different people for different reasons. This app " +
+                    "carries both and shows where they part company.",
             style = TextStyle(fontSize = 13.5.sp, lineHeight = 20.sp),
             color = colors.textDim,
         )
@@ -80,9 +81,10 @@ fun MethodScreen(data: PaceData) {
         Spacer(Modifier.height(22.dp))
         MethodCard("1 · Court Pace Index", accentFor(PaceCategory.MEDIUM)) {
             Text(
-                text = "A physical reading of the bounce, derived from Hawk-Eye tracking on the show " +
-                    "courts. Friction takes pace off the ball horizontally; restitution decides how high " +
-                    "it comes back. The published combination is:",
+                text =
+                    "A physical reading of the bounce, derived from Hawk-Eye tracking on the show " +
+                        "courts. Friction takes pace off the ball horizontally; restitution decides how high " +
+                        "it comes back. The published combination is:",
                 style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
                 color = colors.textDim,
             )
@@ -90,17 +92,19 @@ fun MethodScreen(data: PaceData) {
             FormulaBox("CPI = 100(1 − μ) + 150(0.81 − e)")
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "μ is the coefficient of friction, e the coefficient of restitution, 0.81 the mean " +
-                    "restitution across all surfaces and 150 a pace-perception constant. Higher means " +
-                    "faster: less grip, or a lower bounce.",
+                text =
+                    "μ is the coefficient of friction, e the coefficient of restitution, 0.81 the mean " +
+                        "restitution across all surfaces and 150 a pace-perception constant. Higher means " +
+                        "faster: less grip, or a lower bounce.",
                 style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
                 color = colors.textDim,
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "It is measured on a handful of show courts, only where Hawk-Eye is installed, so " +
-                    "outer courts and qualifying carry no reading. It also drifts upward through a " +
-                    "tournament as shoe rubber wears the grit off the surface.",
+                text =
+                    "It is measured on a handful of show courts, only where Hawk-Eye is installed, so " +
+                        "outer courts and qualifying carry no reading. It also drifts upward through a " +
+                        "tournament as shoe rubber wears the grit off the surface.",
                 style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
                 color = colors.textDim,
             )
@@ -109,58 +113,62 @@ fun MethodScreen(data: PaceData) {
         Spacer(Modifier.height(14.dp))
         MethodCard("2 · Surface speed", accentForBand(SpeedBand.MEDIUM)) {
             Text(
-                text = "A behavioural reading. Count the aces at an event, adjust for which servers and " +
-                    "which returners were actually on court, and compare with what those same players " +
-                    "would have produced on a tour-average surface. 1.00 is the season mean; " +
-                    "individual event ratings can fall outside any illustrative range.",
+                text =
+                    "A behavioural reading. Count the aces at an event, adjust for which servers and " +
+                        "which returners were actually on court, and compare with what those same players " +
+                        "would have produced on a tour-average surface. 1.00 is the season mean; " +
+                        "individual event ratings can fall outside any illustrative range.",
                 style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
                 color = colors.textDim,
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "Historical CALC is an as-of-event estimate. Only source editions with verified " +
-                    "actual ATP Results Archive periods ending no later than the target event start can train " +
-                    "player profiles or the season-normalisation anchor. The target event never trains itself; " +
-                    "overlapping and scheduled-only editions are excluded, and its own valid completed matches " +
-                    "form the observed sample. A target with no eligible prior anchor is not rated. This differs " +
-                    "from retrospective full-season leave-one-event-out (LOEO), which can use later same-season " +
-                    "tournaments and is a research comparison only, not production CALC. " +
-                    "Qualified server and returner rates use at least three matches per surface bucket and " +
-                    "are shrunk toward the season's surface-wide rate with a 150-service-point prior before " +
-                    "the neutral blend: clay one third, hard/grass two thirds. If only one surface qualifies, " +
-                    "that rate is used. A returner without a qualified surface profile uses a pooled " +
-                    "ace-concession rate shrunk toward the tour-wide average with the same prior. Positive " +
-                    "expected-ace counts below 0.5 are floored at 0.5. The event score is the equal-weight " +
-                    "mean of actual/expected ace ratios, then divided by the eligible completed-event " +
-                    "anchor; 1.00 is the anchor reference. Live " +
-                    "baselines exclude active tournament matches when a fresh event manifest is available; " +
-                    "if that manifest is stale or unavailable, the previous completed season is used. " +
-                    "Live low-sample profiles use the same 150-service-point prior. A CALC point estimate is " +
-                    "shown when at least one server side can be adjusted; events with fewer than 20 adjusted " +
-                    "server sides remain ranked but are labelled small-sample. The season anchor preferentially " +
-                    "uses events with at least 20 adjusted sides. Each standard reading includes a conditional " +
-                    "95% match-cluster interval when at least five matches are available: whole matches are " +
-                    "resampled, while fitted player profiles and the season normaliser are fixed. It is event-" +
-                    "sampling uncertainty, not total model uncertainty. The 1.00 scale is a relative behavioural " +
-                    "measure, not an absolute physical court-speed measurement.",
+                text =
+                    "Historical CALC is an as-of-event estimate. Only source editions with verified " +
+                        "actual ATP Results Archive periods ending no later than the target event start can train " +
+                        "player profiles or the season-normalisation anchor. The target event never trains itself; " +
+                        "overlapping and scheduled-only editions are excluded, and its own valid completed matches " +
+                        "form the observed sample. A target with no eligible prior anchor is not rated. This differs " +
+                        "from retrospective full-season leave-one-event-out (LOEO), which can use later same-season " +
+                        "tournaments and is a research comparison only, not production CALC. " +
+                        "Qualified server and returner rates use at least three matches per surface bucket and " +
+                        "are shrunk toward the season's surface-wide rate with a 150-service-point prior before " +
+                        "the neutral blend: clay one third, hard/grass two thirds. If only one surface qualifies, " +
+                        "that rate is used. A returner without a qualified surface profile uses a pooled " +
+                        "ace-concession rate shrunk toward the tour-wide average with the same prior. Positive " +
+                        "expected-ace counts below 0.5 are floored at 0.5. The event score is the equal-weight " +
+                        "mean of actual/expected ace ratios, then divided by the eligible completed-event " +
+                        "anchor; 1.00 is the anchor reference. Live " +
+                        "baselines exclude active tournament matches when a fresh event manifest is available; " +
+                        "if that manifest is stale or unavailable, the previous completed season is used. " +
+                        "Live low-sample profiles use the same 150-service-point prior. A CALC point estimate is " +
+                        "shown when at least one server side can be adjusted; events with fewer than 20 adjusted " +
+                        "server sides remain ranked but are labelled small-sample. The season anchor preferentially " +
+                        "uses events with at least 20 adjusted sides. Each standard reading includes a conditional " +
+                        "95% match-cluster interval when at least five matches are available: whole matches are " +
+                        "resampled, while fitted player profiles and the season normaliser are fixed. It is event-" +
+                        "sampling uncertainty, not total model uncertainty. The 1.00 scale is a relative behavioural " +
+                        "measure, not an absolute physical court-speed measurement.",
                 style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
                 color = colors.textDim,
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "Next Gen ATP Finals is also given a CALC target rating, following Tennis Abstract's " +
-                    "published treatment. Because it uses short sets and no-ad scoring, its matches are " +
-                    "excluded from standard ATP player-profile fitting and the standard season anchor. Its " +
-                    "format-specific CALC is shown without a 2.0 cap and should be interpreted separately " +
-                    "from standard-format events.",
+                text =
+                    "Next Gen ATP Finals is also given a CALC target rating, following Tennis Abstract's " +
+                        "published treatment. Because it uses short sets and no-ad scoring, its matches are " +
+                        "excluded from standard ATP player-profile fitting and the standard season anchor. Its " +
+                        "format-specific CALC is shown without a 2.0 cap and should be interpreted separately " +
+                        "from standard-format events.",
                 style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
                 color = colors.textDim,
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "Because it is behavioural it absorbs everything else that changed — heat, humidity, " +
-                    "wind, altitude, the balls — not just the paint. It covers every tour-level event, but " +
-                    "it needs matches to have been played, so small draws are noisy.",
+                text =
+                    "Because it is behavioural it absorbs everything else that changed — heat, humidity, " +
+                        "wind, altitude, the balls — not just the paint. It covers every tour-level event, but " +
+                        "it needs matches to have been played, so small draws are noisy.",
                 style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
                 color = colors.textDim,
             )
@@ -169,11 +177,12 @@ fun MethodScreen(data: PaceData) {
         Spacer(Modifier.height(14.dp))
         MethodCard("3 · Why they disagree", colors.accent) {
             Text(
-                text = "One measures the surface; the other measures the tennis. A court can be physically " +
-                    "slow and still give up aces if the air is thin or the balls fly. The app puts both on a " +
-                    "percentile scale within the same season and shows the distance between them, because " +
-                    "that distance is the interesting part — it is where altitude, indoor air and ball " +
-                    "choice show up.",
+                text =
+                    "One measures the surface; the other measures the tennis. A court can be physically " +
+                        "slow and still give up aces if the air is thin or the balls fly. The app puts both on a " +
+                        "percentile scale within the same season and shows the distance between them, because " +
+                        "that distance is the interesting part — it is where altitude, indoor air and ball " +
+                        "choice show up.",
                 style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
                 color = colors.textDim,
             )
@@ -208,8 +217,9 @@ fun MethodScreen(data: PaceData) {
             HairLine()
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "CPI bands follow the ITF pace categories. The speed bands are ours: the ace-based " +
-                    "scale is sliced evenly around its 1.00 average.",
+                text =
+                    "CPI bands follow the ITF pace categories. The speed bands are ours: the ace-based " +
+                        "scale is sliced evenly around its 1.00 average.",
                 style = TextStyle(fontSize = 11.5.sp, lineHeight = 17.sp),
                 color = colors.textFaint,
             )
@@ -225,13 +235,14 @@ fun MethodScreen(data: PaceData) {
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        text = when (band) {
-                            SpeedBand.VERY_SLOW -> "< 0.75"
-                            SpeedBand.SLOW -> "0.75–0.92"
-                            SpeedBand.MEDIUM -> "0.92–1.08"
-                            SpeedBand.FAST -> "1.08–1.25"
-                            SpeedBand.VERY_FAST -> "1.25+"
-                        },
+                        text =
+                            when (band) {
+                                SpeedBand.VERY_SLOW -> "< 0.75"
+                                SpeedBand.SLOW -> "0.75–0.92"
+                                SpeedBand.MEDIUM -> "0.92–1.08"
+                                SpeedBand.FAST -> "1.08–1.25"
+                                SpeedBand.VERY_FAST -> "1.25+"
+                            },
                         style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium),
                         color = colors.text,
                     )
@@ -349,8 +360,7 @@ private fun FormulaBox(text: String) {
             .background(
                 Color.White.copy(alpha = if (colors.isDark) 0.06f else 0.55f),
                 RoundedCornerShape(14.dp),
-            )
-            .padding(14.dp),
+            ).padding(14.dp),
     ) {
         Text(
             text = text,
@@ -361,7 +371,10 @@ private fun FormulaBox(text: String) {
 }
 
 @Composable
-private fun GapRow(title: String, body: String) {
+private fun GapRow(
+    title: String,
+    body: String,
+) {
     val colors = PaceTheme.colors
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
         Box(

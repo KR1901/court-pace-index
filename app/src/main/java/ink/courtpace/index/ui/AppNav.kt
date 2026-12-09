@@ -76,18 +76,25 @@ import ink.courtpace.index.ui.theme.DefaultAccent
 import ink.courtpace.index.ui.theme.PaceTheme
 
 sealed interface Route {
-    data class Tab(val index: Int) : Route
-    data class Detail(val tournamentId: String, val season: Int) : Route
+    data class Tab(
+        val index: Int,
+    ) : Route
+
+    data class Detail(
+        val tournamentId: String,
+        val season: Int,
+    ) : Route
 }
 
-private val tabs = listOf(
-    Glyph.GAUGE to "Pace",
-    Glyph.LIBRARY to "Compare",
-    Glyph.HOME to "Surfaces",
-    Glyph.METHOD to "Method",
-    Glyph.PLAYERS to "Players",
-    Glyph.H2H to "H2H",
-)
+private val tabs =
+    listOf(
+        Glyph.GAUGE to "Pace",
+        Glyph.LIBRARY to "Compare",
+        Glyph.HOME to "Surfaces",
+        Glyph.METHOD to "Method",
+        Glyph.PLAYERS to "Players",
+        Glyph.H2H to "H2H",
+    )
 
 @Composable
 fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
@@ -146,10 +153,11 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
         }
         DisposableEffect(context) {
             val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
-            val listener = AccessibilityManager.TouchExplorationStateChangeListener { enabled ->
-                touchExploration = enabled
-                if (enabled) barHidden = false
-            }
+            val listener =
+                AccessibilityManager.TouchExplorationStateChangeListener { enabled ->
+                    touchExploration = enabled
+                    if (enabled) barHidden = false
+                }
             manager?.addTouchExplorationStateChangeListener(listener)
             onDispose {
                 manager?.removeTouchExplorationStateChangeListener(listener)
@@ -157,15 +165,20 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
         }
         val density = LocalDensity.current
         val threshold = with(density) { 12.dp.toPx() }
-        val connection = remember(touchExploration, threshold) {
-            object : NestedScrollConnection {
-                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                    TabBarBehaviour.next(available.y, threshold, touchExploration)
-                        ?.let { barHidden = it }
-                    return Offset.Zero
+        val connection =
+            remember(touchExploration, threshold) {
+                object : NestedScrollConnection {
+                    override fun onPreScroll(
+                        available: Offset,
+                        source: NestedScrollSource,
+                    ): Offset {
+                        TabBarBehaviour
+                            .next(available.y, threshold, touchExploration)
+                            ?.let { barHidden = it }
+                        return Offset.Zero
+                    }
                 }
             }
-        }
 
         LaunchedEffect(route) { barHidden = false }
 
@@ -193,67 +206,86 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
                             (fadeIn(tween(220)) + slideInVertically { it / 30 }) togetherWith
                                 (fadeOut(tween(140)) + slideOutVertically { -it / 60 })
                         },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .nestedScroll(connection)
-                            // shortEdges lets content run into a display cutout; in landscape
-                            // that is the camera, so inset horizontally and nowhere else.
-                            .windowInsetsPadding(
-                                WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
-                            ),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .nestedScroll(connection)
+                                // shortEdges lets content run into a display cutout; in landscape
+                                // that is the camera, so inset horizontally and nowhere else.
+                                .windowInsetsPadding(
+                                    WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
+                                ),
                         label = "route",
                     ) { current ->
                         when (current) {
-                            is Route.Tab -> when (current.index) {
-                                0 -> BoardScreen(
-                                    data = data,
-                                    season = vm.season,
-                                    metric = vm.metric,
-                                    surfaces = vm.surfaces,
-                                    seasons = vm.seasonsFor(data, vm.metric),
-                                    onSeason = { vm.selectSeason(it) },
-                                    onMetric = { vm.selectMetric(it) },
-                                    onSurface = { vm.toggleSurface(it) },
-                                    onOpen = { tournament ->
-                                        val detailSeason = if (data.isLive(tournament.id)) {
-                                            vm.season
-                                        } else {
-                                            data.detailSeason(tournament.id, vm.season)
-                                        }
-                                        push(Route.Detail(tournament.id, detailSeason))
-                                    },
-                                    refreshing = vm.refreshState is RefreshState.Running,
-                                    onRefresh = { vm.refresh() },
-                                    liveAceByEvent = vm.liveAceByEvent,
-                                    liveProgressByEvent = vm.liveProgressByEvent,
-                                    statusNote = when (val state = vm.refreshState) {
-                                        is RefreshState.Done -> state.message
-                                        is RefreshState.Failed -> state.message
-                                        else -> null
-                                    },
-                                )
+                            is Route.Tab -> {
+                                when (current.index) {
+                                    0 -> {
+                                        BoardScreen(
+                                            data = data,
+                                            season = vm.season,
+                                            metric = vm.metric,
+                                            surfaces = vm.surfaces,
+                                            seasons = vm.seasonsFor(data, vm.metric),
+                                            onSeason = { vm.selectSeason(it) },
+                                            onMetric = { vm.selectMetric(it) },
+                                            onSurface = { vm.toggleSurface(it) },
+                                            onOpen = { tournament ->
+                                                val detailSeason =
+                                                    if (data.isLive(tournament.id)) {
+                                                        vm.season
+                                                    } else {
+                                                        data.detailSeason(tournament.id, vm.season)
+                                                    }
+                                                push(Route.Detail(tournament.id, detailSeason))
+                                            },
+                                            refreshing = vm.refreshState is RefreshState.Running,
+                                            onRefresh = { vm.refresh() },
+                                            liveAceByEvent = vm.liveAceByEvent,
+                                            liveProgressByEvent = vm.liveProgressByEvent,
+                                            statusNote =
+                                                when (val state = vm.refreshState) {
+                                                    is RefreshState.Done -> state.message
+                                                    is RefreshState.Failed -> state.message
+                                                    else -> null
+                                                },
+                                        )
+                                    }
 
-                                1 -> CompareScreen(
-                                    data = data,
-                                    season = vm.season,
-                                    selected = vm.compareIds,
-                                    onToggle = { vm.toggleCompare(it) },
-                                    onOpen = { tournament, selectedSeason ->
-                                        // Compare owns its own year selector; details must open
-                                        // the exact edition the user tapped, not the Pace tab's year.
-                                        push(Route.Detail(tournament.id, selectedSeason))
-                                    },
-                                )
+                                    1 -> {
+                                        CompareScreen(
+                                            data = data,
+                                            season = vm.season,
+                                            selected = vm.compareIds,
+                                            onToggle = { vm.toggleCompare(it) },
+                                            onOpen = { tournament, selectedSeason ->
+                                                // Compare owns its own year selector; details must open
+                                                // the exact edition the user tapped, not the Pace tab's year.
+                                                push(Route.Detail(tournament.id, selectedSeason))
+                                            },
+                                        )
+                                    }
 
-                                2 -> SurfacesScreen(
-                                    data = data,
-                                    season = vm.season,
-                                    metric = vm.metric,
-                                )
+                                    2 -> {
+                                        SurfacesScreen(
+                                            data = data,
+                                            season = vm.season,
+                                            metric = vm.metric,
+                                        )
+                                    }
 
-                                3 -> MethodScreen(data = data)
-                                4 -> PlayerStatsHost()
-                                else -> H2HHost()
+                                    3 -> {
+                                        MethodScreen(data = data)
+                                    }
+
+                                    4 -> {
+                                        PlayerStatsHost()
+                                    }
+
+                                    else -> {
+                                        H2HHost()
+                                    }
+                                }
                             }
 
                             is Route.Detail -> {
@@ -265,7 +297,10 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
                                         data = data,
                                         tournament = tournament,
                                         season = current.season,
-                                        liveAceRating = vm.liveAceByEvent[current.tournamentId].takeIf { current.season == data.latestSeason },
+                                        liveAceRating =
+                                            vm.liveAceByEvent[current.tournamentId].takeIf {
+                                                current.season == data.latestSeason
+                                            },
                                         onSelectSeason = { selected -> route = current.copy(season = selected) },
                                         onBack = { pop() },
                                     )
@@ -282,18 +317,17 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
                                 stack = emptyList()
                                 route = Route.Tab(index)
                             },
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .windowInsetsPadding(
-                                    WindowInsets.safeDrawing.only(
-                                        WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
-                                    ),
-                                )
-                                .padding(horizontal = if (tabs.size >= 6) 8.dp else 16.dp, vertical = 10.dp)
-                                .onGloballyPositioned { coordinates ->
-                                    barHeight = with(density) { coordinates.size.height.toDp() }
-                                }
-                                .offset(y = hideOffset),
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .windowInsetsPadding(
+                                        WindowInsets.safeDrawing.only(
+                                            WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+                                        ),
+                                    ).padding(horizontal = if (tabs.size >= 6) 8.dp else 16.dp, vertical = 10.dp)
+                                    .onGloballyPositioned { coordinates ->
+                                        barHeight = with(density) { coordinates.size.height.toDp() }
+                                    }.offset(y = hideOffset),
                         )
                     }
                 }

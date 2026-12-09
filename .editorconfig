@@ -9,6 +9,8 @@ indent_style = space
 [*.{kt,kts}]
 indent_size = 4
 ktlint_code_style = ktlint_official
+# Jetpack Compose Unit composables intentionally use PascalCase names.
+ktlint_function_naming_ignore_when_annotated_with = Composable
 
 [*.{yml,yaml,json}]
 indent_size = 2

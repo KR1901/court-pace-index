@@ -7,7 +7,10 @@ import java.time.Period
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-enum class H2HSurfaceFilter(val label: String, val bucketKey: String) {
+enum class H2HSurfaceFilter(
+    val label: String,
+    val bucketKey: String,
+) {
     ALL("All", "all"),
     HARD("Hard", "hardAll"),
     OUTDOOR_HARD("Outdoor Hard", "hardOutdoor"),
@@ -41,19 +44,20 @@ object H2HAnalytics {
     private val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.ROOT)
     private val titleLevels = setOf("G", "M", "A", "F", "250", "500")
     private val qualifyingRounds = setOf("Q1", "Q2", "Q3", "Q4")
-    private val nonTitleEvents = listOf(
-        "davis cup",
-        "united cup",
-        "laver cup",
-        "atp cup",
-        "olympic",
-        "hopman cup",
-        "world team cup",
-        "fed cup",
-        "federation cup",
-        "billie jean king cup",
-        "wightman cup",
-    )
+    private val nonTitleEvents =
+        listOf(
+            "davis cup",
+            "united cup",
+            "laver cup",
+            "atp cup",
+            "olympic",
+            "hopman cup",
+            "world team cup",
+            "fed cup",
+            "federation cup",
+            "billie jean king cup",
+            "wightman cup",
+        )
 
     /**
      * Win/loss totals come from the existing, full-history Player Stats buckets. Those buckets
@@ -70,27 +74,34 @@ object H2HAnalytics {
         surface: H2HSurfaceFilter,
         tournamentIndoorById: Map<String, String> = emptyMap(),
     ): H2HRecord {
-        val buckets = playerStats?.seasons.orEmpty().asSequence()
-            .filter { year == null || it.y == year }
-            .mapNotNull { it.b[surface.bucketKey] }
-            .toList()
+        val buckets =
+            playerStats
+                ?.seasons
+                .orEmpty()
+                .asSequence()
+                .filter { year == null || it.y == year }
+                .mapNotNull { it.b[surface.bucketKey] }
+                .toList()
 
         val wins = if (playerStats == null) null else buckets.sumOf(PlayerStatsBucket::w)
         val losses = if (playerStats == null) null else buckets.sumOf(PlayerStatsBucket::l)
         val matchCount = if (playerStats == null) null else buckets.sumOf(PlayerStatsBucket::mp)
 
-        val titles = matches.asSequence()
-            .filter { (year == null || it.year == year) && it.winnerId == playerId && isTitleFinal(it) }
-            .filter { matchesSelectedSurface(it, surface, tournamentIndoorById) }
-            .map { "${it.year ?: 0}|" + it.eventId.ifBlank { it.eventName } }
-            .distinct()
-            .count()
+        val titles =
+            matches
+                .asSequence()
+                .filter { (year == null || it.year == year) && it.winnerId == playerId && isTitleFinal(it) }
+                .filter { matchesSelectedSurface(it, surface, tournamentIndoorById) }
+                .map { "${it.year ?: 0}|" + it.eventId.ifBlank { it.eventName } }
+                .distinct()
+                .count()
 
-        val winPercentage = if (wins != null && losses != null && wins + losses > 0) {
-            wins.toDouble() * 100.0 / (wins + losses)
-        } else {
-            null
-        }
+        val winPercentage =
+            if (wins != null && losses != null && wins + losses > 0) {
+                wins.toDouble() * 100.0 / (wins + losses)
+            } else {
+                null
+            }
 
         return H2HRecord(
             wins = wins,
@@ -120,14 +131,29 @@ object H2HAnalytics {
     ): Boolean {
         val matchSurface = match.surface?.lowercase(Locale.ROOT)
         return when (surface) {
-            H2HSurfaceFilter.ALL -> true
-            H2HSurfaceFilter.HARD -> matchSurface == "hard"
-            H2HSurfaceFilter.OUTDOOR_HARD ->
+            H2HSurfaceFilter.ALL -> {
+                true
+            }
+
+            H2HSurfaceFilter.HARD -> {
+                matchSurface == "hard"
+            }
+
+            H2HSurfaceFilter.OUTDOOR_HARD -> {
                 matchSurface == "hard" && tournamentIndoorById[match.eventId] == "outdoor"
-            H2HSurfaceFilter.INDOOR_HARD ->
+            }
+
+            H2HSurfaceFilter.INDOOR_HARD -> {
                 matchSurface == "hard" && tournamentIndoorById[match.eventId] == "indoor"
-            H2HSurfaceFilter.GRASS -> matchSurface == "grass"
-            H2HSurfaceFilter.CLAY -> matchSurface == "clay"
+            }
+
+            H2HSurfaceFilter.GRASS -> {
+                matchSurface == "grass"
+            }
+
+            H2HSurfaceFilter.CLAY -> {
+                matchSurface == "clay"
+            }
         }
     }
 
@@ -143,36 +169,41 @@ object H2HAnalytics {
         val isTiebreak: Boolean,
     )
 
-    private val setScorePattern = Regex(
-        """(?:\[(\d{1,2})-(\d{1,2})\]|(?<!\d)(\d{1,2})-(\d{1,2})(?:\((\d{1,2})(?:-\d{1,2})?\))?)"""
-    )
+    private val setScorePattern =
+        Regex(
+            """(?:\[(\d{1,2})-(\d{1,2})\]|(?<!\d)(\d{1,2})-(\d{1,2})(?:\((\d{1,2})(?:-\d{1,2})?\))?)""",
+        )
 
     private fun parseSetScores(score: String?): List<ParsedSetScore> {
         if (score.isNullOrBlank()) return emptyList()
-        return setScorePattern.findAll(score).mapNotNull { match ->
-            val isMatchTiebreak = match.groupValues[1].isNotEmpty()
-            val first = (if (isMatchTiebreak) match.groupValues[1] else match.groupValues[3]).toIntOrNull()
-                ?: return@mapNotNull null
-            val second = (if (isMatchTiebreak) match.groupValues[2] else match.groupValues[4]).toIntOrNull()
-                ?: return@mapNotNull null
-            val high = maxOf(first, second)
-            val low = minOf(first, second)
-            val completed = if (isMatchTiebreak) {
-                high >= 10 && high - low >= 2
-            } else {
-                (high >= 6 && high - low >= 2) || (high == 7 && low == 6)
-            }
-            if (!completed) return@mapNotNull null
-            ParsedSetScore(
-                firstGames = first,
-                secondGames = second,
-                isTiebreak = isMatchTiebreak || (high == 7 && low == 6),
-            )
-        }.toList()
+        return setScorePattern
+            .findAll(score)
+            .mapNotNull { match ->
+                val isMatchTiebreak = match.groupValues[1].isNotEmpty()
+                val first =
+                    (if (isMatchTiebreak) match.groupValues[1] else match.groupValues[3]).toIntOrNull()
+                        ?: return@mapNotNull null
+                val second =
+                    (if (isMatchTiebreak) match.groupValues[2] else match.groupValues[4]).toIntOrNull()
+                        ?: return@mapNotNull null
+                val high = maxOf(first, second)
+                val low = minOf(first, second)
+                val completed =
+                    if (isMatchTiebreak) {
+                        high >= 10 && high - low >= 2
+                    } else {
+                        (high >= 6 && high - low >= 2) || (high == 7 && low == 6)
+                    }
+                if (!completed) return@mapNotNull null
+                ParsedSetScore(
+                    firstGames = first,
+                    secondGames = second,
+                    isTiebreak = isMatchTiebreak || (high == 7 && low == 6),
+                )
+            }.toList()
     }
 
-    fun completedSetScores(score: String?): List<Pair<Int, Int>> =
-        parseSetScores(score).map { it.firstGames to it.secondGames }
+    fun completedSetScores(score: String?): List<Pair<Int, Int>> = parseSetScores(score).map { it.firstGames to it.secondGames }
 
     /**
      * Aggregates completed sets and tiebreaks for a player's selected match history.
@@ -198,7 +229,8 @@ object H2HAnalytics {
         var matchesWithScores = 0
         var matchesWithCompletedSets = 0
 
-        meetings.asSequence()
+        meetings
+            .asSequence()
             .filter { year == null || it.year == year }
             .filter { matchesSelectedSurface(it, surface, tournamentIndoorById) }
             .filter { !eligibleTourMatchesOnly || isEligibleTourMatch(it) }
@@ -216,11 +248,12 @@ object H2HAnalytics {
                 val playerIsWinner = playerId == match.winnerId
                 completedSets.forEach { set ->
                     setsPlayed++
-                    val playerWonSet = if (playerIsWinner) {
-                        set.firstGames > set.secondGames
-                    } else {
-                        set.secondGames > set.firstGames
-                    }
+                    val playerWonSet =
+                        if (playerIsWinner) {
+                            set.firstGames > set.secondGames
+                        } else {
+                            set.secondGames > set.firstGames
+                        }
                     if (playerWonSet) setsWon++ else setsLost++
 
                     if (set.isTiebreak) {
@@ -237,11 +270,12 @@ object H2HAnalytics {
             winPercentage = if (hasScoreData) setsWon.toDouble() * 100.0 / setsPlayed else null,
             tiebreaksWon = if (hasScoreData) tiebreaksWon else null,
             tiebreaksLost = if (hasScoreData) tiebreaksLost else null,
-            tiebreakWinPercentage = if (tiebreaksWon + tiebreaksLost > 0) {
-                tiebreaksWon.toDouble() * 100.0 / (tiebreaksWon + tiebreaksLost)
-            } else {
-                null
-            },
+            tiebreakWinPercentage =
+                if (tiebreaksWon + tiebreaksLost > 0) {
+                    tiebreaksWon.toDouble() * 100.0 / (tiebreaksWon + tiebreaksLost)
+                } else {
+                    null
+                },
             setsPlayed = setsPlayed,
             tiebreaksPlayed = tiebreaksPlayed,
             matchesWithScores = matchesWithScores,
@@ -249,8 +283,10 @@ object H2HAnalytics {
         )
     }
 
-    fun winsAgainst(playerId: String, meetings: List<H2HMatch>): Int =
-        meetings.count { it.winnerId == playerId }
+    fun winsAgainst(
+        playerId: String,
+        meetings: List<H2HMatch>,
+    ): Int = meetings.count { it.winnerId == playerId }
 
     fun isTitleFinal(match: H2HMatch): Boolean {
         if (match.round?.uppercase(Locale.ROOT) !in setOf("F", "FINAL")) return false
@@ -259,7 +295,10 @@ object H2HAnalytics {
         return nonTitleEvents.none(name::contains)
     }
 
-    fun age(birthDate: LocalDate?, asOf: LocalDate = LocalDate.now()): Int? {
+    fun age(
+        birthDate: LocalDate?,
+        asOf: LocalDate = LocalDate.now(),
+    ): Int? {
         if (birthDate == null || birthDate.isAfter(asOf)) return null
         return Period.between(birthDate, asOf).years
     }
@@ -269,9 +308,8 @@ object H2HAnalytics {
         val totalInches = kotlin.math.round(heightCm / 2.54).toInt()
         val feet = totalInches / 12
         val inches = totalInches % 12
-        return "${heightCm} cm · ${feet}′${inches}″"
+        return "$heightCm cm · $feet′$inches″"
     }
 
-    fun formatDate(date: LocalDate?): String =
-        date?.format(dateFormatter) ?: "Date unavailable"
+    fun formatDate(date: LocalDate?): String = date?.format(dateFormatter) ?: "Date unavailable"
 }

@@ -50,10 +50,11 @@ internal fun RankRow(
     val accent = accentForValue(row.value, metric)
     val fraction = if (max > min) ((row.value - min) / (max - min)).toFloat() else 0.5f
     GlassSurface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .clickable(onClickLabel = "Open ${row.tournament.name}") { onClick() },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .clickable(onClickLabel = "Open ${row.tournament.name}") { onClick() },
         shape = RoundedCornerShape(22.dp),
         contentPadding = PaddingValues(14.dp),
         elevation = 14.dp,
@@ -125,20 +126,22 @@ internal fun RankRow(
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
                             text = PaceAnalytics.format(row.value, metric),
-                            style = TextStyle(
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = (-0.8).sp,
-                            ),
+                            style =
+                                TextStyle(
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = (-0.8).sp,
+                                ),
                             color = colors.text,
                         )
                         if (metric == Metric.SPEED && speedSource != null) {
                             Text(
-                                text = when (speedSource) {
-                                    "live" -> "LIVE"
-                                    "computed" -> "CALC"
-                                    else -> "TA"
-                                },
+                                text =
+                                    when (speedSource) {
+                                        "live" -> "LIVE"
+                                        "computed" -> "CALC"
+                                        else -> "TA"
+                                    },
                                 style = TextStyle(fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp),
                                 color = colors.textFaint,
                             )

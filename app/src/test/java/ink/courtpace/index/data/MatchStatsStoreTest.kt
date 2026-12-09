@@ -6,21 +6,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MatchStatsStoreTest {
-
     @Test
     fun `round trips both player identities and match statistics`() {
-        val expected = mapOf(
-            "ms043" to AtpMatchStats(
-                firstPlayer = "Arthur Rinderknech",
-                secondPlayer = "Francisco Cerundolo",
-                firstAces = 7,
-                firstServePoints = 69,
-                secondAces = 5,
-                secondServePoints = 68,
-                firstWon = true,
-                matchId = "ms043",
-            ),
-        )
+        val expected =
+            mapOf(
+                "ms043" to
+                    AtpMatchStats(
+                        firstPlayer = "Arthur Rinderknech",
+                        secondPlayer = "Francisco Cerundolo",
+                        firstAces = 7,
+                        firstServePoints = 69,
+                        secondAces = 5,
+                        secondServePoints = 68,
+                        firstWon = true,
+                        matchId = "ms043",
+                    ),
+            )
 
         val encoded = MatchStatsStore.encodeStatsCache(expected)
         val decoded = MatchStatsStore.decodeStatsCache(encoded)
@@ -38,26 +39,29 @@ class MatchStatsStoreTest {
 
     @Test
     fun `does not persist placeholder player names that cannot be opponent adjusted`() {
-        val stats = mapOf(
-            "ms043" to AtpMatchStats(
-                firstPlayer = "Player 1",
-                secondPlayer = "Player 2",
-                firstAces = 7,
-                firstServePoints = 69,
-                secondAces = 5,
-                secondServePoints = 68,
-                firstWon = true,
-            ),
-            "ms044" to AtpMatchStats(
-                firstPlayer = "cached",
-                secondPlayer = "Francisco Cerundolo",
-                firstAces = 7,
-                firstServePoints = 69,
-                secondAces = 5,
-                secondServePoints = 68,
-                firstWon = true,
-            ),
-        )
+        val stats =
+            mapOf(
+                "ms043" to
+                    AtpMatchStats(
+                        firstPlayer = "Player 1",
+                        secondPlayer = "Player 2",
+                        firstAces = 7,
+                        firstServePoints = 69,
+                        secondAces = 5,
+                        secondServePoints = 68,
+                        firstWon = true,
+                    ),
+                "ms044" to
+                    AtpMatchStats(
+                        firstPlayer = "cached",
+                        secondPlayer = "Francisco Cerundolo",
+                        firstAces = 7,
+                        firstServePoints = 69,
+                        secondAces = 5,
+                        secondServePoints = 68,
+                        firstWon = true,
+                    ),
+            )
 
         assertEquals("", MatchStatsStore.encodeStatsCache(stats))
     }

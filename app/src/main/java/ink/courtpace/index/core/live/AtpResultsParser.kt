@@ -33,12 +33,12 @@ data class AtpMatch(
  * stable against a redesign of the surrounding HTML.
  */
 object AtpResultsParser {
-
     private val ROUND = Regex("""Round of (\d+)""")
-    private val RESULT = Regex(
-        """wins the match\s+((?:[0-9]+-[0-9]+(?:\(\d+\))?\s*)+)""",
-        RegexOption.IGNORE_CASE,
-    )
+    private val RESULT =
+        Regex(
+            """wins the match\s+((?:[0-9]+-[0-9]+(?:\(\d+\))?\s*)+)""",
+            RegexOption.IGNORE_CASE,
+        )
     private val SET = Regex("""(\d+)-(\d+)(?:\((\d+)\))?""")
 
     private fun hms(value: String): Int {
@@ -48,9 +48,10 @@ object AtpResultsParser {
     }
 
     /** Round markers and results, in document order, so line structure cannot break the walk. */
-    private val TOKEN = Regex(
-        """(?i)Round of (\d+)|(\d{1,2}:\d{2}:\d{2})|wins the match\s+((?:[0-9]+-[0-9]+(?:\(\d+\))?\s*)+)""",
-    )
+    private val TOKEN =
+        Regex(
+            """(?i)Round of (\d+)|(\d{1,2}:\d{2}:\d{2})|wins the match\s+((?:[0-9]+-[0-9]+(?:\(\d+\))?\s*)+)""",
+        )
 
     /**
      * Tags out, script and style bodies dropped.
@@ -103,22 +104,25 @@ object AtpResultsParser {
             // The clause reads "Game Set and Match X. X wins the match ..."; the winner is the
             // last sentence fragment before it.
             val start = maxOf(0, token.range.first - 200)
-            val winner = text.substring(start, token.range.first)
-                .substringAfterLast('.')
-                .trim()
-                .trim('>', ' ')
+            val winner =
+                text
+                    .substring(start, token.range.first)
+                    .substringAfterLast('.')
+                    .trim()
+                    .trim('>', ' ')
             val games = sets.sumOf { it.groupValues[1].toInt() + it.groupValues[2].toInt() }
             val tiebreaks = sets.count { it.groupValues[3].isNotEmpty() }
-            matches += AtpMatch(
-                round = round,
-                winner = winner,
-                loser = "",
-                score = score,
-                sets = sets.size,
-                games = games,
-                tiebreakSets = tiebreaks,
-                seconds = seconds,
-            )
+            matches +=
+                AtpMatch(
+                    round = round,
+                    winner = winner,
+                    loser = "",
+                    score = score,
+                    sets = sets.size,
+                    games = games,
+                    tiebreakSets = tiebreaks,
+                    seconds = seconds,
+                )
             seconds = null
         }
         return matches
@@ -148,10 +152,13 @@ object AtpResultsParser {
         val tiebreaks = matches.sumOf { it.tiebreakSets }
         val games = matches.sumOf { it.games }
         val perGame = matches.mapNotNull { it.secondsPerGame }.sorted()
-        val median = if (perGame.isEmpty()) null else {
-            val mid = perGame.size / 2
-            if (perGame.size % 2 == 1) perGame[mid] else (perGame[mid - 1] + perGame[mid]) / 2.0
-        }
+        val median =
+            if (perGame.isEmpty()) {
+                null
+            } else {
+                val mid = perGame.size / 2
+                if (perGame.size % 2 == 1) perGame[mid] else (perGame[mid - 1] + perGame[mid]) / 2.0
+            }
         return LivePace(
             matches = matches.size,
             sets = sets,

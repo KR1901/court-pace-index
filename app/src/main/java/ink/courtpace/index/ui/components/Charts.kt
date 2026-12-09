@@ -27,18 +27,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ink.courtpace.index.ui.theme.PaceTheme
 
-data class ChartPoint(val x: Float, val y: Float)
+data class ChartPoint(
+    val x: Float,
+    val y: Float,
+)
 
 /** Evenly spaced ticks on round numbers, so an axis reads 20/30/40 rather than 16/34/52. */
-internal fun niceTicks(range: ClosedFloatingPointRange<Float>, count: Int): List<Float> {
+internal fun niceTicks(
+    range: ClosedFloatingPointRange<Float>,
+    count: Int,
+): List<Float> {
     val span = range.endInclusive - range.start
     if (span <= 0f || count < 2) return listOf(range.start)
     val rawStep = span / (count - 1)
     val magnitude = Math.pow(10.0, kotlin.math.floor(kotlin.math.log10(rawStep.toDouble()))).toFloat()
-    val step = listOf(1f, 2f, 2.5f, 5f, 10f)
-        .map { it * magnitude }
-        .firstOrNull { it >= rawStep }
-        ?: (10f * magnitude)
+    val step =
+        listOf(1f, 2f, 2.5f, 5f, 10f)
+            .map { it * magnitude }
+            .firstOrNull { it >= rawStep }
+            ?: (10f * magnitude)
     val first = kotlin.math.ceil(range.start / step) * step
     val out = mutableListOf<Float>()
     var value = first
@@ -62,22 +69,24 @@ internal fun lineChartDescription(
     yLabel: (Float) -> String,
     referenceLabel: String?,
 ): String {
-    val summaries = series.map { line ->
-        val points = line.points
-            .filter { it.x.isFinite() && it.y.isFinite() }
-            .sortedBy { it.x }
-        if (points.isEmpty()) {
-            "${line.label}: no readings"
-        } else {
-            val first = points.first()
-            val last = points.last()
-            val low = points.minBy { it.y }
-            val high = points.maxBy { it.y }
-            "${line.label}: ${points.size} readings, from ${xLabel(first.x)} at ${yLabel(first.y)} " +
-                "to ${xLabel(last.x)} at ${yLabel(last.y)}; low ${yLabel(low.y)} in ${xLabel(low.x)}, " +
-                "high ${yLabel(high.y)} in ${xLabel(high.x)}"
+    val summaries =
+        series.map { line ->
+            val points =
+                line.points
+                    .filter { it.x.isFinite() && it.y.isFinite() }
+                    .sortedBy { it.x }
+            if (points.isEmpty()) {
+                "${line.label}: no readings"
+            } else {
+                val first = points.first()
+                val last = points.last()
+                val low = points.minBy { it.y }
+                val high = points.maxBy { it.y }
+                "${line.label}: ${points.size} readings, from ${xLabel(first.x)} at ${yLabel(first.y)} " +
+                    "to ${xLabel(last.x)} at ${yLabel(last.y)}; low ${yLabel(low.y)} in ${xLabel(low.x)}, " +
+                    "high ${yLabel(high.y)} in ${xLabel(high.x)}"
+            }
         }
-    }
     return (summaries + listOfNotNull(referenceLabel?.let { "Reference: $it" }))
         .joinToString(". ")
         .ifBlank { "Line chart with no readings" }
@@ -135,7 +144,9 @@ fun LineChart(
                 // would put every coordinate at NaN. Give the axis a unit of room instead.
                 val spanX = (xRange.endInclusive - xRange.start).let { if (it > 0f) it else 1f }
                 val spanY = (yRange.endInclusive - yRange.start).let { if (it > 0f) it else 1f }
+
                 fun px(x: Float): Float = ((x - xRange.start) / spanX) * w
+
                 fun py(y: Float): Float = h - ((y - yRange.start) / spanY) * h
 
                 // grid
@@ -162,9 +173,10 @@ fun LineChart(
                 }
 
                 series.forEach { line ->
-                    val sorted = line.points
-                        .filter { it.x.isFinite() && it.y.isFinite() }
-                        .sortedBy { it.x }
+                    val sorted =
+                        line.points
+                            .filter { it.x.isFinite() && it.y.isFinite() }
+                            .sortedBy { it.x }
                     sorted.zipWithNext { a, b ->
                         // Only join consecutive seasons; a gap stays a gap.
                         if (b.x - a.x <= 1.01f) {
@@ -273,17 +285,20 @@ fun ValueBar(
 ) {
     val colors = PaceTheme.colors
     Canvas(modifier.fillMaxWidth().height(height)) {
-        val radius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+        val radius =
+            androidx.compose.ui.geometry
+                .CornerRadius(size.height / 2)
         drawRoundRect(
             color = Color.White.copy(alpha = if (colors.isDark) 0.10f else 0.55f),
             cornerRadius = radius,
         )
         drawRoundRect(
             color = color,
-            size = androidx.compose.ui.geometry.Size(
-                (size.width * fraction.coerceIn(0f, 1f)).coerceAtLeast(size.height),
-                size.height,
-            ),
+            size =
+                androidx.compose.ui.geometry.Size(
+                    (size.width * fraction.coerceIn(0f, 1f)).coerceAtLeast(size.height),
+                    size.height,
+                ),
             cornerRadius = radius,
         )
     }
@@ -311,13 +326,19 @@ fun SurfaceBar(
             val barHeight = size.height * fraction
             drawRoundRect(
                 color = Color.White.copy(alpha = if (colors.isDark) 0.08f else 0.5f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width / 2),
+                cornerRadius =
+                    androidx.compose.ui.geometry
+                        .CornerRadius(size.width / 2),
             )
             drawRoundRect(
                 color = color,
                 topLeft = Offset(0f, size.height - barHeight),
-                size = androidx.compose.ui.geometry.Size(size.width, barHeight),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width / 2),
+                size =
+                    androidx.compose.ui.geometry
+                        .Size(size.width, barHeight),
+                cornerRadius =
+                    androidx.compose.ui.geometry
+                        .CornerRadius(size.width / 2),
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -338,7 +359,10 @@ fun SurfaceBar(
 
 /** Faint stroke used to separate sections without a hard rule. */
 @Composable
-fun ChartLegend(entries: List<Pair<String, Color>>, modifier: Modifier = Modifier) {
+fun ChartLegend(
+    entries: List<Pair<String, Color>>,
+    modifier: Modifier = Modifier,
+) {
     val colors = PaceTheme.colors
     // Each entry gets the full available width. A single horizontal Row makes later
     // labels progressively narrower, which can force long tournament names into
@@ -375,7 +399,11 @@ fun ChartLegend(entries: List<Pair<String, Color>>, modifier: Modifier = Modifie
 
 /** Small dot-and-label key for the two metrics. */
 @Composable
-fun DotKey(label: String, color: Color, modifier: Modifier = Modifier) {
+fun DotKey(
+    label: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
     val colors = PaceTheme.colors
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Canvas(Modifier.width(8.dp).height(8.dp)) {

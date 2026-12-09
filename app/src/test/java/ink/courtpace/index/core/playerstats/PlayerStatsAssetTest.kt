@@ -8,14 +8,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlayerStatsAssetTest {
-
     @Test
     fun `bundled asset decodes year specific Top 100 snapshots`() {
-        val stream = javaClass.classLoader?.getResourceAsStream("player_stats.json")
-            ?: error("Bundled player_stats.json must be available on the unit-test classpath")
-        val data = stream.bufferedReader(Charsets.UTF_8).use { reader ->
-            Json { ignoreUnknownKeys = true }.decodeFromString<PlayerStatsData>(reader.readText())
-        }
+        val stream =
+            javaClass.classLoader?.getResourceAsStream("player_stats.json")
+                ?: error("Bundled player_stats.json must be available on the unit-test classpath")
+        val data =
+            stream.bufferedReader(Charsets.UTF_8).use { reader ->
+                Json { ignoreUnknownKeys = true }.decodeFromString<PlayerStatsData>(reader.readText())
+            }
 
         val snapshots = data.meta.top100SeasonSnapshots
         // A PR's Android job can start before the parallel source-refresh job commits
@@ -41,23 +42,28 @@ class PlayerStatsAssetTest {
             // rows without stable IDs mean a valid source can contain fewer than 1,000 entries.
             assertTrue(currentExpanded.rankedEntries > 0)
 
-            val liveTop1000 = data.players.filter { player ->
-                player.top1000RanksBySeason.any { it.y == data.meta.lastSeason }
-            }
+            val liveTop1000 =
+                data.players.filter { player ->
+                    player.top1000RanksBySeason.any { it.y == data.meta.lastSeason }
+                }
             assertEquals(currentExpanded.players, liveTop1000.size)
             assertEquals(data.meta.playersInCurrentTop1000, liveTop1000.size)
-            assertTrue(liveTop1000.all { player ->
-                player.top1000RanksBySeason.single { it.y == data.meta.lastSeason }.rank in 1..1000
-            })
+            assertTrue(
+                liveTop1000.all { player ->
+                    player.top1000RanksBySeason.single { it.y == data.meta.lastSeason }.rank in 1..1000
+                },
+            )
         }
 
         val year2015 = snapshots.single { it.year == 2015 }
-        val cohort2015 = data.players.filter { player ->
-            player.top100RanksBySeason.any { it.y == 2015 }
-        }
-        val liveCohort = data.players.filter { player ->
-            player.top100RanksBySeason.any { it.y == data.meta.lastSeason }
-        }
+        val cohort2015 =
+            data.players.filter { player ->
+                player.top100RanksBySeason.any { it.y == 2015 }
+            }
+        val liveCohort =
+            data.players.filter { player ->
+                player.top100RanksBySeason.any { it.y == data.meta.lastSeason }
+            }
 
         assertEquals(year2015.players, cohort2015.size)
         assertEquals(data.meta.playersInCurrentTop100, liveCohort.size)
@@ -67,9 +73,10 @@ class PlayerStatsAssetTest {
         // Early TML ranking history has an occasional "Unknown"/NA row.
         // It is recorded as unresolved, never reused as a fake player across years.
         val year1974 = snapshots.single { it.year == 1974 }
-        val cohort1974 = data.players.filter { player ->
-            player.top100RanksBySeason.any { it.y == 1974 }
-        }
+        val cohort1974 =
+            data.players.filter { player ->
+                player.top100RanksBySeason.any { it.y == 1974 }
+            }
         assertEquals(100, year1974.players)
         assertEquals(1, year1974.unresolvedPlayers)
         assertEquals(101, year1974.rankedEntries)
@@ -79,9 +86,10 @@ class PlayerStatsAssetTest {
         // The reconstructed 1975 snapshot has both co-ranked positions and
         // one unresolved source row; identified players remain distinct.
         val year1975 = snapshots.single { it.year == 1975 }
-        val cohort1975 = data.players.filter { player ->
-            player.top100RanksBySeason.any { it.y == 1975 }
-        }
+        val cohort1975 =
+            data.players.filter { player ->
+                player.top100RanksBySeason.any { it.y == 1975 }
+            }
         assertEquals(102, year1975.players)
         assertEquals(1, year1975.unresolvedPlayers)
         assertEquals(103, year1975.rankedEntries)

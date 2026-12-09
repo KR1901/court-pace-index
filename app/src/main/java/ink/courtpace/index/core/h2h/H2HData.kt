@@ -72,20 +72,27 @@ data class H2HComparison(
 object H2HRepository {
     private const val BASE_URL = "https://stats.tennismylife.org"
     private const val USER_AGENT = "CourtPaceIndex-Android/4.0 (H2H player comparison)"
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(45, TimeUnit.SECONDS)
-        .callTimeout(60, TimeUnit.SECONDS)
-        .build()
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+        }
+    private val client =
+        OkHttpClient
+            .Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(45, TimeUnit.SECONDS)
+            .callTimeout(60, TimeUnit.SECONDS)
+            .build()
 
     suspend fun searchPlayers(query: String): List<H2HPlayer> {
         val cleaned = query.trim()
         if (cleaned.length < 2) return emptyList()
         val encoded = URLEncoder.encode(cleaned, StandardCharsets.UTF_8.name())
         return withContext(Dispatchers.IO) {
-            val array = getJson("/api/h2h/search?q=$encoded") as? JsonArray
-                ?: error("Player search returned an unexpected response")
+            val array =
+                getJson("/api/h2h/search?q=$encoded") as? JsonArray
+                    ?: error("Player search returned an unexpected response")
             array.mapNotNull { element ->
                 val row = element as? JsonObject ?: return@mapNotNull null
                 val id = row.string("id") ?: return@mapNotNull null
@@ -95,33 +102,39 @@ object H2HRepository {
         }
     }
 
-    suspend fun loadComparison(first: H2HPlayer, second: H2HPlayer): H2HComparison {
+    suspend fun loadComparison(
+        first: H2HPlayer,
+        second: H2HPlayer,
+    ): H2HComparison {
         require(first.id != second.id) { "Choose two different players." }
         return withContext(Dispatchers.IO) {
             coroutineScope {
                 val encodedFirst = encode(first.id)
                 val encodedSecond = encode(second.id)
-                val meetingsRequest = async {
-                    getMatches("/api/h2h?player1=$encodedFirst&player2=$encodedSecond")
-                }
+                val meetingsRequest =
+                    async {
+                        getMatches("/api/h2h?player1=$encodedFirst&player2=$encodedSecond")
+                    }
                 val firstRequest = async { loadPlayer(first) }
                 val secondRequest = async { loadPlayer(second) }
 
                 val firstProfile = firstRequest.await()
                 val secondProfile = secondRequest.await()
                 val pairMeetings = meetingsRequest.await()
-                val meetingsWithScoreFallback = mergeMissingScores(
-                    meetings = pairMeetings,
-                    playerHistory = firstProfile.matches + secondProfile.matches,
-                )
+                val meetingsWithScoreFallback =
+                    mergeMissingScores(
+                        meetings = pairMeetings,
+                        playerHistory = firstProfile.matches + secondProfile.matches,
+                    )
 
                 H2HComparison(
                     player1 = firstProfile,
                     player2 = secondProfile,
-                    meetings = meetingsWithScoreFallback.sortedWith(
-                        compareByDescending<H2HMatch> { it.date }
-                            .thenByDescending { it.id },
-                    ),
+                    meetings =
+                        meetingsWithScoreFallback.sortedWith(
+                            compareByDescending<H2HMatch> { it.date }
+                                .thenByDescending { it.id },
+                        ),
                     fetchedAt = LocalDate.now(),
                 )
             }
@@ -140,15 +153,15 @@ object H2HRepository {
         meetings: List<H2HMatch>,
         playerHistory: List<H2HMatch>,
     ): List<H2HMatch> {
-        val fallbackScores = playerHistory
-            .asSequence()
-            .filter { !it.score.isNullOrBlank() }
-            .groupBy(H2HMatch::id)
-            .mapNotNull { (matchId, candidates) ->
-                val scores = candidates.map { it.score!!.trim() }.distinct()
-                if (scores.size == 1) matchId to scores.single() else null
-            }
-            .toMap()
+        val fallbackScores =
+            playerHistory
+                .asSequence()
+                .filter { !it.score.isNullOrBlank() }
+                .groupBy(H2HMatch::id)
+                .mapNotNull { (matchId, candidates) ->
+                    val scores = candidates.map { it.score!!.trim() }.distinct()
+                    if (scores.size == 1) matchId to scores.single() else null
+                }.toMap()
 
         return meetings.map { meeting ->
             if (!meeting.score.isNullOrBlank()) {
@@ -160,54 +173,59 @@ object H2HRepository {
         }
     }
 
-    private suspend fun loadPlayer(selected: H2HPlayer): H2HPlayerProfile = coroutineScope {
-        val id = encode(selected.id)
-        // Optional biography/ranking endpoints must not suppress valid match history.
-        // Missing profile facts remain null and are rendered as Unavailable/Unranked.
-        val profileRequest = async {
-            try {
-                getJson("/api/players?id=$id").asObject()
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                null
-            }
-        }
-        val matchesRequest = async { getMatches("/api/players/performance?id=$id") }
-        val rankRequest = async {
-            try {
-                getJson("/api/players/current-ranking?id=$id").asObject()
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                null
-            }
-        }
+    private suspend fun loadPlayer(selected: H2HPlayer): H2HPlayerProfile =
+        coroutineScope {
+            val id = encode(selected.id)
+            // Optional biography/ranking endpoints must not suppress valid match history.
+            // Missing profile facts remain null and are rendered as Unavailable/Unranked.
+            val profileRequest =
+                async {
+                    try {
+                        getJson("/api/players?id=$id").asObject()
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+            val matchesRequest = async { getMatches("/api/players/performance?id=$id") }
+            val rankRequest =
+                async {
+                    try {
+                        getJson("/api/players/current-ranking?id=$id").asObject()
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
 
-        val profile = profileRequest.await()
-        val rankingRoot = rankRequest.await()
-        val ranking = rankingRoot?.get("ranking") as? JsonObject
+            val profile = profileRequest.await()
+            val rankingRoot = rankRequest.await()
+            val ranking = rankingRoot?.get("ranking") as? JsonObject
 
-        val canonical = H2HPlayer(
-            id = profile?.string("id") ?: selected.id,
-            name = profile?.string("atpname") ?: profile?.string("player") ?: selected.name,
-            country = profile?.string("ioc") ?: selected.country,
-        )
-        H2HPlayerProfile(
-            player = canonical,
-            birthDate = parseDate(profile?.string("birthdate")),
-            heightCm = parseHeight(profile?.get("height")),
-            currentRank = ranking?.int("rank"),
-            rankingDate = parseDate(ranking?.string("date")),
-            bestRank = ranking?.int("bestRank"),
-            rankingAvailable = ranking != null,
-            matches = matchesRequest.await(),
-        )
-    }
+            val canonical =
+                H2HPlayer(
+                    id = profile?.string("id") ?: selected.id,
+                    name = profile?.string("atpname") ?: profile?.string("player") ?: selected.name,
+                    country = profile?.string("ioc") ?: selected.country,
+                )
+            H2HPlayerProfile(
+                player = canonical,
+                birthDate = parseDate(profile?.string("birthdate")),
+                heightCm = parseHeight(profile?.get("height")),
+                currentRank = ranking?.int("rank"),
+                rankingDate = parseDate(ranking?.string("date")),
+                bestRank = ranking?.int("bestRank"),
+                rankingAvailable = ranking != null,
+                matches = matchesRequest.await(),
+            )
+        }
 
     private fun getMatches(path: String): List<H2HMatch> {
-        val array = getJson(path) as? JsonArray
-            ?: error("Match-history endpoint returned an unexpected response")
+        val array =
+            getJson(path) as? JsonArray
+                ?: error("Match-history endpoint returned an unexpected response")
         return array.mapNotNull { element ->
             val row = element as? JsonObject ?: return@mapNotNull null
             parseMatch(row)
@@ -228,13 +246,14 @@ object H2HRepository {
         val year = date?.year ?: tournamentId.take(4).toIntOrNull() ?: row.int("year")
         val matchNumber = row.string("match_num").orEmpty()
         val eventName = row.string("tourney_name") ?: "Tournament"
-        val identity = listOf(
-            year?.toString().orEmpty(),
-            tournamentId,
-            matchNumber,
-            minOf(winnerId, loserId),
-            maxOf(winnerId, loserId),
-        ).joinToString("|")
+        val identity =
+            listOf(
+                year?.toString().orEmpty(),
+                tournamentId,
+                matchNumber,
+                minOf(winnerId, loserId),
+                maxOf(winnerId, loserId),
+            ).joinToString("|")
 
         return H2HMatch(
             id = identity,
@@ -260,13 +279,14 @@ object H2HRepository {
             .any { marker -> text.contains(marker) }
     }
 
-    private fun normalizeSurface(value: String?): String? = when (value?.trim()?.lowercase(Locale.ROOT)) {
-        "hard", "hard court", "hardcourt" -> "hard"
-        "clay", "clay court" -> "clay"
-        "grass", "grass court" -> "grass"
-        "carpet" -> "carpet"
-        else -> null
-    }
+    private fun normalizeSurface(value: String?): String? =
+        when (value?.trim()?.lowercase(Locale.ROOT)) {
+            "hard", "hard court", "hardcourt" -> "hard"
+            "clay", "clay court" -> "clay"
+            "grass", "grass court" -> "grass"
+            "carpet" -> "carpet"
+            else -> null
+        }
 
     private fun parseHeight(value: JsonElement?): Int? {
         val raw = value.asText()?.trim()?.replace(Regex("[^0-9.]"), "") ?: return null
@@ -290,28 +310,29 @@ object H2HRepository {
         }
     }
 
-    private fun encode(value: String): String =
-        URLEncoder.encode(value, StandardCharsets.UTF_8.name())
+    private fun encode(value: String): String = URLEncoder.encode(value, StandardCharsets.UTF_8.name())
 
     private fun getJson(path: String): JsonElement {
-        val request = Request.Builder()
-            .url(BASE_URL + path)
-            .header("Accept", "application/json")
-            .header("User-Agent", USER_AGENT)
-            .get()
-            .build()
+        val request =
+            Request
+                .Builder()
+                .url(BASE_URL + path)
+                .header("Accept", "application/json")
+                .header("User-Agent", USER_AGENT)
+                .get()
+                .build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 error("TennisMyLife returned HTTP ${response.code} for H2H data.")
             }
-            val body = response.body?.string()
-                ?: error("TennisMyLife returned an empty H2H response.")
+            val body =
+                response.body?.string()
+                    ?: error("TennisMyLife returned an empty H2H response.")
             return json.parseToJsonElement(body)
         }
     }
 
-    private fun JsonElement.asObject(): JsonObject =
-        this as? JsonObject ?: error("Expected a JSON object from TennisMyLife.")
+    private fun JsonElement.asObject(): JsonObject = this as? JsonObject ?: error("Expected a JSON object from TennisMyLife.")
 
     private fun JsonObject.string(key: String): String? = this[key].asText()
 
@@ -323,6 +344,5 @@ object H2HRepository {
         (this[key] as? JsonPrimitive)?.booleanOrNull
             ?: this[key].asText()?.let { it.equals("true", true) || it == "1" }
 
-    private fun JsonElement?.asText(): String? =
-        (this as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+    private fun JsonElement?.asText(): String? = (this as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
 }

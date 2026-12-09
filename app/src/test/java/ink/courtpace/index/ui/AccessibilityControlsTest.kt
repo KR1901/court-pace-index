@@ -38,7 +38,6 @@ import kotlin.math.abs
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
 class AccessibilityControlsTest {
-
     @get:Rule
     val compose = createComposeRule()
 
@@ -56,12 +55,12 @@ class AccessibilityControlsTest {
             }
         }
 
-        compose.onNodeWithTag("surface-chip")
+        compose
+            .onNodeWithTag("surface-chip")
             .assertIsOn()
             .assertWidthIsAtLeast(48.dp)
             .assertHeightIsAtLeast(48.dp)
     }
-
 
     @Test
     fun metricToggleExposesItsSelectedRadioOption() {
@@ -91,31 +90,33 @@ class AccessibilityControlsTest {
         compose.setContent {
             CourtPaceTheme(dark = true, accent = DefaultAccent) {
                 ChartLegend(
-                    entries = listOf(
-                        "Miami Masters · CALC" to Color(0xFF8B7BFF),
-                        "Cincinnati Masters · CALC" to Color(0xFF4295E8),
-                        longLabel to Color(0xFFE07A48),
-                    ),
+                    entries =
+                        listOf(
+                            "Miami Masters · CALC" to Color(0xFF8B7BFF),
+                            "Cincinnati Masters · CALC" to Color(0xFF4295E8),
+                            longLabel to Color(0xFFE07A48),
+                        ),
                     modifier = Modifier.width(220.dp),
                 )
             }
         }
 
-        compose.onNodeWithText(longLabel)
+        compose
+            .onNodeWithText(longLabel)
             .assertExists()
             .assertWidthIsAtLeast(160.dp)
     }
-
 
     @Test
     fun filterChipsRemainReachableInNarrowLayoutAtLargeFontScale() {
         compose.setContent {
             val baseDensity = LocalDensity.current
             CompositionLocalProvider(
-                LocalDensity provides Density(
-                    density = baseDensity.density,
-                    fontScale = 1.5f,
-                ),
+                LocalDensity provides
+                    Density(
+                        density = baseDensity.density,
+                        fontScale = 1.5f,
+                    ),
             ) {
                 CourtPaceTheme(dark = true, accent = DefaultAccent) {
                     Row(
@@ -135,7 +136,8 @@ class AccessibilityControlsTest {
             }
         }
 
-        compose.onNodeWithTag("large-font-grass")
+        compose
+            .onNodeWithTag("large-font-grass")
             .assertExists()
             .assertHeightIsAtLeast(48.dp)
     }

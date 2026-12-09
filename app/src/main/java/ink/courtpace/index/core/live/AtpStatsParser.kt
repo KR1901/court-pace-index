@@ -20,34 +20,41 @@ data class AtpMatchStats(
 )
 
 object AtpStatsParser {
-
     // ATP has rendered both "7 Aces 2 Aces" and "Aces 7 Aces 2" across page versions.
-    private val ACES_BEFORE_LABELS = Regex(
-        """([0-9]+)\s*Aces\s*([0-9]+)\s*Aces""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val LABELS_BEFORE_ACES = Regex(
-        """Aces\s*([0-9]+)\s*Aces\s*([0-9]+)""",
-        RegexOption.IGNORE_CASE,
-    )
+    private val ACES_BEFORE_LABELS =
+        Regex(
+            """([0-9]+)\s*Aces\s*([0-9]+)\s*Aces""",
+            RegexOption.IGNORE_CASE,
+        )
+    private val LABELS_BEFORE_ACES =
+        Regex(
+            """Aces\s*([0-9]+)\s*Aces\s*([0-9]+)""",
+            RegexOption.IGNORE_CASE,
+        )
+
     // The denominator is total service points, not first-serve points won.
-    private val FIRST_SERVE = Regex(
-        """(?:([0-9]+)/([0-9]+)\s*\([0-9]+%\)\s*First serve|First serve\s*([0-9]+)/([0-9]+)\s*\([0-9]+%\))""",
-        RegexOption.IGNORE_CASE,
-    )
+    private val FIRST_SERVE =
+        Regex(
+            """(?:([0-9]+)/([0-9]+)\s*\([0-9]+%\)\s*First serve|First serve\s*([0-9]+)/([0-9]+)\s*\([0-9]+%\))""",
+            RegexOption.IGNORE_CASE,
+        )
+
     // Total service points are also printed explicitly on ATP's stats cards.
-    private val SERVICE_POINTS = Regex(
-        """(?:([0-9]+)/([0-9]+)\s*\([0-9]+%\)\s*Service Points Won|Service Points Won\s*([0-9]+)/([0-9]+)\s*\([0-9]+%\))""",
-        RegexOption.IGNORE_CASE,
-    )
+    private val SERVICE_POINTS =
+        Regex(
+            """(?:([0-9]+)/([0-9]+)\s*\([0-9]+%\)\s*Service Points Won|Service Points Won\s*([0-9]+)/([0-9]+)\s*\([0-9]+%\))""",
+            RegexOption.IGNORE_CASE,
+        )
+
     // "F. Comesana" - the two short names that flank the score.
     private val SHORT_NAME = Regex("""^[A-Z]\.[\s\u00a0]+[A-Za-z\u00c0-\u024f'\- ]{2,30}$""")
     private val WINNER = Regex("""([A-Z][^.]{2,40}?)\s+wins the match""", RegexOption.IGNORE_CASE)
 
     /** True when the page carried numbers rather than the empty JavaScript template. */
     private fun acePair(text: String): Pair<Int, Int>? {
-        val match = ACES_BEFORE_LABELS.find(text) ?: LABELS_BEFORE_ACES.find(text)
-            ?: return null
+        val match =
+            ACES_BEFORE_LABELS.find(text) ?: LABELS_BEFORE_ACES.find(text)
+                ?: return null
         val first = match.groupValues[1].toIntOrNull() ?: return null
         val second = match.groupValues[2].toIntOrNull() ?: return null
         return first to second
@@ -60,9 +67,10 @@ object AtpStatsParser {
         // First-serve attempts' denominator is total service points. If ATP changes the
         // order/name of that field, fall back to its explicit Service Points Won row, whose
         // denominator is the same total.
-        val serves = FIRST_SERVE.findAll(text).toList().takeIf { it.size >= 2 }
-            ?: SERVICE_POINTS.findAll(text).toList().takeIf { it.size >= 2 }
-            ?: return null
+        val serves =
+            FIRST_SERVE.findAll(text).toList().takeIf { it.size >= 2 }
+                ?: SERVICE_POINTS.findAll(text).toList().takeIf { it.size >= 2 }
+                ?: return null
 
         // The full player-name headings are cosmetic for this metric. Some ATP page renders omit
         // the abbreviated names, while the ace and serve totals remain sufficient to rate a match.
@@ -72,17 +80,23 @@ object AtpStatsParser {
 
         // Both supported ATP layouts preserve made/attempted; the second value is total service
         // points (first-serve plus second-serve attempts).
-        fun servicePoints(match: MatchResult): Int? =
-            (match.groups[2]?.value ?: match.groups[4]?.value)?.toIntOrNull()
+        fun servicePoints(match: MatchResult): Int? = (match.groups[2]?.value ?: match.groups[4]?.value)?.toIntOrNull()
 
         val firstPoints = servicePoints(serves[0]) ?: return null
         val secondPoints = servicePoints(serves[1]) ?: return null
         if (firstPoints <= 0 || secondPoints <= 0) return null
 
-        val winner = WINNER.find(text)?.groupValues?.get(1)?.trim().orEmpty()
+        val winner =
+            WINNER
+                .find(text)
+                ?.groupValues
+                ?.get(1)
+                ?.trim()
+                .orEmpty()
         val firstSurname = firstPlayer.substringAfter(". ", "").trim()
-        val firstWon = firstSurname.isNotEmpty() &&
-            winner.isNotEmpty() && winner.contains(firstSurname, ignoreCase = true)
+        val firstWon =
+            firstSurname.isNotEmpty() &&
+                winner.isNotEmpty() && winner.contains(firstSurname, ignoreCase = true)
 
         return AtpMatchStats(
             firstPlayer = firstPlayer,
@@ -104,7 +118,6 @@ object AtpStatsParser {
  * with the old pooled ace-rate approximation.
  */
 object AceRating {
-
     data class Result(
         val rating: Double,
         /** All successfully parsed, completed singles matches included in the input. */
@@ -226,14 +239,15 @@ object AceRating {
         return parts.joinToString("") { normaliseName(it) }.takeIf { it.isNotBlank() }
     }
 
-    private fun profileIndex(
-        profiles: List<ink.courtpace.index.core.model.LiveSpeedPlayerProfile>,
-    ): ProfileIndex {
+    private fun profileIndex(profiles: List<ink.courtpace.index.core.model.LiveSpeedPlayerProfile>): ProfileIndex {
         val exact = profiles.associateBy { normaliseName(it.name) }
         val aliases = linkedMapOf<String, MutableList<ink.courtpace.index.core.model.LiveSpeedPlayerProfile>>()
         val tokenAliases = linkedMapOf<String, MutableList<ink.courtpace.index.core.model.LiveSpeedPlayerProfile>>()
 
-        fun addAlias(alias: String, profile: ink.courtpace.index.core.model.LiveSpeedPlayerProfile) {
+        fun addAlias(
+            alias: String,
+            profile: ink.courtpace.index.core.model.LiveSpeedPlayerProfile,
+        ) {
             if (alias.isBlank()) return
             val matches = aliases.getOrPut(alias) { mutableListOf() }
             if (matches.none { normaliseName(it.name) == normaliseName(profile.name) }) {
@@ -242,7 +256,11 @@ object AceRating {
         }
 
         profiles.forEach { profile ->
-            val parts = profile.name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+            val parts =
+                profile.name
+                    .trim()
+                    .split(Regex("\\s+"))
+                    .filter { it.isNotBlank() }
             if (parts.size < 2) return@forEach
 
             // Index each contiguous multi-token span from a full archive name. This safely
@@ -250,8 +268,10 @@ object AceRating {
             // remain unresolved instead of selecting an arbitrary player's profile.
             for (start in parts.indices) {
                 for (end in start + 1 until parts.size) {
-                    val key = parts.subList(start, end + 1)
-                        .joinToString("") { normaliseName(it) }
+                    val key =
+                        parts
+                            .subList(start, end + 1)
+                            .joinToString("") { normaliseName(it) }
                     val matches = tokenAliases.getOrPut(key) { mutableListOf() }
                     if (matches.none { normaliseName(it.name) == normaliseName(profile.name) }) {
                         matches += profile
@@ -272,8 +292,10 @@ object AceRating {
              */
             for (initialStart in 0 until parts.lastIndex) {
                 for (initialEnd in initialStart until parts.lastIndex) {
-                    val initials = parts.subList(initialStart, initialEnd + 1)
-                        .joinToString("") { it.take(1) }
+                    val initials =
+                        parts
+                            .subList(initialStart, initialEnd + 1)
+                            .joinToString("") { it.take(1) }
                     for (suffixStart in initialEnd + 1 until parts.size) {
                         for (suffixEnd in suffixStart until parts.size) {
                             val suffix = parts.subList(suffixStart, suffixEnd + 1).joinToString("")
@@ -337,7 +359,13 @@ object AceRating {
         val issues = mutableListOf<AdjustmentIssue>()
         val sideDiagnostics = mutableListOf<SideDiagnostic>()
 
-        fun addSide(serverName: String, returnerName: String, aces: Int, servicePoints: Int, matchId: String?) {
+        fun addSide(
+            serverName: String,
+            returnerName: String,
+            aces: Int,
+            servicePoints: Int,
+            matchId: String?,
+        ) {
             totalAces += aces
             totalPoints += servicePoints
 
@@ -354,12 +382,13 @@ object AceRating {
             if (playerConcedeRate != null) returnerProfilesMatched++
 
             fun exclude(reason: String) {
-                issues += AdjustmentIssue(
-                    matchId = matchId,
-                    server = serverName,
-                    returner = returnerName,
-                    reason = reason,
-                )
+                issues +=
+                    AdjustmentIssue(
+                        matchId = matchId,
+                        server = serverName,
+                        returner = returnerName,
+                        reason = reason,
+                    )
             }
 
             if (servicePoints <= 0 || aces < 0 || aces > servicePoints) {
@@ -375,10 +404,12 @@ object AceRating {
             // This keeps the side rateable without pretending a personalised profile exists.
             val serveRate = playerServeRate ?: tourAceRate.also { serverProfilesFallback++ }
             val concedeRate = playerConcedeRate ?: tourAceRate.also { returnerProfilesFallback++ }
-            val serverProfileSource = server?.serveRateSource
-                ?: if (playerServeRate == null) "tour-average-prior-only" else "player-profile"
-            val returnerProfileSource = returner?.concedeRateSource
-                ?: if (playerConcedeRate == null) "tour-average-prior-only" else "player-profile"
+            val serverProfileSource =
+                server?.serveRateSource
+                    ?: if (playerServeRate == null) "tour-average-prior-only" else "player-profile"
+            val returnerProfileSource =
+                returner?.concedeRateSource
+                    ?: if (playerConcedeRate == null) "tour-average-prior-only" else "player-profile"
 
             if (!serveRate.isFinite() || serveRate <= 0.0 || serveRate >= 1.0 ||
                 !concedeRate.isFinite() || concedeRate <= 0.0 || concedeRate >= 1.0
@@ -406,19 +437,20 @@ object AceRating {
             val adjustedExpected = maxOf(expected, EXPECTED_ACES_FLOOR)
             val actualExpectedRatio = aces.toDouble() / adjustedExpected
             ratios += actualExpectedRatio
-            sideDiagnostics += SideDiagnostic(
-                matchId = matchId,
-                server = serverName,
-                returner = returnerName,
-                actualAces = aces,
-                servicePoints = servicePoints,
-                serveRate = serveRate,
-                returnerConcedeRate = concedeRate,
-                expectedAces = adjustedExpected,
-                actualExpectedRatio = actualExpectedRatio,
-                serverProfileSource = serverProfileSource,
-                returnerProfileSource = returnerProfileSource,
-            )
+            sideDiagnostics +=
+                SideDiagnostic(
+                    matchId = matchId,
+                    server = serverName,
+                    returner = returnerName,
+                    actualAces = aces,
+                    servicePoints = servicePoints,
+                    serveRate = serveRate,
+                    returnerConcedeRate = concedeRate,
+                    expectedAces = adjustedExpected,
+                    actualExpectedRatio = actualExpectedRatio,
+                    serverProfileSource = serverProfileSource,
+                    returnerProfileSource = returnerProfileSource,
+                )
         }
 
         matches.forEach { match ->
@@ -430,15 +462,16 @@ object AceRating {
             totalAces = totalAces,
             totalPoints = totalPoints,
             ratios = ratios,
-            coverage = Coverage(
-                totalServerSides = totalSides,
-                serverProfilesMatched = serverProfilesMatched,
-                returnerProfilesMatched = returnerProfilesMatched,
-                adjustedServerSides = ratios.size,
-                issues = issues.toList(),
-                serverProfilesFallback = serverProfilesFallback,
-                returnerProfilesFallback = returnerProfilesFallback,
-            ),
+            coverage =
+                Coverage(
+                    totalServerSides = totalSides,
+                    serverProfilesMatched = serverProfilesMatched,
+                    returnerProfilesMatched = returnerProfilesMatched,
+                    adjustedServerSides = ratios.size,
+                    issues = issues.toList(),
+                    serverProfilesFallback = serverProfilesFallback,
+                    returnerProfilesFallback = returnerProfilesFallback,
+                ),
             sideDiagnostics = sideDiagnostics.toList(),
         )
     }
@@ -492,5 +525,4 @@ object AceRating {
             sideDiagnostics = evaluation.sideDiagnostics,
         )
     }
-
 }

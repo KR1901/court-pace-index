@@ -9,32 +9,39 @@ import ink.courtpace.index.core.live.AtpMatchStats
  * The first run of the day has to read every page; every run after it should be near-instant,
  * and a match that has been read once never changes.
  */
-class MatchStatsStore(context: Context) {
-
+class MatchStatsStore(
+    context: Context,
+) {
     private val prefs = context.applicationContext.getSharedPreferences("match-stats", Context.MODE_PRIVATE)
 
-    fun readAll(eventKey: String): Map<String, AtpMatchStats> =
-        decodeStatsCache(prefs.getString(eventKey, null).orEmpty())
-
+    fun readAll(eventKey: String): Map<String, AtpMatchStats> = decodeStatsCache(prefs.getString(eventKey, null).orEmpty())
 
     /**
      * Confirmed no-play outcomes (normally walkovers) can be cached separately from stats.
      * This prevents re-requesting a Stats Plus record that correctly has no service data on
      * every five-minute refresh. The set is always intersected with the current draw by caller.
      */
-    fun readNoPlayIds(eventKey: String): Set<String> =
-        prefs.getStringSet("${eventKey}:no-play", emptySet())?.toSet().orEmpty()
+    fun readNoPlayIds(eventKey: String): Set<String> = prefs.getStringSet("$eventKey:no-play", emptySet())?.toSet().orEmpty()
 
-    fun writeNoPlayIds(eventKey: String, matchIds: Set<String>) {
-        prefs.edit().putStringSet("${eventKey}:no-play", matchIds.toSet()).apply()
+    fun writeNoPlayIds(
+        eventKey: String,
+        matchIds: Set<String>,
+    ) {
+        prefs.edit().putStringSet("$eventKey:no-play", matchIds.toSet()).apply()
     }
 
-    fun writeAll(eventKey: String, stats: Map<String, AtpMatchStats>) {
+    fun writeAll(
+        eventKey: String,
+        stats: Map<String, AtpMatchStats>,
+    ) {
         prefs.edit().putString(eventKey, encodeStatsCache(stats)).apply()
     }
 
     companion object {
-        private val nameEncoder = java.util.Base64.getUrlEncoder().withoutPadding()
+        private val nameEncoder =
+            java.util.Base64
+                .getUrlEncoder()
+                .withoutPadding()
         private val nameDecoder = java.util.Base64.getUrlDecoder()
 
         /**
@@ -45,8 +52,7 @@ class MatchStatsStore(context: Context) {
             stats.entries
                 .filter { (_, match) ->
                     isUsablePlayerName(match.firstPlayer) && isUsablePlayerName(match.secondPlayer)
-                }
-                .joinToString("\n") { (id, match) ->
+                }.joinToString("\n") { (id, match) ->
                     listOf(
                         id,
                         encodeName(match.firstPlayer),
@@ -65,46 +71,52 @@ class MatchStatsStore(context: Context) {
          * instead of silently counting their two server sides as unmatched.
          */
         internal fun decodeStatsCache(raw: String): Map<String, AtpMatchStats> =
-            raw.lineSequence().mapNotNull { line ->
-                val parts = line.split("|")
-                if (parts.size != 8) return@mapNotNull null
-                val firstPlayer = decodeName(parts[1]) ?: return@mapNotNull null
-                val secondPlayer = decodeName(parts[2]) ?: return@mapNotNull null
-                if (!isUsablePlayerName(firstPlayer) || !isUsablePlayerName(secondPlayer)) {
-                    return@mapNotNull null
-                }
-                val firstAces = parts[3].toIntOrNull() ?: return@mapNotNull null
-                val firstPoints = parts[4].toIntOrNull() ?: return@mapNotNull null
-                val secondAces = parts[5].toIntOrNull() ?: return@mapNotNull null
-                val secondPoints = parts[6].toIntOrNull() ?: return@mapNotNull null
-                val firstWon = when (parts[7]) {
-                    "1" -> true
-                    "0" -> false
-                    else -> return@mapNotNull null
-                }
-                if (firstAces < 0 || secondAces < 0 ||
-                    firstPoints <= 0 || secondPoints <= 0 ||
-                    firstAces > firstPoints || secondAces > secondPoints
-                ) return@mapNotNull null
+            raw
+                .lineSequence()
+                .mapNotNull { line ->
+                    val parts = line.split("|")
+                    if (parts.size != 8) return@mapNotNull null
+                    val firstPlayer = decodeName(parts[1]) ?: return@mapNotNull null
+                    val secondPlayer = decodeName(parts[2]) ?: return@mapNotNull null
+                    if (!isUsablePlayerName(firstPlayer) || !isUsablePlayerName(secondPlayer)) {
+                        return@mapNotNull null
+                    }
+                    val firstAces = parts[3].toIntOrNull() ?: return@mapNotNull null
+                    val firstPoints = parts[4].toIntOrNull() ?: return@mapNotNull null
+                    val secondAces = parts[5].toIntOrNull() ?: return@mapNotNull null
+                    val secondPoints = parts[6].toIntOrNull() ?: return@mapNotNull null
+                    val firstWon =
+                        when (parts[7]) {
+                            "1" -> true
+                            "0" -> false
+                            else -> return@mapNotNull null
+                        }
+                    if (firstAces < 0 || secondAces < 0 ||
+                        firstPoints <= 0 || secondPoints <= 0 ||
+                        firstAces > firstPoints || secondAces > secondPoints
+                    ) {
+                        return@mapNotNull null
+                    }
 
-                parts[0] to AtpMatchStats(
-                    firstPlayer = firstPlayer,
-                    secondPlayer = secondPlayer,
-                    firstAces = firstAces,
-                    firstServePoints = firstPoints,
-                    secondAces = secondAces,
-                    secondServePoints = secondPoints,
-                    firstWon = firstWon,
-                    matchId = parts[0],
-                )
-            }.toMap()
+                    parts[0] to
+                        AtpMatchStats(
+                            firstPlayer = firstPlayer,
+                            secondPlayer = secondPlayer,
+                            firstAces = firstAces,
+                            firstServePoints = firstPoints,
+                            secondAces = secondAces,
+                            secondServePoints = secondPoints,
+                            firstWon = firstWon,
+                            matchId = parts[0],
+                        )
+                }.toMap()
 
-        private fun encodeName(value: String): String =
-            nameEncoder.encodeToString(value.toByteArray(Charsets.UTF_8))
+        private fun encodeName(value: String): String = nameEncoder.encodeToString(value.toByteArray(Charsets.UTF_8))
 
-        private fun decodeName(value: String): String? = runCatching {
-            String(nameDecoder.decode(value), Charsets.UTF_8).takeIf { it.isNotBlank() }
-        }.getOrNull()
+        private fun decodeName(value: String): String? =
+            runCatching {
+                String(nameDecoder.decode(value), Charsets.UTF_8).takeIf { it.isNotBlank() }
+            }.getOrNull()
 
         private fun isUsablePlayerName(value: String): Boolean {
             val clean = value.trim()
