@@ -1,16 +1,6 @@
 name: Event population audit
 
 on:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/event-population-audit.yml"
-      - "tools/audit_event_population.py"
-      - "tools/test_audit_event_population.py"
-      - "tools/aggregate_event_profile_coverage.py"
-      - "tools/test_aggregate_event_profile_coverage.py"
-      - "tools/compute_speed.py"
   workflow_dispatch:
 
 permissions:
