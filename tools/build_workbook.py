@@ -10,7 +10,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-SRC = "app/src/main/assets/pace_dataset.json"
+SRC = "data/latest.json"
 OUT = os.path.join(os.environ.get("OUT_DIR", "/scratch/output"), "court-pace-dataset-2.1.1.xlsx")
 
 data = json.load(open(SRC))

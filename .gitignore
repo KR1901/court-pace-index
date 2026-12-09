@@ -23,6 +23,7 @@ captures/
 hs_err_pid*.log
 *.hprof
 
+
 # Delivered artifacts
 *.apk
 *.aab

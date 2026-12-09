@@ -1,9 +1,39 @@
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
+}
+
+abstract class GeneratePaceDatasetAsset : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sourceFile: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val source = sourceFile.get().asFile
+        val destination = outputDirectory.get().file("pace_dataset.json").asFile
+        check(source.isFile && source.length() > 0L) {
+            "Canonical pace dataset source is missing or empty: $source"
+        }
+
+        destination.parentFile.mkdirs()
+        source.copyTo(destination, overwrite = true)
+    }
 }
 
 ktlint {
@@ -34,6 +64,19 @@ val minifyRelease: Boolean =
         .gradleProperty("courtpace.minify")
         .orNull
         ?.toBooleanStrictOrNull() ?: true
+
+// Generate the bundled pace asset from the single tracked data source.
+val generatePaceDatasetAsset =
+    tasks.register<GeneratePaceDatasetAsset>("generatePaceDatasetAsset") {
+        sourceFile.set(rootProject.layout.projectDirectory.file("data/latest.json"))
+        outputDirectory.set(layout.buildDirectory.dir("generated/paceDatasetAssets/main"))
+    }
+
+val generatedPaceDatasetAssetDirectory =
+    layout.buildDirectory
+        .dir("generated/paceDatasetAssets/main")
+        .get()
+        .asFile
 
 android {
     namespace = "ink.courtpace.index"
@@ -110,7 +153,8 @@ android {
     sourceSets {
         // The bundled dataset is read from the classpath by the JVM tests, so the tests
         // guard the same file the app ships.
-        getByName("test").resources.srcDir("src/main/assets")
+        getByName("test").resources.directories.add(file("src/main/assets").absolutePath)
+        getByName("test").resources.directories.add(generatedPaceDatasetAssetDirectory.absolutePath)
     }
 
     testOptions {
@@ -124,6 +168,21 @@ android {
             // GitHub-hosted runners and make every native screenshot test fail before rendering.
             it.maxHeapSize = "1g"
         }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            generatePaceDatasetAsset,
+            GeneratePaceDatasetAsset::outputDirectory,
+        )
+    }
+}
+
+tasks.configureEach {
+    if (name == "compressDebugUnitTestJavaRes") {
+        dependsOn(generatePaceDatasetAsset)
     }
 }
 

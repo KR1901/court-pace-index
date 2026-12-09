@@ -2478,8 +2478,7 @@ def main():
             f"{len(event_period_registry['records'])} unique editions"
         )
 
-    published_path = os.path.join(os.path.dirname(__file__), "..", "app", "src", "main",
-                                  "assets", "pace_dataset.json")
+    published_path = os.path.join(os.path.dirname(__file__), "..", "data", "latest.json")
     published = json.load(open(published_path))
     published_speed = {r["t"]: r["speed"] for r in published["readings"]
                        if r.get("speed") is not None and r["s"] == 2026}

@@ -90,7 +90,7 @@ jobs:
           import json
           from pathlib import Path
 
-          path = Path("app/src/main/assets/pace_dataset.json")
+          path = Path("data/latest.json")
           if not path.is_file() or path.stat().st_size == 0:
               raise SystemExit("Bundled pace dataset is missing or empty.")
           dataset = json.loads(path.read_text(encoding="utf-8"))
@@ -394,12 +394,20 @@ jobs:
           python3 - "$apk" <<'PY'
           import sys
           import zipfile
+          from pathlib import Path
 
           apk = sys.argv[1]
+          expected_dataset = Path("data/latest.json").read_bytes()
           with zipfile.ZipFile(apk) as archive:
+              names = archive.namelist()
+              asset_name = "assets/pace_dataset.json"
+              if asset_name not in names:
+                  raise SystemExit("Production APK is missing assets/pace_dataset.json.")
+              if archive.read(asset_name) != expected_dataset:
+                  raise SystemExit("Bundled APK dataset differs from canonical data/latest.json.")
               abis = sorted({
                   name.split("/")[1]
-                  for name in archive.namelist()
+                  for name in names
                   if name.startswith("lib/") and len(name.split("/")) >= 3
                   and name.split("/")[2]
               })

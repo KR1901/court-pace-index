@@ -59,7 +59,7 @@ TML is a third-party research database, not an official ATP/ITF feed. Its public
 
 ## 7. Combined and generated datasets
 
-`app/src/main/assets/pace_dataset.json` and `data/latest.json` combine project metadata, CPI readings, CALC-derived ratings and Tennis Abstract reference/fallback values. Current-season CALC inputs may originate from TennisMyLife; historical inputs may originate from the Jeff Sackmann archive.
+`data/latest.json` is the tracked source for the combined project metadata, CPI readings, CALC-derived ratings and Tennis Abstract reference/fallback values. Gradle generates `app/src/main/assets/pace_dataset.json` from that source during Android builds. Current-season CALC inputs may originate from TennisMyLife; historical inputs may originate from the Jeff Sackmann archive.
 
 Because sources have different terms, **do not apply one blanket licence to the generated JSON files**. A derived numerical series does not automatically become MIT-licensed, nor does use of a historical archive licence override the terms of another source. Evaluate the provenance of each season and field before reuse.
 

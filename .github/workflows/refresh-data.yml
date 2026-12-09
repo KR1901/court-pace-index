@@ -200,9 +200,6 @@ jobs:
       - name: Rebuild the dataset
         run: python3 tools/build_dataset.py
 
-      - name: Publish the file the app refreshes from
-        run: cp app/src/main/assets/pace_dataset.json data/latest.json
-
       - name: Verify published dataset carries the same baseline
         run: |
           python3 - <<'PY'
@@ -211,7 +208,7 @@ jobs:
 
           baseline = json.loads(Path("data/live_speed_baseline.json").read_text())
           history = json.loads(Path("data/speed_history.json").read_text())
-          initial = json.loads(Path("app/src/main/assets/pace_dataset.json").read_text())
+          initial = json.loads(Path("data/latest.json").read_text())
           current_season = str(baseline.get("season"))
           dc_audit = (history.get("davis_cup_coverage") or {}).get(current_season)
           assert isinstance(dc_audit, dict), "current season Davis Cup source reconciliation is missing"
@@ -290,10 +287,8 @@ jobs:
               f"{final8_audit.get('completedMissingServeStats')} missing"
           )
           known = {item["id"] for item in initial["tournaments"]}
-          dataset_bytes = Path("app/src/main/assets/pace_dataset.json").read_bytes()
-          assert Path("data/latest.json").read_bytes() == dataset_bytes, "data/latest.json differs from the bundled dataset"
 
-          for filename in ("app/src/main/assets/pace_dataset.json", "data/latest.json"):
+          for filename in ("data/latest.json",):
               dataset = json.loads(Path(filename).read_text())
               embedded = dataset.get("speedBaseline")
               assert embedded, f"{filename} is missing speedBaseline"
@@ -379,7 +374,7 @@ jobs:
           import json, math, unicodedata
           from pathlib import Path
 
-          dataset = json.loads(Path("app/src/main/assets/pace_dataset.json").read_text())
+          dataset = json.loads(Path("data/latest.json").read_text())
           baseline = dataset.get("speedBaseline") or {}
           history = json.loads(Path("data/speed_history.json").read_text())
           readings = dataset.get("readings", [])
@@ -516,6 +511,9 @@ jobs:
           echo "Robolectric runtime download failed after three attempts."
           exit 1
 
+      - name: Verify generated Android asset matches the canonical source
+        run: cmp data/latest.json app/src/main/assets/pace_dataset.json
+
       - name: Diagnose generated dataset and Android policy failures
         if: always()
         run: |
@@ -523,7 +521,7 @@ jobs:
           import json, math, unicodedata
           from pathlib import Path
 
-          dataset_path = Path("app/src/main/assets/pace_dataset.json")
+          dataset_path = Path("data/latest.json")
           baseline_path = Path("data/live_speed_baseline.json")
           if not dataset_path.is_file() or not baseline_path.is_file():
               raise SystemExit("Generated dataset or baseline is missing.")
@@ -633,7 +631,7 @@ jobs:
         with:
           name: generated-dataset-and-test-diagnostics
           path: |
-            app/src/main/assets/pace_dataset.json
+            data/latest.json
             app/build/test-results/testDebugUnitTest/*.xml
             data/live_speed_baseline.json
             data/speed_history.json
@@ -644,7 +642,7 @@ jobs:
         run: |
           git config user.name "court-pace-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data app/src/main/assets/pace_dataset.json
+          git add data
           if git diff --cached --quiet; then
             echo "No change in the dataset."
             exit 0
