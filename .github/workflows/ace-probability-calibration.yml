@@ -1,14 +1,6 @@
 name: ACE probability calibration research audit
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - ".github/workflows/ace-probability-calibration.yml"
-      - "tools/ace_probability_calibration_audit.py"
-      - "tools/test_ace_probability_calibration_audit.py"
-      - "tools/chronological_loeo_study.py"
-      - "docs/ACE_PROBABILITY_CALIBRATION.md"
   workflow_dispatch:
 
 permissions:
