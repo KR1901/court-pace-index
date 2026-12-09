@@ -329,7 +329,9 @@ fun BoardScreen(
             SectionLabel(text = "TA-only references")
             Spacer(Modifier.height(5.dp))
             Text(
-                text = "Published Tennis Abstract values are shown separately. They are not ranked against CALC because the two source populations are normalised independently.",
+                text =
+                    "Published Tennis Abstract values are shown separately. They are not ranked against CALC " +
+                        "because the two source populations are normalised independently.",
                 style = TextStyle(fontSize = 11.sp, lineHeight = 15.sp),
                 color = colors.textFaint,
             )
@@ -398,11 +400,6 @@ internal fun LivePill(modifier: Modifier = Modifier) {
         )
     }
 }
-
-/**
- * An event being played right now that has no rating yet. It is listed rather than hidden,
- * and it says why there is no number instead of showing a placeholder that looks like data.
- */
 
 internal fun adjustmentIssueLabel(reason: String): String = when {
     reason.startsWith("no server serve profile or returner") -> "both profiles missing"
