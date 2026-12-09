@@ -25,9 +25,9 @@ android {
         }
     }
 
-// Public app identity and signing certificate remain unchanged for this ARM64-only 4.2.7 release.
+// Use the app's canonical package identity; distribution channel is not part of the package name.
     defaultConfig {
-        applicationId = "ink.courtpace.index.public"
+        applicationId = "ink.courtpace.index"
         minSdk = 26
         targetSdk = 37
         versionCode = 69
