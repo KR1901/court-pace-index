@@ -30,8 +30,8 @@ android {
         applicationId = "ink.courtpace.index"
         minSdk = 26
         targetSdk = 37
-        versionCode = 69
-        versionName = "4.2.7"
+        versionCode = 70
+        versionName = "4.2.8"
 
         // Production and debug APKs contain native code only for modern 64-bit ARM devices.
         // armeabi-v7a, x86 and x86_64 are intentionally excluded.
