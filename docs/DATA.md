@@ -143,7 +143,7 @@ python3 tools/build_dataset.py
 
 ## Automatic refresh and calendar-year policy
 
-The tracked `data/latest.json` is the canonical downloadable dataset and the only committed pace-dataset copy. Gradle copies it to `app/src/main/assets/pace_dataset.json` during Android asset merging and JVM unit-test resource preparation.
+The tracked `data/latest.json` is the canonical downloadable dataset and the only committed pace-dataset copy. A Gradle task generates `pace_dataset.json` under `app/build/generated/paceDatasetAssets/main/`; the Android main-asset source set and JVM unit-test resource source set consume that generated directory. The generated asset is not committed.
 
 - On app startup, the app checks the published dataset. While the app remains open, it rechecks that dataset every 60 minutes and keeps the selected season where possible.
 - While the app process is alive, the ATP current-scores hub is rechecked every five minutes for standard-format main-tour events: Grand Slams, ATP Finals, Masters 1000, ATP 500 and ATP 250. Special formats such as Next Gen remain outside this standard live formula. A readable current hub is authoritative for the active slate. If the hub cannot be read, dated active fallback rows are used.
