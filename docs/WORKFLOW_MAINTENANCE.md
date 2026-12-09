@@ -60,14 +60,14 @@ The release asset name, signing secret names, job name and calculation implement
 
 ## Actions history and artifact retention
 
-The scheduled \`.github/workflows/actions-history-cleanup.yml\` runs daily at 03:15 UTC and can also be dispatched manually. It uses the GitHub Actions API with the repository's Actions write permission. It deletes completed history and artifacts only; it never cancels or deletes an active workflow.
+The scheduled `.github/workflows/actions-history-cleanup.yml` runs daily at 03:15 UTC and can also be dispatched manually. It uses the GitHub Actions API with the repository's Actions write permission. It deletes completed history and artifacts only; it never cancels or deletes an active workflow.
 
 | History / artifact type | Retention rule |
 |---|---|
 | Skipped workflow runs | Delete after 1 day |
 | Cancelled Android CI runs | Delete after 1 day |
 | Failed pull-request workflow runs | Delete after 1 day |
-| Successful Android CI on \`main\` | Keep newest 20 |
+| Successful Android CI on `main` | Keep newest 20 |
 | Successful Android CI PR validation | Keep 14 days; preserve the current head of any open PR |
 | Successful Refresh dataset / Refresh Player Stats / Publish app dataset snapshot | Keep newest 10 per workflow |
 | Successful production release runs and GitHub Release APK assets | Preserve all |
