@@ -359,13 +359,16 @@ fun PlayerStatsScreen(
 
         val availableSeasons =
             when (mode) {
-                PlayerStatsMode.RANKINGS -> asset.meta.statsAvailableSeasons
-                PlayerStatsMode.HEIGHT_GROUPS ->
+                PlayerStatsMode.RANKINGS -> {
+                    asset.meta.statsAvailableSeasons
+                }
+                PlayerStatsMode.HEIGHT_GROUPS -> {
                     if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
                         asset.meta.heightGroupStatsAvailableSeasons.ifEmpty { asset.meta.statsAvailableSeasons }
                     } else {
                         asset.meta.atpTourStatsAvailableSeasons.ifEmpty { asset.meta.statsAvailableSeasons }
                     }
+                }
             }
         if (year !in availableSeasons) {
             item {
@@ -548,7 +551,7 @@ fun PlayerStatsScreen(
                     ?.let { count ->
                         " " + count +
                             " ranking row(s) in the selected cohort could not be matched to a stable ATP/TML " +
-                                "player ID and are excluded from player-level height calculations."
+                            "player ID and are excluded from player-level height calculations."
                     }.orEmpty()
             val unresolvedExamples =
                 heightResult.unresolvedDetails.take(5).joinToString(" · ") { row ->
