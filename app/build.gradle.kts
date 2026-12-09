@@ -73,6 +73,12 @@ val generatePaceDatasetAsset =
     }
 
 
+val generatedPaceDatasetAssetDirectory =
+    layout.buildDirectory
+        .dir("generated/paceDatasetAssets/main")
+        .get()
+        .asFile
+
 android {
     namespace = "ink.courtpace.index"
     compileSdk {
@@ -148,10 +154,8 @@ android {
     sourceSets {
         // The bundled dataset is read from the classpath by the JVM tests, so the tests
         // guard the same file the app ships.
-        getByName("test").resources.srcDir("src/main/assets")
-        getByName("test").resources.srcDir(
-            layout.buildDirectory.dir("generated/paceDatasetAssets/main").get().asFile,
-        )
+        getByName("test").resources.directories.add(file("src/main/assets"))
+        getByName("test").resources.directories.add(generatedPaceDatasetAssetDirectory)
     }
 
     testOptions {
