@@ -72,7 +72,6 @@ val generatePaceDatasetAsset =
         outputDirectory.set(layout.buildDirectory.dir("generated/paceDatasetAssets/main"))
     }
 
-
 val generatedPaceDatasetAssetDirectory =
     layout.buildDirectory
         .dir("generated/paceDatasetAssets/main")
@@ -186,7 +185,6 @@ tasks.configureEach {
         dependsOn(generatePaceDatasetAsset)
     }
 }
-
 
 dependencies {
     implementation(libs.androidx.core.ktx)
