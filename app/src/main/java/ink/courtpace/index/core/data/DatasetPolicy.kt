@@ -93,20 +93,37 @@ object DatasetPolicy {
     ): Boolean =
         when {
             profile.name.isBlank() -> true
-            isInvalidRate(profile.serveRate) -> true
-            isInvalidRate(profile.concedeRate) -> true
-            isInvalidSeason(profile.serveRateSeason, baselineSeason) -> true
-            isInvalidSeason(profile.concedeRateSeason, baselineSeason) -> true
-            hasInvalidSample(profile.serveRateSampleMatches, profile.serveRate, profile.serveRateSource) -> true
-            hasInvalidSample(profile.serveRateSampleServicePoints, profile.serveRate, profile.serveRateSource) -> true
-            hasInvalidSample(profile.concedeRateSampleMatches, profile.concedeRate, profile.concedeRateSource) -> true
-            hasInvalidSample(profile.concedeRateSampleServicePoints, profile.concedeRate, profile.concedeRateSource) -> true
-            hasInvalidPrior(profile.serveRatePriorServicePoints) -> true
-            hasInvalidPrior(profile.concedeRatePriorServicePoints) -> true
-            isInvalidSource(profile.serveRateSource, VALID_SERVE_RATE_SOURCES) -> true
-            isInvalidSource(profile.concedeRateSource, VALID_CONCEDE_RATE_SOURCES) -> true
+            hasInvalidProfileRates(profile) -> true
+            hasInvalidProfileSeasons(profile, baselineSeason) -> true
+            hasInvalidProfileSamples(profile) -> true
+            hasInvalidProfilePriors(profile) -> true
+            hasInvalidProfileSources(profile) -> true
             else -> false
         }
+
+    private fun hasInvalidProfileRates(profile: LiveSpeedPlayerProfile): Boolean =
+        isInvalidRate(profile.serveRate) || isInvalidRate(profile.concedeRate)
+
+    private fun hasInvalidProfileSeasons(
+        profile: LiveSpeedPlayerProfile,
+        baselineSeason: Int,
+    ): Boolean =
+        isInvalidSeason(profile.serveRateSeason, baselineSeason) ||
+            isInvalidSeason(profile.concedeRateSeason, baselineSeason)
+
+    private fun hasInvalidProfileSamples(profile: LiveSpeedPlayerProfile): Boolean =
+        hasInvalidSample(profile.serveRateSampleMatches, profile.serveRate, profile.serveRateSource) ||
+            hasInvalidSample(profile.serveRateSampleServicePoints, profile.serveRate, profile.serveRateSource) ||
+            hasInvalidSample(profile.concedeRateSampleMatches, profile.concedeRate, profile.concedeRateSource) ||
+            hasInvalidSample(profile.concedeRateSampleServicePoints, profile.concedeRate, profile.concedeRateSource)
+
+    private fun hasInvalidProfilePriors(profile: LiveSpeedPlayerProfile): Boolean =
+        hasInvalidPrior(profile.serveRatePriorServicePoints) ||
+            hasInvalidPrior(profile.concedeRatePriorServicePoints)
+
+    private fun hasInvalidProfileSources(profile: LiveSpeedPlayerProfile): Boolean =
+        isInvalidSource(profile.serveRateSource, VALID_SERVE_RATE_SOURCES) ||
+            isInvalidSource(profile.concedeRateSource, VALID_CONCEDE_RATE_SOURCES)
 
     private fun isInvalidRate(rate: Double?): Boolean = rate != null && (!rate.isFinite() || rate !in 0.0..1.0)
 
