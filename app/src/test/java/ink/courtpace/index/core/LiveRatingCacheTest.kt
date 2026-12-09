@@ -51,7 +51,10 @@ class LiveRatingCacheTest {
 
     @Test
     fun `an older cache without provider identity defaults to ATP Infosys and cannot pass the Davis Cup source guard`() {
-        val legacy = """{"t":"daviscup","s":2026,"speed":1.04,"matches":150,"ace":0.105,"asOf":"2026-11-25T14:00:00Z","methodVersion":8,"baselineGenerated":"2026-11-25T13:00:00Z","discoveredMatches":176,"adjustedServerSides":300,"totalServerSides":352}"""
+        val legacy =
+            """{"t":"daviscup","s":2026,"speed":1.04,"matches":150,"ace":0.105,""" +
+                """"asOf":"2026-11-25T14:00:00Z","methodVersion":8,"baselineGenerated":"2026-11-25T13:00:00Z",""" +
+                """"discoveredMatches":176,"adjustedServerSides":300,"totalServerSides":352}"""
         val restored = CachedLiveRating.fromJson(legacy)!!
         assertEquals(CachedLiveRating.ATP_INFOSYS_SOURCE, restored.source)
         assertTrue(restored.source != CachedLiveRating.TML_DAVIS_CUP_SOURCE)
@@ -188,7 +191,9 @@ class LiveRatingCacheTest {
 
     @Test
     fun `an old cache without side coverage is not presented as fully covered`() {
-        val legacy = """{"t":"paris","s":2026,"speed":1.41,"matches":48,"ace":0.112,"asOf":"2026-11-06T17:00:00Z","methodVersion":2,"baselineGenerated":"2026-11-06T16:34:12Z"}"""
+        val legacy =
+            """{"t":"paris","s":2026,"speed":1.41,"matches":48,"ace":0.112,""" +
+                """"asOf":"2026-11-06T17:00:00Z","methodVersion":2,"baselineGenerated":"2026-11-06T16:34:12Z"}"""
         val restored = CachedLiveRating.fromJson(legacy)!!
 
         assertNull(restored.adjustedServerSides)
