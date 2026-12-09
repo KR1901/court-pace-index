@@ -43,7 +43,7 @@ object DatasetPolicy {
                         .filter { it.isLetterOrDigit() }
                 }
             if (normalizedProfileNames.distinct().size != normalizedProfileNames.size) return false
-            if (baseline.profiles.any { profile -> hasInvalidBaselineProfile(profile, baseline.season) }) {
+            if (baseline.profiles.any { profile -> SpeedBaselineProfilePolicy.hasInvalidBaselineProfile(profile, baseline.season) }) {
                 return false
             }
             val usableProfiles =
@@ -86,90 +86,6 @@ object DatasetPolicy {
                 reading.s in 1990..2100
         }
     }
-
-    private fun hasInvalidBaselineProfile(
-        profile: LiveSpeedPlayerProfile,
-        baselineSeason: Int,
-    ): Boolean =
-        when {
-            profile.name.isBlank() -> true
-            hasInvalidProfileRates(profile) -> true
-            hasInvalidProfileSeasons(profile, baselineSeason) -> true
-            hasInvalidProfileSamples(profile) -> true
-            hasInvalidProfilePriors(profile) -> true
-            hasInvalidProfileSources(profile) -> true
-            else -> false
-        }
-
-    private fun hasInvalidProfileRates(profile: LiveSpeedPlayerProfile): Boolean =
-        isInvalidRate(profile.serveRate) || isInvalidRate(profile.concedeRate)
-
-    private fun hasInvalidProfileSeasons(
-        profile: LiveSpeedPlayerProfile,
-        baselineSeason: Int,
-    ): Boolean =
-        isInvalidSeason(profile.serveRateSeason, baselineSeason) ||
-            isInvalidSeason(profile.concedeRateSeason, baselineSeason)
-
-    private fun hasInvalidProfileSamples(profile: LiveSpeedPlayerProfile): Boolean =
-        hasInvalidSample(profile.serveRateSampleMatches, profile.serveRate, profile.serveRateSource) ||
-            hasInvalidSample(profile.serveRateSampleServicePoints, profile.serveRate, profile.serveRateSource) ||
-            hasInvalidSample(profile.concedeRateSampleMatches, profile.concedeRate, profile.concedeRateSource) ||
-            hasInvalidSample(profile.concedeRateSampleServicePoints, profile.concedeRate, profile.concedeRateSource)
-
-    private fun hasInvalidProfilePriors(profile: LiveSpeedPlayerProfile): Boolean =
-        hasInvalidPrior(profile.serveRatePriorServicePoints) ||
-            hasInvalidPrior(profile.concedeRatePriorServicePoints)
-
-    private fun hasInvalidProfileSources(profile: LiveSpeedPlayerProfile): Boolean =
-        isInvalidSource(profile.serveRateSource, VALID_SERVE_RATE_SOURCES) ||
-            isInvalidSource(profile.concedeRateSource, VALID_CONCEDE_RATE_SOURCES)
-
-    private fun isInvalidRate(rate: Double?): Boolean = rate != null && (!rate.isFinite() || rate !in 0.0..1.0)
-
-    private fun isInvalidSeason(
-        profileSeason: Int?,
-        baselineSeason: Int,
-    ): Boolean = profileSeason != null && profileSeason !in 1991..baselineSeason
-
-    private fun hasInvalidSample(
-        sampleCount: Int?,
-        rate: Double?,
-        source: String?,
-    ): Boolean =
-        when {
-            sampleCount == null -> false
-            sampleCount < 0 -> true
-            sampleCount == 0 && rate != null -> source != "tour-average-prior-only"
-            else -> false
-        }
-
-    private fun hasInvalidPrior(prior: Double?): Boolean = prior != null && (!prior.isFinite() || prior <= 0.0)
-
-    private fun isInvalidSource(
-        source: String?,
-        allowed: Set<String>,
-    ): Boolean = source != null && source !in allowed
-
-    private val VALID_SERVE_RATE_SOURCES =
-        setOf(
-            "current-season-qualified",
-            "prior-season-qualified",
-            "current-season-shrunk",
-            "prior-season-shrunk",
-            "career-history-surface-shrunk",
-            "career-history-pooled-shrunk",
-            "tour-average-prior-only",
-        )
-
-    private val VALID_CONCEDE_RATE_SOURCES =
-        setOf(
-            "surface-qualified",
-            "pooled-fallback",
-            "career-history-surface-shrunk",
-            "career-history-pooled-shrunk",
-            "tour-average-prior-only",
-        )
 
     /**
      * The remote copy wins when it is acceptable and carries at least as much data as the
@@ -235,3 +151,88 @@ object DatasetPolicy {
         return chosen.copy(readings = safeReadings, speedBaseline = speedBaseline)
     }
 }
+
+private object SpeedBaselineProfilePolicy {
+    fun hasInvalidBaselineProfile(
+        profile: LiveSpeedPlayerProfile,
+        baselineSeason: Int,
+    ): Boolean =
+        when {
+            profile.name.isBlank() -> true
+            hasInvalidProfileRates(profile) -> true
+            hasInvalidProfileSeasons(profile, baselineSeason) -> true
+            hasInvalidProfileSamples(profile) -> true
+            hasInvalidProfilePriors(profile) -> true
+            hasInvalidProfileSources(profile) -> true
+            else -> false
+        }
+
+    private fun hasInvalidProfileRates(profile: LiveSpeedPlayerProfile): Boolean =
+        isInvalidRate(profile.serveRate) || isInvalidRate(profile.concedeRate)
+
+    private fun hasInvalidProfileSeasons(
+        profile: LiveSpeedPlayerProfile,
+        baselineSeason: Int,
+    ): Boolean =
+        isInvalidSeason(profile.serveRateSeason, baselineSeason) ||
+            isInvalidSeason(profile.concedeRateSeason, baselineSeason)
+
+    private fun hasInvalidProfileSamples(profile: LiveSpeedPlayerProfile): Boolean =
+        hasInvalidSample(profile.serveRateSampleMatches, profile.serveRate, profile.serveRateSource) ||
+            hasInvalidSample(profile.serveRateSampleServicePoints, profile.serveRate, profile.serveRateSource) ||
+            hasInvalidSample(profile.concedeRateSampleMatches, profile.concedeRate, profile.concedeRateSource) ||
+            hasInvalidSample(profile.concedeRateSampleServicePoints, profile.concedeRate, profile.concedeRateSource)
+
+    private fun hasInvalidProfilePriors(profile: LiveSpeedPlayerProfile): Boolean =
+        hasInvalidPrior(profile.serveRatePriorServicePoints) ||
+            hasInvalidPrior(profile.concedeRatePriorServicePoints)
+
+    private fun hasInvalidProfileSources(profile: LiveSpeedPlayerProfile): Boolean =
+        isInvalidSource(profile.serveRateSource, VALID_SERVE_RATE_SOURCES) ||
+            isInvalidSource(profile.concedeRateSource, VALID_CONCEDE_RATE_SOURCES)
+
+    private fun isInvalidRate(rate: Double?): Boolean =
+        rate != null && (!rate.isFinite() || rate !in 0.0..1.0)
+
+    private fun isInvalidSeason(profileSeason: Int?, baselineSeason: Int): Boolean =
+        profileSeason != null && profileSeason !in 1991..baselineSeason
+
+    private fun hasInvalidSample(
+        sampleCount: Int?,
+        rate: Double?,
+        source: String?,
+    ): Boolean =
+        when {
+            sampleCount == null -> false
+            sampleCount < 0 -> true
+            sampleCount == 0 && rate != null -> source != "tour-average-prior-only"
+            else -> false
+        }
+
+    private fun hasInvalidPrior(prior: Double?): Boolean =
+        prior != null && (!prior.isFinite() || prior <= 0.0)
+
+    private fun isInvalidSource(source: String?, allowed: Set<String>): Boolean =
+        source != null && source !in allowed
+
+    private val VALID_SERVE_RATE_SOURCES =
+        setOf(
+            "current-season-qualified",
+            "prior-season-qualified",
+            "current-season-shrunk",
+            "prior-season-shrunk",
+            "career-history-surface-shrunk",
+            "career-history-pooled-shrunk",
+            "tour-average-prior-only",
+        )
+
+    private val VALID_CONCEDE_RATE_SOURCES =
+        setOf(
+            "surface-qualified",
+            "pooled-fallback",
+            "career-history-surface-shrunk",
+            "career-history-pooled-shrunk",
+            "tour-average-prior-only",
+        )
+}
+
