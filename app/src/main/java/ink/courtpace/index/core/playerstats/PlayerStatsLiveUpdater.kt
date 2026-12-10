@@ -2,6 +2,7 @@ package ink.courtpace.index.core.playerstats
 
 import android.content.Context
 import ink.courtpace.index.core.playerstats.PlayerStatsLiveCsvParser.parse
+import ink.courtpace.index.data.readBoundedDatasetText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,6 +14,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.time.Instant
@@ -45,7 +47,8 @@ data class PlayerStatsLiveState(
  */
 object PlayerStatsLiveUpdater {
     private const val MANIFEST_URL = "https://stats.tennismylife.org/api/data-files"
-    private const val SOURCE_PREFIX = "https://stats.tennismylife.org/data/"
+    private const val SOURCE_HOST = "stats.tennismylife.org"
+    private const val MAX_RESPONSE_BYTES = 32 * 1024 * 1024
     private const val USER_AGENT = "CourtPaceIndex-PrivatePlayerStats/1.0 (personal research)"
     private const val PROVIDER_STALE_AFTER_SECONDS = 12L * 60L * 60L
 
@@ -63,6 +66,7 @@ object PlayerStatsLiveUpdater {
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(35, TimeUnit.SECONDS)
             .callTimeout(45, TimeUnit.SECONDS)
+            .followSslRedirects(false)
             .build()
 
     private data class RemoteFile(
@@ -109,7 +113,7 @@ object PlayerStatsLiveUpdater {
                         val url = item["url"]?.jsonPrimitive?.content ?: return@mapNotNull null
                         val modified = item["mtime"]?.jsonPrimitive?.content.orEmpty()
                         if (modified.isBlank()) return@mapNotNull null
-                        require(url.startsWith(SOURCE_PREFIX)) {
+                        require(isAllowedSourceUrl(url)) {
                             "Unexpected ATP data URL in source manifest"
                         }
                         name to RemoteFile(url, modified)
@@ -262,6 +266,14 @@ object PlayerStatsLiveUpdater {
         return lastUpdate.isBefore(now.minusSeconds(PROVIDER_STALE_AFTER_SECONDS))
     }
 
+    internal fun isAllowedSourceUrl(rawUrl: String): Boolean {
+        val parsed = rawUrl.toHttpUrlOrNull() ?: return false
+        val isHttps = parsed.scheme == "https"
+        val isExpectedHost = parsed.host.equals(SOURCE_HOST, ignoreCase = true)
+        val isUnderDataPath = parsed.pathSegments.firstOrNull() == "data"
+        return isHttps && isExpectedHost && isUnderDataPath
+    }
+
     private fun getText(url: String): String {
         val request =
             Request
@@ -275,8 +287,14 @@ object PlayerStatsLiveUpdater {
             if (!response.isSuccessful) {
                 error("TennisMyLife returned HTTP " + response.code + " for " + url.substringAfterLast('/'))
             }
-            return response.body?.string()
-                ?: error("TennisMyLife returned an empty response for " + url.substringAfterLast('/'))
+            val body =
+                response.body
+                    ?: error("TennisMyLife returned an empty response for " + url.substringAfterLast('/'))
+            if (body.contentLength() > MAX_RESPONSE_BYTES.toLong()) {
+                error("TennisMyLife response exceeds size limit for " + url.substringAfterLast('/'))
+            }
+            return readBoundedDatasetText(body.byteStream(), MAX_RESPONSE_BYTES)
+                
         }
     }
 }
