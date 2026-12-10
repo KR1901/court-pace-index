@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-09",
+ "generated": "2026-12-10",
  "method": "strict chronological leave-one-tournament-out calibrated server/returner expected-aces odds ratio using permissioned official ATP event start/end periods; only complete source event periods ending before the target period start may train player profiles or define normalisation; same-week, overlapping, scheduled-only source periods, missing dates and incomparable periods are excluded; no level-duration estimate or target-self normalisation fallback; player profiles aggregate up to 35 prior ATP seasons from 1991 with 0.90 per-year recency decay and a 150-service-point prior; qualified clay and hard/grass rates use the 1/3\u20132/3 neutral blend, pooled profiles are shrunk toward the tour rate, current TML alphanumeric IDs are crosswalked to historical Sackmann IDs only by unique normalised full name, and players with no defensible personal rate receive an explicit tour-average prior; valid-side actual/expected ratios use the 0.5 expected-aces floor and are season-normalised",
  "source": "Jeff Sackmann ATP and TennisMyLife match-stat archives; official ATP Results Archive/calendar event-period registry imported only from an ATP-authorised export or other authorised delivery.",
  "season_sources": {
@@ -412,20 +412,20 @@
   "2026": {
    "source": "TennisMyLife ATP Match Database",
    "url": "https://stats.tennismylife.org/data/2026.csv",
-   "fetchedAtUtc": "2026-12-09T20:29:42.936461+00:00",
-   "latestMatchDate": "20261122",
-   "matchRows": 2816,
-   "bytes": 595598,
-   "sha256": "d97aa70782228edc3e5399d82a414ec93c3ee8e3ba0ff840e9cb41e7b7d564b5",
+   "fetchedAtUtc": "2026-12-10T03:47:33.229762+00:00",
+   "latestMatchDate": "20261129",
+   "matchRows": 2830,
+   "bytes": 599008,
+   "sha256": "5f231546a7c0ec8eee6044c2c914de56982398b43777940fde24f3f074d6987f",
    "ongoingDavisCup": {
     "source": "TennisMyLife ATP Match Database ongoing tournament feed",
     "url": "https://stats.tennismylife.org/data/ongoing_tourneys.csv",
-    "fetchedAtUtc": "2026-12-09T20:29:43.256493+00:00",
-    "bytes": 3902,
-    "sha256": "42483b086fdc3bf13c4d7d3b45ae4ec7f9ccf27c41df54b9e83c73832957abc2",
-    "matchRows": 14,
-    "davisCupRows": 14,
-    "rowsAdded": 14
+    "fetchedAtUtc": "2026-12-10T03:47:33.676827+00:00",
+    "bytes": 1365,
+    "sha256": "8e5328a078907a73030704167db5cd1d3e33e5eb4bff9b799b6ca54f01df35d7",
+    "matchRows": 4,
+    "davisCupRows": 0,
+    "rowsAdded": 0
    }
   }
  },
