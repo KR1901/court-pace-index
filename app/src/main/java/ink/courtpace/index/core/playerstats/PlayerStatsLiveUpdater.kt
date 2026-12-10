@@ -67,6 +67,13 @@ object PlayerStatsLiveUpdater {
             .readTimeout(35, TimeUnit.SECONDS)
             .callTimeout(45, TimeUnit.SECONDS)
             .followSslRedirects(false)
+            .addNetworkInterceptor { chain ->
+                val request = chain.request()
+                check(isAllowedRequestUrl(request.url.toString())) {
+                    "Unexpected redirect target in TennisMyLife request"
+                }
+                chain.proceed(request)
+            }
             .build()
 
     private data class RemoteFile(
@@ -268,10 +275,19 @@ object PlayerStatsLiveUpdater {
 
     internal fun isAllowedSourceUrl(rawUrl: String): Boolean {
         val parsed = rawUrl.toHttpUrlOrNull() ?: return false
-        val isHttps = parsed.scheme == "https"
-        val isExpectedHost = parsed.host.equals(SOURCE_HOST, ignoreCase = true)
-        val isUnderDataPath = parsed.pathSegments.firstOrNull() == "data"
-        return isHttps && isExpectedHost && isUnderDataPath
+        return parsed.scheme == "https" &&
+            parsed.host.equals(SOURCE_HOST, ignoreCase = true) &&
+            parsed.pathSegments.firstOrNull() == "data"
+    }
+
+    internal fun isAllowedRequestUrl(rawUrl: String): Boolean {
+        val parsed = rawUrl.toHttpUrlOrNull() ?: return false
+        val isAllowedPath =
+            parsed.encodedPath == "/api/data-files" ||
+                parsed.pathSegments.firstOrNull() == "data"
+        return parsed.scheme == "https" &&
+            parsed.host.equals(SOURCE_HOST, ignoreCase = true) &&
+            isAllowedPath
     }
 
     private fun getText(url: String): String {
@@ -287,14 +303,13 @@ object PlayerStatsLiveUpdater {
             if (!response.isSuccessful) {
                 error("TennisMyLife returned HTTP " + response.code + " for " + url.substringAfterLast('/'))
             }
-            val body =
+            val responseBody =
                 response.body
                     ?: error("TennisMyLife returned an empty response for " + url.substringAfterLast('/'))
-            if (body.contentLength() > MAX_RESPONSE_BYTES.toLong()) {
+            if (responseBody.contentLength() > MAX_RESPONSE_BYTES.toLong()) {
                 error("TennisMyLife response exceeds size limit for " + url.substringAfterLast('/'))
             }
-            return readBoundedDatasetText(body.byteStream(), MAX_RESPONSE_BYTES)
-                
+            return readBoundedDatasetText(responseBody.byteStream(), MAX_RESPONSE_BYTES)
         }
     }
 }
