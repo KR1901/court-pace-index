@@ -232,7 +232,10 @@ internal class AtpInfosysStatsClient {
         }
     }
 
-    private fun responseFailureDiagnostic(response: Response, body: String): String {
+    private fun responseFailureDiagnostic(
+        response: Response,
+        body: String,
+    ): String {
         val server = response.header("Server")?.take(48)
         val retryAfter = response.header("Retry-After")?.take(16)
         val s3Code =
