@@ -205,8 +205,8 @@ internal class TmlDavisCupClient {
     private fun validateCsvSchema(body: String) {
         val header =
             body
-                .substringBefore('\\n')
-                .removePrefix("\\uFEFF")
+                .substringBefore('\n')
+                .removePrefix("\uFEFF")
                 .split(',')
                 .map { it.trim() }
                 .toSet()
