@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import java.util.concurrent.TimeUnit
 
 /**
@@ -179,46 +180,55 @@ internal class TmlDavisCupClient {
                 .header("User-Agent", USER_AGENT)
                 .header("Accept", "text/csv")
                 .build()
-        http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw IllegalStateException("TML request failed: HTTP ${response.code} for ${url.substringAfterLast('/')}")
-            }
-            val responseBody = response.body
-            if (responseBody != null && responseBody.contentLength() > MAX_RESPONSE_BYTES.toLong()) {
-                throw IllegalStateException("TML response exceeds size limit for ${url.substringAfterLast('/')}")
-            }
-            val body =
-                responseBody?.byteStream()?.use { stream ->
-                    readBoundedDatasetText(stream, MAX_RESPONSE_BYTES)
-                }.orEmpty()
-            val header =
-                body
-                    .substringBefore('\n')
-                    .removePrefix("\uFEFF")
-                    .split(',')
-                    .map { it.trim() }
-                    .toSet()
-            val required =
-                setOf(
-                    "tourney_id",
-                    "tourney_name",
-                    "tourney_level",
-                    "tourney_date",
-                    "match_num",
-                    "score",
-                    "winner_id",
-                    "winner_name",
-                    "loser_id",
-                    "loser_name",
-                    "w_ace",
-                    "w_svpt",
-                    "l_ace",
-                    "l_svpt",
-                )
-            if (body.isBlank() || !header.containsAll(required)) {
-                throw IllegalStateException("TML returned an invalid match CSV schema")
-            }
-            return body
+        return http.newCall(request).execute().use { response ->
+            val body = responseBodyText(response, url)
+            validateCsvSchema(body)
+            body
+        }
+    }
+
+    private fun responseBodyText(response: Response, url: String): String {
+        check(response.isSuccessful) {
+            "TML request failed: HTTP ${response.code} for ${url.substringAfterLast('/')}"
+        }
+        val responseBody =
+            response.body
+                ?: error("TML returned an empty response for ${url.substringAfterLast('/')}")
+        check(responseBody.contentLength() <= MAX_RESPONSE_BYTES.toLong()) {
+            "TML response exceeds size limit for ${url.substringAfterLast('/')}"
+        }
+        return responseBody.byteStream().use { stream ->
+            readBoundedDatasetText(stream, MAX_RESPONSE_BYTES)
+        }
+    }
+
+    private fun validateCsvSchema(body: String) {
+        val header =
+            body
+                .substringBefore('\\n')
+                .removePrefix("\\uFEFF")
+                .split(',')
+                .map { it.trim() }
+                .toSet()
+        val required =
+            setOf(
+                "tourney_id",
+                "tourney_name",
+                "tourney_level",
+                "tourney_date",
+                "match_num",
+                "score",
+                "winner_id",
+                "winner_name",
+                "loser_id",
+                "loser_name",
+                "w_ace",
+                "w_svpt",
+                "l_ace",
+                "l_svpt",
+            )
+        check(body.isNotBlank() && header.containsAll(required)) {
+            "TML returned an invalid match CSV schema"
         }
     }
 
