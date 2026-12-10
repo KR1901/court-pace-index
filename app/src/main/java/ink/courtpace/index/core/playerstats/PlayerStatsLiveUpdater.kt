@@ -17,6 +17,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import java.time.Instant
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
@@ -67,13 +68,6 @@ object PlayerStatsLiveUpdater {
             .readTimeout(35, TimeUnit.SECONDS)
             .callTimeout(45, TimeUnit.SECONDS)
             .followSslRedirects(false)
-            .addNetworkInterceptor { chain ->
-                val request = chain.request()
-                check(isAllowedRequestUrl(request.url.toString())) {
-                    "Unexpected redirect target in TennisMyLife request"
-                }
-                chain.proceed(request)
-            }
             .build()
 
     private data class RemoteFile(
@@ -290,6 +284,15 @@ object PlayerStatsLiveUpdater {
             isAllowedPath
     }
 
+    private fun isAllowedRedirectChain(response: Response): Boolean {
+        var previous: Response? = response
+        while (previous != null) {
+            if (!isAllowedRequestUrl(previous.request.url.toString())) return false
+            previous = previous.priorResponse
+        }
+        return true
+    }
+
     private fun getText(url: String): String {
         val request =
             Request
@@ -299,7 +302,13 @@ object PlayerStatsLiveUpdater {
                 .header("Accept", "application/json,text/csv,*/*")
                 .get()
                 .build()
+        check(isAllowedRequestUrl(url)) {
+            "Unexpected TennisMyLife request URL"
+        }
         http.newCall(request).execute().use { response ->
+            check(isAllowedRedirectChain(response)) {
+                "Unexpected redirect target in TennisMyLife request"
+            }
             if (!response.isSuccessful) {
                 error("TennisMyLife returned HTTP " + response.code + " for " + url.substringAfterLast('/'))
             }
