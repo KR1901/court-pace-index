@@ -201,6 +201,7 @@ internal class AtpInfosysStatsClient {
             .connectTimeout(CONNECT_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .readTimeout(READ_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .followRedirects(true)
+            .followSslRedirects(false)
             .build()
     }
 
@@ -209,7 +210,14 @@ internal class AtpInfosysStatsClient {
         requestHeaders().forEach { (name, value) -> requestBuilder.header(name, value) }
         return try {
             httpClient.newCall(requestBuilder.build()).execute().use { response ->
-                val body = response.body?.string().orEmpty()
+                val responseBody = response.body
+                if (responseBody != null && responseBody.contentLength() > MAX_RESPONSE_BYTES.toLong()) {
+                    return null to "HTTP ${response.code}: response exceeds size limit"
+                }
+                val body =
+                    responseBody?.byteStream()?.use { stream ->
+                        readBoundedDatasetText(stream, MAX_RESPONSE_BYTES)
+                        }.orEmpty()
                 if (response.isSuccessful && body.isNotBlank()) {
                     body to "HTTP ${response.code}"
                 } else {
@@ -619,6 +627,7 @@ internal class AtpInfosysStatsClient {
         const val RETRY_BASE_DELAY_MS = 2_000L
         const val MAX_RETRY_DELAY_MS = 10_000L
         const val MAX_ERROR_BODY_CHARS = 120
+        const val MAX_RESPONSE_BYTES = 8 * 1024 * 1024
         const val USER_AGENT =
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " +
                 "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
