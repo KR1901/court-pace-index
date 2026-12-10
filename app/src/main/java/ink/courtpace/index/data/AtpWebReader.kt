@@ -2,9 +2,12 @@ package ink.courtpace.index.data
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +41,7 @@ class AtpWebReader(
         returnLastOnTimeout: Boolean = false,
     ): String? {
         var latestText: String? = null
+        if (!isAllowedAtpUrl(url)) return null
         val result =
             withTimeoutOrNull(timeoutMs) {
                 withContext(Dispatchers.Main) {
@@ -98,23 +102,8 @@ class AtpWebReader(
                             }.onFailure { release(null) }
                         }
 
-                        web.settings.apply {
-                            javaScriptEnabled = true
-                            domStorageEnabled = true
-                            userAgentString = USER_AGENT
-                        }
-                        web.webViewClient =
-                            object : WebViewClient() {
-                                override fun onPageFinished(
-                                    view: WebView,
-                                    loaded: String,
-                                ) {
-                                    if (!polling && !finished) {
-                                        polling = true
-                                        main.postDelayed({ poll() }, POLL_MS)
-                                    }
-                                }
-                            }
+                       configureSettings(web)
+                       web.webViewClient = createWebViewClient { if (!polling && !finished) { polling = true; main.postDelayed({ poll() }, POLL_MS) } }
                         continuation.invokeOnCancellation { release(null) }
                         runCatching { web.loadUrl(url) }.onFailure { release(null) }
 
@@ -142,8 +131,9 @@ class AtpWebReader(
     suspend fun readPageSource(
         url: String,
         timeoutMs: Long = PAGE_SOURCE_TIMEOUT_MS,
-    ): String? =
-        withTimeoutOrNull(timeoutMs) {
+    ): String? {
+        if (!isAllowedAtpUrl(url)) return null
+        return withTimeoutOrNull(timeoutMs) {
             withContext(Dispatchers.Main) {
                 suspendCancellableCoroutine { continuation ->
                     val web = WebView(context.applicationContext)
@@ -199,23 +189,8 @@ class AtpWebReader(
                         }.onFailure { release(null) }
                     }
 
-                    web.settings.apply {
-                        javaScriptEnabled = true
-                        domStorageEnabled = true
-                        userAgentString = USER_AGENT
-                    }
-                    web.webViewClient =
-                        object : WebViewClient() {
-                            override fun onPageFinished(
-                                view: WebView,
-                                loaded: String,
-                            ) {
-                                if (!polling && !finished) {
-                                    polling = true
-                                    main.postDelayed({ poll() }, POLL_MS)
-                                }
-                            }
-                        }
+                   configureSettings(web)
+                    web.webViewClient = createWebViewClient { if (!polling && !finished) { polling = true; main.postDelayed({ poll() }, POLL_MS) } }
                     continuation.invokeOnCancellation { release(null) }
                     runCatching { web.loadUrl(url) }.onFailure { release(null) }
 
@@ -228,8 +203,43 @@ class AtpWebReader(
                 }
             }
         }
+    }
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun configureSettings(web: WebView) {
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = false
+            allowContentAccess = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            safeBrowsingEnabled = true
+            userAgentString = USER_AGENT
+        }
+    }
 
-    /** evaluateJavascript hands back a JSON string literal; unwrap it. */
+    private fun createWebViewClient(onReadyToPoll: () -> Unit): WebViewClient =
+        object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(
+                view: WebView,
+                request: WebResourceRequest,
+            ): Boolean = !isAllowedAtpUrl(request.url?.toString())
+
+            override fun onPageFinished(
+                view: WebView,
+                loaded: String,
+            ) {
+                onReadyToPoll()
+            }
+        }
+
+    internal fun isAllowedAtpUrl(rawUrl: String?): Boolean {
+        val uri = Uri.parse(rawUrl ?: return false)
+        if (!uri.scheme.equals("https", ignoreCase = true)) return false
+        val host = uri.host?.lowercase() ?: return false
+        return host == "atptour.com" || host.endsWith(".atptour.com")
+    }
+    
+    /** evauateJavascript hands back a JSON string literal; unwrap it. */
     private fun decode(raw: String?): String? {
         if (raw == null || raw == "null") return null
         return runCatching { JSONTokener(raw).nextValue() as? String }.getOrNull()
