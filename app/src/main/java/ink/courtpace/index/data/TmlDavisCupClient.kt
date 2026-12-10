@@ -60,6 +60,7 @@ internal class TmlDavisCupClient {
             .readTimeout(25, TimeUnit.SECONDS)
             .callTimeout(35, TimeUnit.SECONDS)
             .followRedirects(true)
+            .followSslRedirects(false)
             .build()
 
     @Volatile
@@ -182,7 +183,14 @@ internal class TmlDavisCupClient {
             if (!response.isSuccessful) {
                 throw IllegalStateException("TML request failed: HTTP ${response.code} for ${url.substringAfterLast('/')}")
             }
-            val body = response.body?.string().orEmpty()
+            val responseBody = response.body
+            if (responseBody != null && responseBody.contentLength() > MAX_RESPONSE_BYTES.toLong()) {
+                throw IllegalStateException("TML response exceeds size limit for ${url.substringAfterLast('/')}")
+            }
+            val body =
+                responseBody?.byteStream()?.use { stream ->
+                    readBoundedDatasetText(stream, MAX_RESPONSE_BYTES)
+                }.orEmpty()
             val header =
                 body
                     .substringBefore('\n')
@@ -350,6 +358,7 @@ internal class TmlDavisCupClient {
     }
 
     private companion object {
+        const val MAX_RESPONSE_BYTES = 32 * 1024 * 1024
         const val BASE_URL = "https://stats.tennismylife.org/data"
         const val ONGOING_URL = "$BASE_URL/ongoing_tourneys.csv"
         const val ANNUAL_CACHE_TTL_MS = 30 * 60 * 1_000L
