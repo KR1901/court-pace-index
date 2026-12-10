@@ -2,7 +2,6 @@ package ink.courtpace.index.data
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -14,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONTokener
 import kotlin.coroutines.resume
 
@@ -102,8 +102,14 @@ class AtpWebReader(
                             }.onFailure { release(null) }
                         }
 
-                       configureSettings(web)
-                       web.webViewClient = createWebViewClient { if (!polling && !finished) { polling = true; main.postDelayed({ poll() }, POLL_MS) } }
+                        configureSettings(web)
+                        web.webViewClient =
+                            createWebViewClient {
+                                if (!polling && !finished) {
+                                    polling = true
+                                    main.postDelayed({ poll() }, POLL_MS)
+                                }
+                            }
                         continuation.invokeOnCancellation { release(null) }
                         runCatching { web.loadUrl(url) }.onFailure { release(null) }
 
@@ -189,8 +195,14 @@ class AtpWebReader(
                         }.onFailure { release(null) }
                     }
 
-                   configureSettings(web)
-                    web.webViewClient = createWebViewClient { if (!polling && !finished) { polling = true; main.postDelayed({ poll() }, POLL_MS) } }
+                    configureSettings(web)
+                    web.webViewClient =
+                        createWebViewClient {
+                            if (!polling && !finished) {
+                                polling = true
+                                main.postDelayed({ poll() }, POLL_MS)
+                            }
+                        }
                     continuation.invokeOnCancellation { release(null) }
                     runCatching { web.loadUrl(url) }.onFailure { release(null) }
 
@@ -232,14 +244,7 @@ class AtpWebReader(
             }
         }
 
-    internal fun isAllowedAtpUrl(rawUrl: String?): Boolean {
-        val uri = Uri.parse(rawUrl ?: return false)
-        if (!uri.scheme.equals("https", ignoreCase = true)) return false
-        val host = uri.host?.lowercase() ?: return false
-        return host == "atptour.com" || host.endsWith(".atptour.com")
-    }
-    
-    /** evauateJavascript hands back a JSON string literal; unwrap it. */
+    /** evaluateJavascript hands back a JSON string literal; unwrap it. */
     private fun decode(raw: String?): String? {
         if (raw == null || raw == "null") return null
         return runCatching { JSONTokener(raw).nextValue() as? String }.getOrNull()
@@ -251,6 +256,13 @@ class AtpWebReader(
         const val STABLE_POLLS = 4
         const val PAGE_SOURCE_TIMEOUT_MS = 45_000L
         const val PAGE_SOURCE_MIN_WAIT_MS = 8_000L
+
+        internal fun isAllowedAtpUrl(rawUrl: String?): Boolean {
+            val parsed = rawUrl?.toHttpUrlOrNull()
+            val host = parsed?.host
+            return parsed?.scheme == "https" &&
+                (host == "atptour.com" || host?.endsWith(".atptour.com") == true)
+        }
 
         private val PAGE_SOURCE_SCRIPT =
             """
