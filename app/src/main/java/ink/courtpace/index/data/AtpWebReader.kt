@@ -216,6 +216,7 @@ class AtpWebReader(
             }
         }
     }
+
     @SuppressLint("SetJavaScriptEnabled")
     private fun configureSettings(web: WebView) {
         web.settings.apply {
