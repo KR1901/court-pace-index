@@ -187,7 +187,10 @@ internal class TmlDavisCupClient {
         }
     }
 
-    private fun responseBodyText(response: Response, url: String): String {
+    private fun responseBodyText(
+        response: Response,
+        url: String,
+    ): String {
         check(response.isSuccessful) {
             "TML request failed: HTTP ${response.code} for ${url.substringAfterLast('/')}"
         }
