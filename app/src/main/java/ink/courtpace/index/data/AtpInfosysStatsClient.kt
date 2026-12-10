@@ -6,6 +6,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
+import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
 import java.math.BigInteger
@@ -201,6 +202,7 @@ internal class AtpInfosysStatsClient {
             .connectTimeout(CONNECT_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .readTimeout(READ_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .followRedirects(true)
+            .followSslRedirects(false)
             .build()
     }
 
@@ -209,39 +211,53 @@ internal class AtpInfosysStatsClient {
         requestHeaders().forEach { (name, value) -> requestBuilder.header(name, value) }
         return try {
             httpClient.newCall(requestBuilder.build()).execute().use { response ->
-                val body = response.body?.string().orEmpty()
-                if (response.isSuccessful && body.isNotBlank()) {
-                    body to "HTTP ${response.code}"
+                val responseBody = response.body
+                if (responseBody != null && responseBody.contentLength() > MAX_RESPONSE_BYTES.toLong()) {
+                    null to "HTTP ${response.code}: response exceeds size limit"
                 } else {
-                    val server = response.header("Server")?.take(48)
-                    val retryAfter = response.header("Retry-After")?.take(16)
-                    val s3Code =
-                        Regex("""<Code>([^<]+)</Code>""", RegexOption.IGNORE_CASE)
-                            .find(body)
-                            ?.groupValues
-                            ?.get(1)
-                    val s3Message =
-                        Regex("""<Message>([^<]+)</Message>""", RegexOption.IGNORE_CASE)
-                            .find(body)
-                            ?.groupValues
-                            ?.get(1)
-                    val details =
-                        buildList {
-                            add("HTTP ${response.code} (${body.length} chars)")
-                            if (!server.isNullOrBlank()) add("server=$server")
-                            if (!s3Code.isNullOrBlank()) add("s3-code=$s3Code")
-                            if (!s3Message.isNullOrBlank()) add("s3-message=$s3Message")
-                            if (!retryAfter.isNullOrBlank()) add("retry-after=$retryAfter")
-                            if (s3Code.isNullOrBlank() && body.isNotBlank()) {
-                                add("body=${body.trim().take(MAX_ERROR_BODY_CHARS)}")
-                            }
-                        }.joinToString("; ")
-                    null to details
+                    val body =
+                        responseBody
+                            ?.byteStream()
+                            ?.use { stream -> readBoundedDatasetText(stream, MAX_RESPONSE_BYTES) }
+                            .orEmpty()
+                    if (response.isSuccessful && body.isNotBlank()) {
+                        body to "HTTP ${response.code}"
+                    } else {
+                        null to responseFailureDiagnostic(response, body)
+                    }
                 }
             }
         } catch (error: Exception) {
             null to "${error.javaClass.simpleName}: ${error.message.orEmpty().take(100)}"
         }
+    }
+
+    private fun responseFailureDiagnostic(
+        response: Response,
+        body: String,
+    ): String {
+        val server = response.header("Server")?.take(48)
+        val retryAfter = response.header("Retry-After")?.take(16)
+        val s3Code =
+            Regex("""<Code>([^<]+)</Code>""", RegexOption.IGNORE_CASE)
+                .find(body)
+                ?.groupValues
+                ?.get(1)
+        val s3Message =
+            Regex("""<Message>([^<]+)</Message>""", RegexOption.IGNORE_CASE)
+                .find(body)
+                ?.groupValues
+                ?.get(1)
+        return buildList {
+            add("HTTP ${response.code} (${body.length} chars)")
+            if (!server.isNullOrBlank()) add("server=$server")
+            if (!s3Code.isNullOrBlank()) add("s3-code=$s3Code")
+            if (!s3Message.isNullOrBlank()) add("s3-message=$s3Message")
+            if (!retryAfter.isNullOrBlank()) add("retry-after=$retryAfter")
+            if (s3Code.isNullOrBlank() && body.isNotBlank()) {
+                add("body=${body.trim().take(MAX_ERROR_BODY_CHARS)}")
+            }
+        }.joinToString("; ")
     }
 
     private fun decryptEnvelope(envelope: JSONObject): JSONObject =
@@ -619,6 +635,7 @@ internal class AtpInfosysStatsClient {
         const val RETRY_BASE_DELAY_MS = 2_000L
         const val MAX_RETRY_DELAY_MS = 10_000L
         const val MAX_ERROR_BODY_CHARS = 120
+        const val MAX_RESPONSE_BYTES = 8 * 1024 * 1024
         const val USER_AGENT =
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " +
                 "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"

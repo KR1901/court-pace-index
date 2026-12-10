@@ -2,6 +2,7 @@ package ink.courtpace.index.core.playerstats
 
 import android.content.Context
 import ink.courtpace.index.core.playerstats.PlayerStatsLiveCsvParser.parse
+import ink.courtpace.index.data.readBoundedDatasetText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,8 +14,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import java.time.Instant
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
@@ -45,7 +48,8 @@ data class PlayerStatsLiveState(
  */
 object PlayerStatsLiveUpdater {
     private const val MANIFEST_URL = "https://stats.tennismylife.org/api/data-files"
-    private const val SOURCE_PREFIX = "https://stats.tennismylife.org/data/"
+    private const val SOURCE_HOST = "stats.tennismylife.org"
+    private const val MAX_RESPONSE_BYTES = 32 * 1024 * 1024
     private const val USER_AGENT = "CourtPaceIndex-PrivatePlayerStats/1.0 (personal research)"
     private const val PROVIDER_STALE_AFTER_SECONDS = 12L * 60L * 60L
 
@@ -63,6 +67,7 @@ object PlayerStatsLiveUpdater {
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(35, TimeUnit.SECONDS)
             .callTimeout(45, TimeUnit.SECONDS)
+            .followSslRedirects(false)
             .build()
 
     private data class RemoteFile(
@@ -109,7 +114,7 @@ object PlayerStatsLiveUpdater {
                         val url = item["url"]?.jsonPrimitive?.content ?: return@mapNotNull null
                         val modified = item["mtime"]?.jsonPrimitive?.content.orEmpty()
                         if (modified.isBlank()) return@mapNotNull null
-                        require(url.startsWith(SOURCE_PREFIX)) {
+                        require(isAllowedSourceUrl(url)) {
                             "Unexpected ATP data URL in source manifest"
                         }
                         name to RemoteFile(url, modified)
@@ -262,6 +267,32 @@ object PlayerStatsLiveUpdater {
         return lastUpdate.isBefore(now.minusSeconds(PROVIDER_STALE_AFTER_SECONDS))
     }
 
+    internal fun isAllowedSourceUrl(rawUrl: String): Boolean {
+        val parsed = rawUrl.toHttpUrlOrNull() ?: return false
+        return parsed.scheme == "https" &&
+            parsed.host.equals(SOURCE_HOST, ignoreCase = true) &&
+            parsed.pathSegments.firstOrNull() == "data"
+    }
+
+    internal fun isAllowedRequestUrl(rawUrl: String): Boolean {
+        val parsed = rawUrl.toHttpUrlOrNull() ?: return false
+        val isAllowedPath =
+            parsed.encodedPath == "/api/data-files" ||
+                parsed.pathSegments.firstOrNull() == "data"
+        return parsed.scheme == "https" &&
+            parsed.host.equals(SOURCE_HOST, ignoreCase = true) &&
+            isAllowedPath
+    }
+
+    private fun isAllowedRedirectChain(response: Response): Boolean {
+        var previous: Response? = response
+        while (previous != null) {
+            if (!isAllowedRequestUrl(previous.request.url.toString())) return false
+            previous = previous.priorResponse
+        }
+        return true
+    }
+
     private fun getText(url: String): String {
         val request =
             Request
@@ -271,12 +302,23 @@ object PlayerStatsLiveUpdater {
                 .header("Accept", "application/json,text/csv,*/*")
                 .get()
                 .build()
+        check(isAllowedRequestUrl(url)) {
+            "Unexpected TennisMyLife request URL"
+        }
         http.newCall(request).execute().use { response ->
+            check(isAllowedRedirectChain(response)) {
+                "Unexpected redirect target in TennisMyLife request"
+            }
             if (!response.isSuccessful) {
                 error("TennisMyLife returned HTTP " + response.code + " for " + url.substringAfterLast('/'))
             }
-            return response.body?.string()
-                ?: error("TennisMyLife returned an empty response for " + url.substringAfterLast('/'))
+            val responseBody =
+                response.body
+                    ?: error("TennisMyLife returned an empty response for " + url.substringAfterLast('/'))
+            if (responseBody.contentLength() > MAX_RESPONSE_BYTES.toLong()) {
+                error("TennisMyLife response exceeds size limit for " + url.substringAfterLast('/'))
+            }
+            return readBoundedDatasetText(responseBody.byteStream(), MAX_RESPONSE_BYTES)
         }
     }
 }
