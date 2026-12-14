@@ -506423,20 +506423,7 @@
    "venueCountry": "ITA"
   }
  ],
- "live": [
-  {
-   "t": "nextgen",
-   "s": 2026,
-   "status": "scheduled",
-   "start": "2026-12-09",
-   "end": "2026-12-13",
-   "round": "RR",
-   "matches": null,
-   "asOf": "2026-11-15T07:15:00Z",
-   "atpId": 7696,
-   "slug": "next-gen-atp-finals"
-  }
- ],
+ "live": [],
  "liveSchedule": [
   {
    "t": "paris",
