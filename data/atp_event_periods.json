@@ -39844,6 +39844,21 @@
       "sourceKind": "results_archive",
       "dateStatus": "actual",
       "verifiedAt": "2026-11-28"
+    },
+    {
+      "season": 2026,
+      "eventId": "atp-2026-2026-7696",
+      "tournamentId": "nextgen",
+      "sourceEventIds": [
+        "2026-7696"
+      ],
+      "startDate": "2026-12-09",
+      "endDate": "2026-12-13",
+      "timeZone": "Europe/Rome",
+      "sourceUrl": "https://www.atptour.com/en/scores/results-archive?year=2026",
+      "sourceKind": "results_archive",
+      "dateStatus": "actual",
+      "verifiedAt": "2026-12-14"
     }
   ]
 }
