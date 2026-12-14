@@ -335,9 +335,8 @@ class DatasetTest {
 
     @Test
     fun `completed tournament opens on its latest archived CALC edition`() {
-        // A Next Gen 2026 board context has no 2026 edition, so opening the event
-        // should land on the latest historical edition with its full diagnostics.
-        assertEquals(2025, data.detailSeason("nextgen", 2026))
+        // The completed 2026 Next Gen edition is now archived with its full CALC diagnostics.
+        assertEquals(2026, data.detailSeason("nextgen", 2026))
         assertEquals(2024, data.detailSeason("nextgen", 2024))
         assertEquals(2026, data.detailSeason("rio", 2026))
 
