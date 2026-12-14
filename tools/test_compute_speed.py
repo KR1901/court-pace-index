@@ -2557,16 +2557,14 @@ class NextGenSourceRowTests(unittest.TestCase):
                     ),
                 ):
                     loaded = compute_speed.load(2026)
+                    nextgen_complete = compute_speed.SOURCE_METADATA_BY_YEAR[2026]["ongoingNextGen"]["complete"]
 
                 nextgen = [
                     row for row in loaded
                     if compute_speed._is_nextgen_source_row(row, 2026)
                 ]
                 self.assertEqual(expected, len(nextgen))
-                self.assertEqual(
-                    expected == 15,
-                    compute_speed.SOURCE_METADATA_BY_YEAR[2026]["ongoingNextGen"]["complete"],
-                )
+                self.assertEqual(expected == 15, nextgen_complete)
 
     def test_nextgen_rows_remain_target_only_and_never_train_standard_profiles(self):
         nextgen = self.rows()
