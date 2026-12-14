@@ -210,6 +210,56 @@ jobs:
           )
           PY
 
+      - name: Verify 2026 Next Gen ATP Finals CALC reading
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import math
+          from pathlib import Path
+
+          dataset = json.loads(Path("data/latest.json").read_text(encoding="utf-8"))
+          readings = [
+              row for row in dataset.get("readings", [])
+              if row.get("t") == "nextgen"
+              and row.get("s") == 2026
+              and row.get("src") == "computed"
+              and isinstance(row.get("speed"), (int, float))
+              and math.isfinite(row["speed"])
+              and row["speed"] > 0
+          ]
+          if len(readings) != 1:
+              raise SystemExit(
+                  f"Expected exactly one computed 2026 Next Gen rating; found {len(readings)}."
+              )
+
+          reading = readings[0]
+          diagnostics = reading.get("calculationDiagnostics") or {}
+          expected = {
+              "matches": reading.get("matches") == 15,
+              "completedMatches": diagnostics.get("completedMatches") == 15,
+              "totalServerSides": diagnostics.get("totalServerSides") == 30,
+              "eventStartDate": diagnostics.get("eventStartDate") == "2026-12-09",
+              "eventEndDate": diagnostics.get("eventEndDate") == "2026-12-13",
+              "eventPeriodDateStatus": diagnostics.get("eventPeriodDateStatus") == "actual",
+              "eventPeriodSourceKind": diagnostics.get("eventPeriodSourceKind") == "results_archive",
+              "chronologyPrecision": diagnostics.get("chronologyPrecision") == "official_atp_event_period",
+              "chronologyRule": diagnostics.get("chronologyRule") == "strictly_before_target_full_official_event_period",
+          }
+          failures = [name for name, passed in expected.items() if not passed]
+          if failures:
+              raise SystemExit(
+                  "2026 Next Gen CALC release gate failed: " + ", ".join(failures)
+              )
+
+          print(
+              "Verified 2026 Next Gen CALC: "
+              f"speed={reading['speed']}, matches=15, serverSides=30, "
+              "official event period=2026-12-09..2026-12-13."
+          )
+          PY
+
       - name: Verify bundled Player Stats includes Davis Cup history
         shell: bash
         run: |
