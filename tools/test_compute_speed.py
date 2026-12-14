@@ -1,4 +1,6 @@
+import csv
 import hashlib
+import io
 import json
 import sys
 import tempfile
@@ -2452,6 +2454,133 @@ class StrictOfficialChronologyTests(unittest.TestCase):
         compute_speed._STRICT_PROFILE_MATCH_COUNTS.clear()
 
 
+
+
+
+class NextGenSourceRowTests(unittest.TestCase):
+    @staticmethod
+    def rows(count=15):
+        return [
+            {
+                "tourney_id": "2026-7696",
+                "tourney_name": "Next Gen ATP Finals",
+                "tourney_level": "A",
+                "surface": "Hard",
+                "tourney_date": "20261209",
+                "match_num": str(number),
+                "winner_id": f"winner-{number}",
+                "winner_name": f"Winner {number}",
+                "loser_id": f"loser-{number}",
+                "loser_name": f"Loser {number}",
+                "score": "4-3 4-3 4-3",
+                "w_ace": "5",
+                "l_ace": "4",
+                "w_svpt": "50",
+                "l_svpt": "48",
+            }
+            for number in range(1, count + 1)
+        ]
+
+    @staticmethod
+    def csv_payload(rows):
+        output = io.StringIO()
+        fields = list(rows[0])
+        writer = csv.DictWriter(output, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+        return output.getvalue().encode("utf-8")
+
+    def test_only_a_complete_fifteen_match_nextgen_draw_is_kept(self):
+        rows = self.rows()
+        completed = compute_speed.completed_nextgen_source_rows(rows, 2026)
+        self.assertEqual(15, len(completed))
+        self.assertEqual(
+            {str(number) for number in range(1, 16)},
+            {row["match_num"] for row in completed},
+        )
+        self.assertEqual([], compute_speed.completed_nextgen_source_rows(rows[:4], 2026))
+        self.assertEqual([], compute_speed.completed_nextgen_source_rows(rows[:14], 2026))
+
+    def test_unverified_source_id_or_unrecognised_event_name_is_not_accepted(self):
+        rows = self.rows()
+        rows[0]["tourney_id"] = "2026-7697"
+        self.assertEqual([], compute_speed.completed_nextgen_source_rows(rows, 2026))
+
+        rows = self.rows()
+        rows[0]["tourney_name"] = "Some Other Tournament"
+        self.assertEqual([], compute_speed.completed_nextgen_source_rows(rows, 2026))
+
+    def test_nextgen_ongoing_rows_merge_into_the_annual_snapshot_without_duplicates(self):
+        annual = self.rows()[:4]
+        ongoing = self.rows()
+        ongoing[0]["w_ace"] = "8"
+        ongoing[0]["w_svpt"] = "52"
+        merged, added = compute_speed.merge_source_rows(annual, ongoing)
+        complete = compute_speed.completed_nextgen_source_rows(merged, 2026)
+
+        self.assertEqual(11, added)
+        self.assertEqual(15, len(merged))
+        self.assertEqual(15, len(complete))
+        self.assertEqual("8", next(row for row in merged if row["match_num"] == "1")["w_ace"])
+
+    def test_load_merges_a_complete_ongoing_nextgen_draw_and_withholds_a_partial_one(self):
+        class Response:
+            def __init__(self, payload):
+                self.payload = payload
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, traceback):
+                return False
+
+            def read(self):
+                return self.payload
+
+        rows = self.rows()
+        for annual_rows, ongoing_rows, expected in (
+            (rows[:4], rows, 15),
+            (rows[:4], rows[:4], 0),
+        ):
+            with self.subTest(expected=expected), tempfile.TemporaryDirectory() as directory:
+                with (
+                    patch.object(compute_speed, "CACHE", directory),
+                    patch.dict(compute_speed.SOURCE_BY_YEAR, {}, clear=True),
+                    patch.dict(compute_speed.SOURCE_METADATA_BY_YEAR, {}, clear=True),
+                    patch.object(
+                        compute_speed.urllib.request,
+                        "urlopen",
+                        side_effect=[
+                            Response(self.csv_payload(annual_rows)),
+                            Response(self.csv_payload(ongoing_rows)),
+                        ],
+                    ),
+                ):
+                    loaded = compute_speed.load(2026)
+                    nextgen_complete = compute_speed.SOURCE_METADATA_BY_YEAR[2026]["ongoingNextGen"]["complete"]
+
+                nextgen = [
+                    row for row in loaded
+                    if compute_speed._is_nextgen_source_row(row, 2026)
+                ]
+                self.assertEqual(expected, len(nextgen))
+                self.assertEqual(expected == 15, nextgen_complete)
+
+    def test_nextgen_rows_remain_target_only_and_never_train_standard_profiles(self):
+        nextgen = self.rows()
+        standard = {
+            **nextgen[0],
+            "tourney_id": "2026-339",
+            "tourney_name": "Brisbane",
+            "tourney_level": "250",
+            "winner_id": "standard-winner",
+            "loser_id": "standard-loser",
+        }
+        eligible = compute_speed.calculation_eligible_rows(
+            compute_speed.valid_rows(nextgen + [standard])
+        )
+        self.assertEqual([standard], eligible)
+        self.assertIn("nextgen", compute_speed.CALC_TARGET_ONLY_EVENT_IDS)
 
 
 if __name__ == "__main__":

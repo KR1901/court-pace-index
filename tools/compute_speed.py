@@ -53,6 +53,7 @@ EVENT_CI_BOOTSTRAP_ITERATIONS = 1000
 PROFILE_PRIOR_SERVICE_POINTS = 150.0
 TML_CACHE_MAX_AGE_DAYS = 7
 LIVE_EVENT_FEED_MAX_AGE_DAYS = 7
+NEXTGEN_EXPECTED_MATCHES = 15  # Eight-player round robin plus two semifinals and a final.
 
 # CSV event name -> tournament id used by the app
 NAMES = {
@@ -157,11 +158,11 @@ def tml_cache_is_fresh(metadata_path, now=None, max_age_days=TML_CACHE_MAX_AGE_D
 
 
 
-def load_tml_ongoing_davis_cup(year):
-    """Load only current-year Davis Cup rows from TML's live supplement.
+def load_tml_ongoing_matches(year):
+    """Load current-year rows from TML's live supplement for separately validated targets.
 
     Raw CSVs stay in the temporary build cache; they are never bundled or committed.
-    A header-only feed is valid when no new rubbers are published yet.
+    A header-only feed is valid when no supplementary matches are published yet.
     """
     os.makedirs(CACHE, exist_ok=True)
     path = os.path.join(CACHE, "tml_ongoing_tourneys.csv")
@@ -202,7 +203,7 @@ def load_tml_ongoing_davis_cup(year):
             json.dump(metadata, output, indent=2)
     except (HTTPError, urllib.error.URLError, TimeoutError, ValueError, OSError) as error:
         if not os.path.exists(path) or not tml_cache_is_fresh(metadata_path):
-            print(f"warning: TML ongoing Davis Cup supplement unavailable: {error}")
+            print(f"warning: TML ongoing match supplement unavailable: {error}")
             return [], None
         with open(metadata_path, encoding="utf-8") as source:
             metadata = json.load(source)
@@ -211,23 +212,19 @@ def load_tml_ongoing_davis_cup(year):
         print(f"warning: TML ongoing refresh failed ({error}); using a fresh cached supplement")
 
     parsed = list(csv.DictReader(io.StringIO(payload.decode("utf-8-sig"))))
-    davis_rows = []
+    current_year_rows = []
     for row in parsed:
-        if row.get("tourney_level") != "D":
-            continue
-        if not _normalise_event_name(row.get("tourney_name")).startswith("daviscup"):
-            continue
         match_date = str(row.get("tourney_date") or "")
         if len(match_date) < 4 or not match_date[:4].isdigit() or int(match_date[:4]) != int(year):
             continue
-        davis_rows.append(row)
+        current_year_rows.append(row)
     metadata = dict(metadata or {})
-    metadata["davisCupRows"] = len(davis_rows)
-    return davis_rows, metadata
+    metadata["currentYearRows"] = len(current_year_rows)
+    return current_year_rows, metadata
 
 
-def davis_cup_match_key(row):
-    """Stable rubber key across annual and ongoing TML snapshots."""
+def source_match_key(row):
+    """Stable source-match key across annual and ongoing TML snapshots."""
     tournament_id = str(row.get("tourney_id") or "").strip()
     match_date = str(row.get("tourney_date") or "").strip()
     match_number = str(row.get("match_num") or "").strip()
@@ -236,7 +233,7 @@ def davis_cup_match_key(row):
             str(row.get("winner_id") or "").strip(),
             str(row.get("loser_id") or "").strip(),
         )))
-        return ("rubber", tournament_id, match_date, match_number, *players)
+        return ("match", tournament_id, match_date, match_number, *players)
     return (
         "fallback",
         tournament_id,
@@ -248,25 +245,35 @@ def davis_cup_match_key(row):
     )
 
 
-def merge_davis_cup_rows(annual_rows, supplement_rows):
+def davis_cup_match_key(row):
+    """Backwards-compatible alias for Davis Cup source reconciliation."""
+    return source_match_key(row)
+
+
+def merge_source_rows(annual_rows, supplement_rows):
     """Merge annual and ongoing TML rows, preferring the fresher supplement on overlap."""
     merged = {}
     order = []
     for row in annual_rows:
-        key = davis_cup_match_key(row)
+        key = source_match_key(row)
         if key not in merged:
             order.append(key)
         merged[key] = dict(row)
     added = 0
     for row in supplement_rows:
-        key = davis_cup_match_key(row)
+        key = source_match_key(row)
         if key not in merged:
             order.append(key)
             added += 1
-        # The ongoing feed wins even when the annual row has the same rubber but older,
+        # The ongoing feed wins even when the annual row has the same match but older,
         # missing or partial statistics. A match must appear exactly once in the target.
         merged[key] = dict(row)
     return [merged[key] for key in order], added
+
+
+def merge_davis_cup_rows(annual_rows, supplement_rows):
+    """Backwards-compatible Davis Cup wrapper for generic TML source-row merging."""
+    return merge_source_rows(annual_rows, supplement_rows)
 
 
 def _davis_cup_phase(row):
@@ -392,6 +399,56 @@ def _is_no_play_score(score):
     )
 
 
+def _is_nextgen_source_row(row, year):
+    match_date = str(row.get("tourney_date") or "").strip()
+    return (
+        str(row.get("tourney_id") or "").strip() == f"{int(year)}-7696"
+        and match_date[:4] == str(int(year))
+        and _row_tournament_id(row) == "nextgen"
+    )
+
+
+def completed_nextgen_source_rows(rows, year):
+    """Return a complete, uniquely identified 15-match Next Gen edition or no rows.
+
+    TML's current-year CSV can lag behind its ongoing feed. Do not publish a partial
+    historical Next Gen target when the source has not yet supplied its full draw.
+    Requiring every match and both valid serve-stat rows keeps the historical result final.
+    """
+    matches = {}
+    for row in rows:
+        if not _is_nextgen_source_row(row, year):
+            continue
+        matches[source_match_key(row)] = dict(row)
+
+    expected_numbers = {str(value) for value in range(1, NEXTGEN_EXPECTED_MATCHES + 1)}
+    actual_numbers = {
+        str(row.get("match_num") or "").strip()
+        for row in matches.values()
+    }
+    if len(matches) != NEXTGEN_EXPECTED_MATCHES or actual_numbers != expected_numbers:
+        return []
+
+    ordered = sorted(matches.values(), key=lambda row: int(row["match_num"]))
+    if any(
+        not str(row.get("score") or "").strip() or _is_no_play_score(row.get("score"))
+        for row in ordered
+    ):
+        return []
+    if len(valid_rows(ordered)) != NEXTGEN_EXPECTED_MATCHES:
+        return []
+    return ordered
+
+
+def retain_complete_nextgen_source_rows(rows, year):
+    """Keep all non-Next Gen rows, but include Next Gen only after its full draw is verified."""
+    complete = completed_nextgen_source_rows(rows, year)
+    return [
+        row for row in rows
+        if not _is_nextgen_source_row(row, year)
+    ] + complete
+
+
 def load(year):
     os.makedirs(CACHE, exist_ok=True)
 
@@ -463,28 +520,62 @@ def load(year):
                             f.write(response.read())
                 SOURCE_BY_YEAR[year] = "Jeff Sackmann ATP archive (current-year fallback)"
                 with open(path, newline="") as f:
-                    return list(csv.DictReader(f))
+                    fallback_rows = list(csv.DictReader(f))
+                return retain_complete_nextgen_source_rows(fallback_rows, year)
         with open(tml_path, newline="") as f:
             annual_rows = list(csv.DictReader(f))
-        ongoing_rows, ongoing_metadata = load_tml_ongoing_davis_cup(year)
+        ongoing_rows, ongoing_metadata = load_tml_ongoing_matches(year)
         if ongoing_metadata is not None:
-            merged_rows, added = merge_davis_cup_rows(annual_rows, ongoing_rows)
+            ongoing_davis_rows = [
+                row for row in ongoing_rows
+                if row.get("tourney_level") == "D"
+                and _normalise_event_name(row.get("tourney_name")).startswith("daviscup")
+            ]
+            ongoing_nextgen_rows = [
+                row for row in ongoing_rows
+                if _is_nextgen_source_row(row, year)
+            ]
+            merged_rows, davis_added = merge_davis_cup_rows(annual_rows, ongoing_davis_rows)
+            merged_rows, nextgen_added = merge_source_rows(merged_rows, ongoing_nextgen_rows)
+            complete_nextgen = completed_nextgen_source_rows(merged_rows, year)
+            merged_rows = [
+                row for row in merged_rows
+                if not _is_nextgen_source_row(row, year)
+            ] + complete_nextgen
+
             metadata = dict(SOURCE_METADATA_BY_YEAR[year])
             metadata["ongoingDavisCup"] = {
                 **ongoing_metadata,
-                "rowsAdded": added,
+                "davisCupRows": len(ongoing_davis_rows),
+                "rowsAdded": davis_added,
+            }
+            metadata["ongoingNextGen"] = {
+                "source": ongoing_metadata["source"],
+                "url": ongoing_metadata["url"],
+                "fetchedAtUtc": ongoing_metadata["fetchedAtUtc"],
+                "sourceRows": len(ongoing_nextgen_rows),
+                "completedMatches": len(complete_nextgen),
+                "expectedMatches": NEXTGEN_EXPECTED_MATCHES,
+                "rowsAdded": nextgen_added,
+                "complete": len(complete_nextgen) == NEXTGEN_EXPECTED_MATCHES,
             }
             SOURCE_METADATA_BY_YEAR[year] = metadata
             SOURCE_BY_YEAR[year] = TML_DAVIS_CUP_SOURCE
             print(
                 f"{year}: TML Davis Cup supplement validated · "
-                f"{len(ongoing_rows)} source rows · {added} new annual rows"
+                f"{len(ongoing_davis_rows)} source rows · {davis_added} new annual rows"
+            )
+            print(
+                f"{year}: TML Next Gen supplement "
+                f"{len(complete_nextgen)}/{NEXTGEN_EXPECTED_MATCHES} complete matches · "
+                f"{nextgen_added} new annual rows"
             )
             return merged_rows
-        # Without a validated live supplement, keep ordinary ATP calculations but
-        # withhold the 2026 Davis Cup target instead of using an unverified/stale source.
+        # Without a fresh ongoing supplement, keep Next Gen only when the annual
+        # snapshot itself contains the complete 15-match draw. The Davis Cup target
+        # remains withheld as before because its live source validation was unavailable.
         SOURCE_BY_YEAR[year] = "TennisMyLife ATP Match Database (Davis Cup supplement unavailable)"
-        return annual_rows
+        return retain_complete_nextgen_source_rows(annual_rows, year)
 
     path = os.path.join(CACHE, f"atp_matches_{year}.csv")
     if not os.path.exists(path):

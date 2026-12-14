@@ -181,6 +181,35 @@ class OfficialEventPeriodRegistryTests(unittest.TestCase):
         self.assertEqual("daviscupfinal8", grouped["tournamentId"])
         self.assertEqual(sorted(source_ids), grouped["sourceEventIds"])
 
+
+    def test_2026_nextgen_period_is_registered_as_an_actual_atp_results_event(self):
+        registry = load_event_periods()
+        period = registry["by_source_id"][(2026, "2026-7696")]
+
+        self.assertEqual("nextgen", period["tournamentId"])
+        self.assertEqual("2026-12-09", period["startDate"])
+        self.assertEqual("2026-12-13", period["endDate"])
+        self.assertEqual("Europe/Rome", period["timeZone"])
+        self.assertEqual("results_archive", period["sourceKind"])
+        self.assertEqual("actual", period["dateStatus"])
+
+        rows = [{
+            "tourney_id": "2026-7696",
+            "tourney_level": "A",
+            "winner_name": "Martin Landaluce",
+            "loser_name": "Darwin Blanch",
+        }]
+        coverage = audit_source_coverage(
+            rows,
+            2026,
+            registry,
+            tournament_id_resolver=lambda row: "nextgen",
+            require_actual=True,
+        )
+        self.assertTrue(coverage["dateCoverageComplete"])
+        self.assertEqual(1, coverage["coveredSourceEvents"])
+
+
     def test_official_supporting_source_is_preserved_and_host_checked(self):
         supporting_url = (
             "https://www.itftennis.com/en/tournament/world-team-cup/ger/1999/"
