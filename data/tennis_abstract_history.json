@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-14T07:29:56+00:00",
+  "generated": "2026-12-14T12:02:16+00:00",
   "source": "https://www.tennisabstract.com/cgi-bin/surface-speed.cgi?year=2026",
   "seasonPolicy": "Tennis Abstract year selector",
   "seasons": {
@@ -514,7 +514,7 @@
         "t": "acapulco",
         "s": 2026,
         "date": "2026-02-23",
-        "speed": 1.1,
+        "speed": 1.09,
         "ace": 12.1,
         "src": "tennisabstract"
       },
@@ -530,7 +530,7 @@
         "t": "almaty",
         "s": 2026,
         "date": "2026-10-19",
-        "speed": 1.12,
+        "speed": 1.14,
         "ace": 14.6,
         "src": "tennisabstract"
       },
@@ -538,7 +538,7 @@
         "t": "atpfinals",
         "s": 2026,
         "date": "2026-11-15",
-        "speed": 1.81,
+        "speed": 1.75,
         "ace": 15.2,
         "src": "tennisabstract"
       },
@@ -546,7 +546,7 @@
         "t": "auckland",
         "s": 2026,
         "date": "2026-01-12",
-        "speed": 1.13,
+        "speed": 1.12,
         "ace": 11.8,
         "src": "tennisabstract"
       },
@@ -554,7 +554,7 @@
         "t": "ausopen",
         "s": 2026,
         "date": "2026-01-19",
-        "speed": 1.12,
+        "speed": 1.11,
         "ace": 11.9,
         "src": "tennisabstract"
       },
@@ -562,7 +562,7 @@
         "t": "barcelona",
         "s": 2026,
         "date": "2026-04-13",
-        "speed": 0.54,
+        "speed": 0.55,
         "ace": 5.2,
         "src": "tennisabstract"
       },
@@ -570,7 +570,7 @@
         "t": "basel",
         "s": 2026,
         "date": "2026-10-26",
-        "speed": 1.21,
+        "speed": 1.2,
         "ace": 15.5,
         "src": "tennisabstract"
       },
@@ -578,7 +578,7 @@
         "t": "bastad",
         "s": 2026,
         "date": "2026-07-13",
-        "speed": 0.73,
+        "speed": 0.72,
         "ace": 7.9,
         "src": "tennisabstract"
       },
@@ -602,7 +602,7 @@
         "t": "brussels",
         "s": 2026,
         "date": "2026-10-19",
-        "speed": 1.15,
+        "speed": 1.14,
         "ace": 13.5,
         "src": "tennisabstract"
       },
@@ -618,7 +618,7 @@
         "t": "buenosaires",
         "s": 2026,
         "date": "2026-02-09",
-        "speed": 0.54,
+        "speed": 0.55,
         "ace": 4.4,
         "src": "tennisabstract"
       },
@@ -634,7 +634,7 @@
         "t": "chengdu",
         "s": 2026,
         "date": "2026-09-23",
-        "speed": 1.42,
+        "speed": 1.43,
         "ace": 13.3,
         "src": "tennisabstract"
       },
@@ -642,7 +642,7 @@
         "t": "cincinnati",
         "s": 2026,
         "date": "2026-08-13",
-        "speed": 1.11,
+        "speed": 1.1,
         "ace": 11.7,
         "src": "tennisabstract"
       },
@@ -650,7 +650,7 @@
         "t": "dallas",
         "s": 2026,
         "date": "2026-02-09",
-        "speed": 1.43,
+        "speed": 1.44,
         "ace": 16.5,
         "src": "tennisabstract"
       },
@@ -666,7 +666,7 @@
         "t": "doha",
         "s": 2026,
         "date": "2026-02-16",
-        "speed": 0.89,
+        "speed": 0.88,
         "ace": 9.1,
         "src": "tennisabstract"
       },
@@ -674,7 +674,7 @@
         "t": "dubai",
         "s": 2026,
         "date": "2026-02-23",
-        "speed": 1.31,
+        "speed": 1.3,
         "ace": 15.9,
         "src": "tennisabstract"
       },
@@ -682,7 +682,7 @@
         "t": "eastbourne",
         "s": 2026,
         "date": "2026-06-22",
-        "speed": 1.16,
+        "speed": 1.17,
         "ace": 11.9,
         "src": "tennisabstract"
       },
@@ -690,7 +690,7 @@
         "t": "estoril",
         "s": 2026,
         "date": "2026-07-20",
-        "speed": 0.55,
+        "speed": 0.52,
         "ace": 5.3,
         "src": "tennisabstract"
       },
@@ -706,7 +706,7 @@
         "t": "gstaad",
         "s": 2026,
         "date": "2026-07-13",
-        "speed": 0.9,
+        "speed": 0.89,
         "ace": 11.0,
         "src": "tennisabstract"
       },
@@ -738,7 +738,7 @@
         "t": "hongkong",
         "s": 2026,
         "date": "2026-01-05",
-        "speed": 1.1,
+        "speed": 1.09,
         "ace": 11.3,
         "src": "tennisabstract"
       },
@@ -746,7 +746,7 @@
         "t": "houston",
         "s": 2026,
         "date": "2026-03-30",
-        "speed": 0.66,
+        "speed": 0.64,
         "ace": 9.0,
         "src": "tennisabstract"
       },
@@ -762,8 +762,8 @@
         "t": "kitzbuhel",
         "s": 2026,
         "date": "2026-07-20",
-        "speed": 0.76,
-        "ace": 9.5,
+        "speed": 0.77,
+        "ace": 9.6,
         "src": "tennisabstract"
       },
       {
@@ -778,7 +778,7 @@
         "t": "losCabos",
         "s": 2026,
         "date": "2026-07-27",
-        "speed": 0.55,
+        "speed": 0.56,
         "ace": 5.5,
         "src": "tennisabstract"
       },
@@ -786,7 +786,7 @@
         "t": "lyon",
         "s": 2026,
         "date": "2026-10-19",
-        "speed": 1.24,
+        "speed": 1.25,
         "ace": 12.1,
         "src": "tennisabstract"
       },
@@ -802,7 +802,7 @@
         "t": "mallorca",
         "s": 2026,
         "date": "2026-06-21",
-        "speed": 1.19,
+        "speed": 1.2,
         "ace": 11.0,
         "src": "tennisabstract"
       },
@@ -810,7 +810,7 @@
         "t": "marrakech",
         "s": 2026,
         "date": "2026-03-30",
-        "speed": 0.91,
+        "speed": 0.9,
         "ace": 8.0,
         "src": "tennisabstract"
       },
@@ -834,7 +834,7 @@
         "t": "montpellier",
         "s": 2026,
         "date": "2026-02-02",
-        "speed": 1.5,
+        "speed": 1.49,
         "ace": 19.9,
         "src": "tennisabstract"
       },
@@ -842,15 +842,23 @@
         "t": "munich",
         "s": 2026,
         "date": "2026-04-13",
-        "speed": 0.7,
+        "speed": 0.69,
         "ace": 7.2,
+        "src": "tennisabstract"
+      },
+      {
+        "t": "nextgen",
+        "s": 2026,
+        "date": "2026-12-09",
+        "speed": 1.15,
+        "ace": 11.5,
         "src": "tennisabstract"
       },
       {
         "t": "paris",
         "s": 2026,
         "date": "2026-11-02",
-        "speed": 1.43,
+        "speed": 1.41,
         "ace": 13.4,
         "src": "tennisabstract"
       },
@@ -866,7 +874,7 @@
         "t": "rio",
         "s": 2026,
         "date": "2026-02-16",
-        "speed": 0.95,
+        "speed": 0.94,
         "ace": 8.5,
         "src": "tennisabstract"
       },
@@ -874,7 +882,7 @@
         "t": "rolandgarros",
         "s": 2026,
         "date": "2026-05-25",
-        "speed": 0.84,
+        "speed": 0.83,
         "ace": 8.7,
         "src": "tennisabstract"
       },
@@ -898,7 +906,7 @@
         "t": "santiago",
         "s": 2026,
         "date": "2026-02-23",
-        "speed": 0.81,
+        "speed": 0.82,
         "ace": 7.6,
         "src": "tennisabstract"
       },
@@ -906,7 +914,7 @@
         "t": "shanghai",
         "s": 2026,
         "date": "2026-10-07",
-        "speed": 1.26,
+        "speed": 1.25,
         "ace": 12.7,
         "src": "tennisabstract"
       },
@@ -914,7 +922,7 @@
         "t": "shertogenbosch",
         "s": 2026,
         "date": "2026-06-08",
-        "speed": 0.95,
+        "speed": 0.96,
         "ace": 10.7,
         "src": "tennisabstract"
       },
@@ -922,7 +930,7 @@
         "t": "stockholm",
         "s": 2026,
         "date": "2026-11-08",
-        "speed": 1.18,
+        "speed": 1.19,
         "ace": 12.7,
         "src": "tennisabstract"
       },
@@ -930,7 +938,7 @@
         "t": "stuttgart",
         "s": 2026,
         "date": "2026-06-08",
-        "speed": 1.29,
+        "speed": 1.27,
         "ace": 17.7,
         "src": "tennisabstract"
       },
@@ -938,7 +946,7 @@
         "t": "tokyo",
         "s": 2026,
         "date": "2026-09-30",
-        "speed": 0.93,
+        "speed": 0.91,
         "ace": 9.3,
         "src": "tennisabstract"
       },
@@ -946,7 +954,7 @@
         "t": "umag",
         "s": 2026,
         "date": "2026-07-13",
-        "speed": 0.69,
+        "speed": 0.68,
         "ace": 5.2,
         "src": "tennisabstract"
       },
@@ -954,16 +962,8 @@
         "t": "unitedcup",
         "s": 2026,
         "date": "2026-01-02",
-        "speed": 1.08,
+        "speed": 1.07,
         "ace": 14.0,
-        "src": "tennisabstract"
-      },
-      {
-        "t": "usopen",
-        "s": 2026,
-        "date": "2026-08-31",
-        "speed": 0.96,
-        "ace": 10.7,
         "src": "tennisabstract"
       },
       {
@@ -978,7 +978,7 @@
         "t": "washington",
         "s": 2026,
         "date": "2026-07-27",
-        "speed": 1.13,
+        "speed": 1.15,
         "ace": 12.5,
         "src": "tennisabstract"
       },
