@@ -155,17 +155,6 @@ fun MethodScreen(data: PaceData) {
             Spacer(Modifier.height(10.dp))
             Text(
                 text =
-                    "Next Gen ATP Finals is also given a CALC target rating, following Tennis Abstract's " +
-                        "published treatment. Because it uses short sets and no-ad scoring, its matches are " +
-                        "excluded from standard ATP player-profile fitting and the standard season anchor. Its " +
-                        "format-specific CALC is shown without a 2.0 cap and should be interpreted separately " +
-                        "from standard-format events.",
-                style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
-                color = colors.textDim,
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text =
                     "Because it is behavioural it absorbs everything else that changed — heat, humidity, " +
                         "wind, altitude, the balls — not just the paint. It covers every tour-level event, but " +
                         "it needs matches to have been played, so small draws are noisy.",
@@ -175,7 +164,50 @@ fun MethodScreen(data: PaceData) {
         }
 
         Spacer(Modifier.height(14.dp))
-        MethodCard("3 · Why they disagree", colors.accent) {
+        MethodCard("3 · Archive coverage and event formats", colors.accent) {
+            Text(
+                text =
+                    "The computed match-archive series reaches back to 1991, wherever completed matches, " +
+                        "valid serve statistics, eligible player profiles and an official event period support " +
+                        "a calculation. These are gates, not gaps to be filled by estimates: the app does not " +
+                        "invent a CALC value when the evidence is insufficient. If a published Tennis Abstract " +
+                        "rating exists for that event, it remains available as a clearly labelled fallback.",
+                style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
+                color = colors.textDim,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text =
+                    "For the current season, match data prefers the TennisMyLife ATP Match Database. " +
+                        "Verified official ATP Results Archive event periods determine which completed " +
+                        "source editions are old enough to train a target's profiles and season anchor. " +
+                        "This uses the full official event period rather than an arbitrary quarantine window.",
+                style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
+                color = colors.textDim,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text =
+                    "In 2026, Davis Cup qualifiers and group ties and the Final 8 are separate target " +
+                        "readings. Their validated match data can produce event ratings, but Davis Cup is " +
+                        "kept out of standard ATP player-profile fitting and the standard ATP season anchor.",
+                style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
+                color = colors.textDim,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text =
+                    "The completed 2026 Next Gen ATP Finals is also included as a separate CALC target, " +
+                        "based on all 15 completed matches. Its short-set, no-ad format is excluded from " +
+                        "standard ATP player profiles and the standard season anchor; its format-specific " +
+                        "rating is uncapped and should not be read as a standard-format event rating.",
+                style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
+                color = colors.textDim,
+            )
+        }
+
+        Spacer(Modifier.height(14.dp))
+        MethodCard("4 · Why they disagree", colors.accent) {
             Text(
                 text =
                     "One measures the surface; the other measures the tennis. A court can be physically " +
@@ -266,7 +298,7 @@ fun MethodScreen(data: PaceData) {
             HairLine()
             StatRow("Speed coverage", PaceAnalytics.coverage(data, Metric.SPEED))
             HairLine()
-            StatRow("Events with both in 2026", PaceAnalytics.divergences(data, data.latestSeason).size.toString())
+            StatRow("Events with both in ${data.latestSeason}", PaceAnalytics.divergences(data, data.latestSeason).size.toString())
         }
 
         Spacer(Modifier.height(14.dp))
@@ -301,19 +333,20 @@ fun MethodScreen(data: PaceData) {
         Spacer(Modifier.height(10.dp))
         GapRow("COVID seasons", "2020 and parts of 2021 were cancelled; those years simply have no reading.")
         GapRow("Show courts only", "CPI covers the courts with Hawk-Eye, so early rounds on outer courts are unmeasured.")
-        GapRow("Roland Garros 2026", "No ace-based speed reading for the event in the current season's list.")
+        GapRow("Roland Garros ${data.latestSeason}", "No ace-based speed reading for the event in the current season's list.")
         GapRow("Grand Slam history", "CPI history for the majors is thin before 2016; the ace-based rating goes back to 1991.")
         GapRow("No altitude field", "Altitude is stored for a few venues only, and neither metric adjusts for it.")
 
         Spacer(Modifier.height(16.dp))
         GlassNote(
-            "CALC ratings are recomputed from the public ATP match archive compiled by Jeff Sackmann " +
-                "(CC BY-NC-SA 4.0), using the calibrated server/returner odds-ratio method and season " +
-                "normalisation. Where a matching Tennis Abstract rating exists, CALC is the primary " +
-                "ranking value and the original TA figure is retained as a side-by-side reference. Where " +
-                "the archive has no calculation, the published TA value remains as a clearly labelled " +
-                "fallback. The two estimates are different methods, so the app identifies them instead " +
-                "of silently mixing their sources.",
+            "Historical CALC uses the public ATP match archive compiled by Jeff Sackmann " +
+                "(CC BY-NC-SA 4.0); current-season match data prefers the TennisMyLife ATP Match Database. " +
+                "Both feed the calibrated server/returner odds-ratio method and strict event chronology. " +
+                "Where a matching Tennis Abstract rating exists, CALC is the primary ranking value and the " +
+                "original TA figure is retained as a side-by-side reference. Where no supported CALC " +
+                "calculation exists, the published TA value remains as a clearly labelled fallback. " +
+                "The two estimates are different methods, so the app identifies them instead of silently " +
+                "mixing their sources.",
         )
         Spacer(Modifier.height(12.dp))
         GlassNote(
