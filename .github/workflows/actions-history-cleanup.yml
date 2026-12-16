@@ -34,7 +34,7 @@ jobs:
     steps:
       - name: Apply guarded workflow-run and artifact retention
         env:
-          ACTIONS_CLEANUP_DRY_RUN: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+          ACTIONS_CLEANUP_DRY_RUN: ${{ (github.event_name == 'push' && !contains(github.event.head_commit.message, '[live-actions-cleanup]')) || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
