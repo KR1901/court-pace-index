@@ -12,10 +12,10 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Inventory cleanup candidates without deleting anything."
+        description: "Set true to preview only; false performs the live cleanup."
         required: false
         type: boolean
-        default: true
+        default: false
 
 permissions:
   actions: write
