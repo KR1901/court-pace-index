@@ -1,6 +1,6 @@
 # GitHub Actions maintenance policy
 
-**Reviewed: 9 December 2026**
+**Reviewed: 16 December 2026**
 
 ## Workflow execution limits
 
@@ -68,25 +68,34 @@ The release asset name, signing secret names, job name and calculation implement
 
 ## Actions history and artifact retention
 
-The scheduled `.github/workflows/actions-history-cleanup.yml` runs daily at 03:15 UTC and can also be dispatched manually. It uses the GitHub Actions API with the repository's Actions write permission. It deletes completed history and artifacts only; it never cancels or deletes an active workflow.
+The scheduled `.github/workflows/actions-history-cleanup.yml` runs daily at 03:15 UTC and can also be dispatched manually. It uses the GitHub Actions API with the repository's existing Actions write permission. It inventories all workflow runs using pagination and deletes completed history and artifacts only; active runs are never cancelled or deleted.
+
+The first run triggered by a push to the cleanup workflow or this policy document is **dry-run only**. Manual dispatch also defaults to dry-run; set `dry_run: false` only after reviewing the candidates. Scheduled daily runs perform the configured cleanup. The dry-run report records the candidate run IDs, workflow names, reasons and artifact IDs without deleting them.
 
 | History / artifact type | Retention rule |
 |---|---|
+| Failed non-production workflow runs | Apply a 1-day age limit across push, PR, schedule, workflow-run and manual triggers; keep the newest failed run for each non-Android workflow as a diagnostic sample |
+| Failed Android CI runs | Apply a 1-day age limit; keep the newest 2 failures per event/branch |
+| Latest failed validation for an open PR head | Preserve until that PR head is superseded or the PR closes |
+| Latest unresolved production failure (`Refresh dataset`, `Refresh Player Stats`, `Publish app dataset snapshot`, or signed APK release) | Preserve until a newer successful run of that same workflow completes |
+| Other failed, timed-out or startup-failed runs | Delete after 1 day, subject to the diagnostic protections above |
+| Cancelled workflow runs | Delete after 1 day |
 | Skipped workflow runs | Delete after 1 day |
-| Cancelled Android CI runs | Delete after 1 day |
-| Failed pull-request workflow runs | Delete after 1 day |
-| Successful Android CI on `main` | Keep newest 20 |
-| Successful Android CI PR validation | Keep 14 days; preserve the current head of any open PR |
-| Successful Refresh dataset / Refresh Player Stats / Publish app dataset snapshot | Keep newest 10 per workflow |
-| Successful production release runs and GitHub Release APK assets | Preserve all |
+| Successful Android CI on `main` | Keep newest 10 |
+| Successful Android CI PR validation | Keep 7 days; preserve the current head of any open PR |
+| Successful research/audit/study/backfill/calibration/analysis workflows | Keep newest 2 per workflow |
+| Successful Refresh dataset / Refresh Player Stats / Publish app dataset snapshot | Keep newest 5 per workflow |
 | Successful Actions history cleanup runs | Keep newest 10 |
-| Other workflow-run history | Preserve by default |
+| Successful production release runs and GitHub Release APK assets | Preserve all |
 | Generated dataset and test diagnostics | Keep newest 10 artifacts |
 | Dataset policy audits | Keep newest 10 artifacts |
-| Named research reports | Keep newest artifact for each known report name |
+| Named research report artifact families | Keep newest 2 per known report family |
 | Optional debug APK | Keep newest artifact |
+| Legacy signing-key recovery artifacts | Delete |
 | Unknown/new artifact types | Preserve by default |
 
-Deleting a completed workflow run also removes its run logs and attached artifacts. The cleanup therefore protects production release history, recent production refresh hand-offs, active runs and open-PR validation. It removes stale CI noise while retaining the latest usable research report for each known report type. No source files, commits, tags, branches, GitHub Releases or APK release assets are deleted by this policy.
+The cleanup protects the latest useful failure sample for each non-production workflow, the latest two Android CI failures per event/branch, current open-PR validation and unresolved production failures. A production failure becomes eligible for the 1-day rule only after a newer run of that same production workflow succeeds. Active release dependencies and all active runs are protected.
 
-The daily cleanup reports scanned/deleted run counts, artifact counts and observed artifact-storage reduction in its Actions job summary. Failed deletion attempts are logged and retried on the next daily run where appropriate.
+Deleting a completed workflow run also removes its run logs and attached artifacts. The cleanup therefore protects production release history, recent production refresh hand-offs, active runs and open-PR validation. It removes stale CI noise while retaining the latest usable diagnostic sample. Unknown artifact types are preserved rather than guessed at. No source files, commits, tags, branches, GitHub Releases or APK release assets are deleted by this policy.
+
+The daily cleanup reports scanned/deleted run counts, candidate counts, artifact counts and observed artifact-storage reduction in its Actions job summary. Temporary GitHub API failures are retried where possible; unresolved deletions are reported for the next daily run.
