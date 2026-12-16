@@ -10,6 +10,12 @@ on:
   schedule:
     - cron: "15 3 * * *"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Inventory cleanup candidates without deleting anything."
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   actions: write
@@ -27,12 +33,15 @@ jobs:
     timeout-minutes: 120
     steps:
       - name: Apply guarded workflow-run and artifact retention
+        env:
+          ACTIONS_CLEANUP_DRY_RUN: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const { owner, repo } = context.repo;
             const DAY = 24 * 60 * 60 * 1000;
             const now = Date.now();
+            const dryRun = process.env.ACTIONS_CLEANUP_DRY_RUN === "true";
             const olderThan = (run, days) =>
               now - Date.parse(run.created_at) >= days * DAY;
             const activeReleaseShas = new Set();
@@ -68,26 +77,97 @@ jobs:
 
             const completed = runs.filter((run) => run.status === "completed");
 
-            // Explicit 1-day rules requested for the repository.
-            for (const run of completed) {
-              if (run.conclusion === "skipped" && olderThan(run, 1)) {
-                schedule(run, "skipped runs older than 1 day");
-              } else if (
-                run.name === "Android CI" &&
-                run.conclusion === "cancelled" &&
-                olderThan(run, 1)
-              ) {
-                schedule(run, "cancelled Android CI older than 1 day");
-              } else if (
-                run.event === "pull_request" &&
-                run.conclusion === "failure" &&
-                olderThan(run, 1)
-              ) {
-                schedule(run, "failed pull-request builds older than 1 day");
+            // Keep a small diagnostic sample while applying a 1-day age limit
+            // to older failed runs across every event type.
+            const failedConclusions = new Set(["failure", "timed_out", "startup_failure"]);
+            const productionCriticalNames = new Set([
+              "Refresh dataset",
+              "Refresh Player Stats",
+              "Publish app dataset snapshot",
+              "Release signed Android APK",
+            ]);
+            const newestFirst = (a, b) =>
+              Date.parse(b.created_at) - Date.parse(a.created_at);
+            const failedRuns = completed
+              .filter((run) => failedConclusions.has(run.conclusion))
+              .sort(newestFirst);
+            const protectedFailureIds = new Set();
+
+            // Keep the latest two Android CI failures per event/branch so a
+            // recurring build problem remains diagnosable without retaining history.
+            const androidFailuresByBranch = new Map();
+            // Keep the latest failed run for each other non-production workflow.
+            const otherFailuresByWorkflow = new Map();
+            // Preserve the newest failed validation for the current head of an open PR.
+            const openPrFailuresByHead = new Map();
+            // Production failures remain until a later successful run of that same
+            // production workflow proves the pipeline has recovered.
+            const productionFailuresByWorkflow = new Map();
+
+            for (const run of failedRuns) {
+              if (productionCriticalNames.has(run.name)) {
+                if (!productionFailuresByWorkflow.has(run.name)) {
+                  productionFailuresByWorkflow.set(run.name, []);
+                }
+                productionFailuresByWorkflow.get(run.name).push(run);
+                continue;
+              }
+
+              if (run.name === "Android CI") {
+                const key = `${run.event || "unknown"}:${run.head_branch || run.head_sha || "unknown"}`;
+                if (!androidFailuresByBranch.has(key)) androidFailuresByBranch.set(key, []);
+                androidFailuresByBranch.get(key).push(run);
+              } else {
+                if (!otherFailuresByWorkflow.has(run.name)) otherFailuresByWorkflow.set(run.name, []);
+                otherFailuresByWorkflow.get(run.name).push(run);
+              }
+
+              if (run.event === "pull_request" && openPrHeadShas.has(run.head_sha)) {
+                const key = `${run.name}:${run.head_sha}`;
+                if (!openPrFailuresByHead.has(key)) openPrFailuresByHead.set(key, []);
+                openPrFailuresByHead.get(key).push(run);
               }
             }
 
-            // Keep only the newest 20 successful production-branch Android CI runs.
+            for (const group of androidFailuresByBranch.values()) {
+              for (const run of group.slice(0, 2)) protectedFailureIds.add(run.id);
+            }
+            for (const group of otherFailuresByWorkflow.values()) {
+              if (group[0]) protectedFailureIds.add(group[0].id);
+            }
+            for (const group of openPrFailuresByHead.values()) {
+              if (group[0]) protectedFailureIds.add(group[0].id);
+            }
+            for (const [name, failures] of productionFailuresByWorkflow) {
+              const latestFailure = failures[0];
+              const latestSuccess = completed
+                .filter((run) => run.name === name && run.conclusion === "success")
+                .sort(newestFirst)[0];
+              if (
+                latestFailure &&
+                (!latestSuccess || Date.parse(latestFailure.created_at) > Date.parse(latestSuccess.created_at))
+              ) {
+                protectedFailureIds.add(latestFailure.id);
+              }
+            }
+
+            // One-day expiry applies to all older completed failures/cancellations
+            // and skipped runs, subject only to the diagnostic protections above.
+            for (const run of completed) {
+              if (run.conclusion === "skipped" && olderThan(run, 1)) {
+                schedule(run, "skipped runs older than 1 day");
+              } else if (run.conclusion === "cancelled" && olderThan(run, 1)) {
+                schedule(run, "cancelled runs older than 1 day");
+              } else if (
+                failedConclusions.has(run.conclusion) &&
+                olderThan(run, 1) &&
+                !protectedFailureIds.has(run.id)
+              ) {
+                schedule(run, "failed runs older than 1 day");
+              }
+            }
+
+            // Keep only the newest 10 successful production-branch Android CI runs.
             const successfulMainAndroid = completed
               .filter((run) =>
                 run.name === "Android CI" &&
@@ -95,39 +175,59 @@ jobs:
                 run.head_branch === "main" &&
                 run.conclusion === "success"
               )
-              .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-            for (const run of successfulMainAndroid.slice(20)) {
+              .sort(newestFirst);
+            for (const run of successfulMainAndroid.slice(10)) {
               schedule(run, "successful main Android CI beyond newest 20");
             }
 
-            // Keep successful Android PR validation for 14 days, except the head
+            // Keep successful Android PR validation for 7 days, except the head
             // commit of any PR that is still open.
             for (const run of completed) {
               if (
                 run.name === "Android CI" &&
                 run.event === "pull_request" &&
                 run.conclusion === "success" &&
-                olderThan(run, 14) &&
+                olderThan(run, 7) &&
                 !openPrHeadShas.has(run.head_sha)
               ) {
-                schedule(run, "successful Android PR validation older than 14 days");
+                schedule(run, "successful Android PR validation older than 7 days");
               }
             }
 
-            // Keep the newest 10 successful production data/snapshot refreshes per
-            // workflow. Never touch active runs or refreshes required by an active release.
-            const refreshNames = new Set([
-              "Actions history cleanup",
-              "Refresh dataset",
-              "Refresh Player Stats",
-              "Publish app dataset snapshot",
+            // Keep 10 successful cleanup audits and the newest 5 successful
+            // production data/snapshot refreshes for each workflow.
+            const successfulRetentionByWorkflow = new Map([
+              ["Actions history cleanup", 10],
+              ["Refresh dataset", 5],
+              ["Refresh Player Stats", 5],
+              ["Publish app dataset snapshot", 5],
             ]);
-            for (const name of refreshNames) {
+            for (const [name, keep] of successfulRetentionByWorkflow) {
               const successful = completed
                 .filter((run) => run.name === name && run.conclusion === "success")
-                .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-              for (const run of successful.slice(10)) {
-                schedule(run, "successful refresh beyond newest 10");
+                .sort(newestFirst);
+              for (const run of successful.slice(keep)) {
+                schedule(run, `successful ${name} beyond newest ${keep}`);
+              }
+            }
+
+            // Keep the newest two successful runs for each research/audit workflow.
+            const researchWorkflow = /(audit|research|study|backfill|calibration|analysis)/i;
+            const researchNames = new Set(
+              completed
+                .filter((run) =>
+                  run.conclusion === "success" &&
+                  researchWorkflow.test(run.name) &&
+                  !productionCriticalNames.has(run.name)
+                )
+                .map((run) => run.name)
+            );
+            for (const name of researchNames) {
+              const successful = completed
+                .filter((run) => run.name === name && run.conclusion === "success")
+                .sort(newestFirst);
+              for (const run of successful.slice(2)) {
+                schedule(run, `successful research/audit beyond newest 2 for ${name}`);
               }
             }
 
@@ -146,6 +246,10 @@ jobs:
             let deletedRuns = 0;
             let missingRuns = 0;
             for (const { run, reason } of deletions.values()) {
+              if (dryRun) {
+                core.info(`DRY RUN — would delete run ${run.id} (${run.name}; ${reason}).`);
+                continue;
+              }
               let removed = false;
               for (let attempt = 0; attempt < 4 && !removed; attempt += 1) {
                 try {
@@ -192,11 +296,19 @@ jobs:
             const beforeBytes = artifactsBefore.reduce(
               (sum, item) => sum + (item.size_in_bytes || 0), 0
             );
-            const keepCount = (name) => {
-              if (name.startsWith("court-pace-release-signing-key-v")) return 0;
-              if (name === "generated-dataset-and-test-diagnostics") return 10;
-              if (name === "dataset-policy-audit-current") return 10;
-              if (name === "court-pace-debug-apk") return 1;
+            const artifactPolicy = (name) => {
+              if (name.startsWith("court-pace-release-signing-key-v")) {
+                return { group: "legacy-signing-key", keep: 0 };
+              }
+              if (name === "generated-dataset-and-test-diagnostics") {
+                return { group: name, keep: 10 };
+              }
+              if (name === "dataset-policy-audit-current") {
+                return { group: name, keep: 10 };
+              }
+              if (name === "court-pace-debug-apk") {
+                return { group: name, keep: 1 };
+              }
               const researchPrefixes = [
                 "court-pace-calc-methodology-research",
                 "chronological-loeo-study-",
@@ -209,29 +321,32 @@ jobs:
                 "expected-aces-formula-comparison-",
                 "surface-specific-tier-backfill-",
               ];
-              return researchPrefixes.some((prefix) => name.startsWith(prefix))
-                ? 1
-                : null; // Unknown/new artifact types are preserved by default.
+              const prefix = researchPrefixes.find((candidate) => name.startsWith(candidate));
+              return prefix ? { group: `research:${prefix}`, keep: 2 } : null;
             };
 
             const groups = new Map();
             for (const artifact of artifactsBefore) {
-              if (!groups.has(artifact.name)) groups.set(artifact.name, []);
-              groups.get(artifact.name).push(artifact);
+              const policy = artifactPolicy(artifact.name);
+              if (policy === null) continue;
+              if (!groups.has(policy.group)) {
+                groups.set(policy.group, { keep: policy.keep, items: [] });
+              }
+              groups.get(policy.group).items.push(artifact);
             }
             const artifactCandidates = [];
-            for (const [name, items] of groups) {
-              const limit = keepCount(name);
-              if (limit === null) continue;
-              const ordered = items.sort(
-                (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)
-              );
-              artifactCandidates.push(...ordered.slice(limit));
+            for (const [groupName, group] of groups) {
+              const ordered = group.items.sort(newestFirst);
+              artifactCandidates.push(...ordered.slice(group.keep));
             }
 
             let deletedArtifacts = 0;
             let deletedArtifactBytes = 0;
             for (const artifact of artifactCandidates) {
+              if (dryRun) {
+                core.info(`DRY RUN — would delete artifact ${artifact.id} (${artifact.name}).`);
+                continue;
+              }
               try {
                 await github.rest.actions.deleteArtifact({
                   owner, repo, artifact_id: artifact.id,
@@ -262,7 +377,10 @@ jobs:
               .addHeading("Actions history cleanup")
               .addTable([
                 [{ data: "Metric", header: true }, { data: "Result", header: true }],
+                ["Execution mode", dryRun ? "DRY RUN — no deletions performed" : "LIVE CLEANUP"],
                 ["Workflow runs scanned", String(runs.length)],
+                ["Workflow-run deletion candidates", String(deletions.size)],
+                ["Artifact deletion candidates", String(artifactCandidates.length)],
                 ["Completed runs scheduled for deletion", String(deletions.size)],
                 ["Workflow runs deleted", String(deletedRuns)],
                 ["Already-missing runs", String(missingRuns)],
@@ -273,12 +391,15 @@ jobs:
                 ["Observed storage reduction", `${releasedMiB} MiB`],
               ])
               .addRaw(
-                "Production release runs are preserved. Active runs are never deleted. " +
+                "Production release runs and unresolved latest production failures are preserved. " +
+                "Active runs and current open-PR validation are protected. " +
                 "Unknown artifact types are preserved. " +
-                "Successful research report artifacts retain the latest copy by artifact name.\n"
+                "Failed non-production runs older than one day are pruned after the diagnostic keep-set.\n"
               )
               .write();
 
             core.info(
-              `Cleanup complete: ${deletedRuns} runs deleted, ${deletedArtifacts} artifacts deleted, ${releasedMiB} MiB observed reduction.`
+              dryRun
+                ? `DRY RUN complete: ${deletions.size} run and ${artifactCandidates.length} artifact deletion candidates; nothing was deleted.`
+                : `Cleanup complete: ${deletedRuns} runs deleted, ${deletedArtifacts} artifacts deleted, ${releasedMiB} MiB observed reduction.`
             );
