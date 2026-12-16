@@ -177,7 +177,7 @@ jobs:
               )
               .sort(newestFirst);
             for (const run of successfulMainAndroid.slice(10)) {
-              schedule(run, "successful main Android CI beyond newest 20");
+              schedule(run, "successful main Android CI beyond newest 10");
             }
 
             // Keep successful Android PR validation for 7 days, except the head
