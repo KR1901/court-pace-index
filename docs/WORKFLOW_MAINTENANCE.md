@@ -70,7 +70,7 @@ The release asset name, signing secret names, job name and calculation implement
 
 The scheduled `.github/workflows/actions-history-cleanup.yml` runs daily at 03:15 UTC and can also be dispatched manually. It uses the GitHub Actions API with the repository's existing Actions write permission. It inventories all workflow runs using pagination and deletes completed history and artifacts only; active runs are never cancelled or deleted.
 
-The first run triggered by a push to the cleanup workflow or this policy document is **dry-run only**. Manual dispatch also defaults to dry-run; set `dry_run: false` only after reviewing the candidates. Scheduled daily runs perform the configured cleanup. The dry-run report records the candidate run IDs, workflow names, reasons and artifact IDs without deleting them.
+The first run triggered by a push to the cleanup workflow or this policy document is **dry-run only**. Manual dispatch defaults to live cleanup; set `dry_run: true` to preview candidates without deleting anything. Scheduled daily runs perform live cleanup. The dry-run report records candidate run IDs, workflow names, reasons and artifact IDs without deleting them.
 
 | History / artifact type | Retention rule |
 |---|---|
