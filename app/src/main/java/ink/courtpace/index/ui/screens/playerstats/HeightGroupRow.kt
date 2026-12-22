@@ -12,13 +12,14 @@ internal fun HeightGroupRow(
     StatsRow(
         lead = null,
         title = group.label.substringBefore(" / "),
-        subtitle = group.players.toString() + " players · " + group.matches + " matches",
+        subtitle = group.label.substringAfter(" / ") + " · " + group.players + " players",
         hold = group.holdPct,
         breakPct = group.breakPct,
         combined = group.combined,
         selected = selected,
         details =
             group.label + "\n" +
+                group.players + " players · " + group.matches + " matches\n" +
                 group.playersWithSeasonData + " with results · " + group.playersWithValidStats + " with valid game stats\n" +
                 group.wins + "–" + group.losses + " W–L\n" +
                 "Service games held " + group.serviceGamesWon + "/" + group.serviceGames + "\n" +
