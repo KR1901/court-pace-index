@@ -61,10 +61,12 @@ internal fun StatsHeader(
                         .clickable(role = Role.Button) { onSelect(metric) }
                         .semantics {
                             stateDescription =
-                                if (metric == selected) "Selected sort column"
-                                else "Sort by " + shortLabel(metric)
-                        }
-                        .padding(vertical = 14.dp),
+                                if (metric == selected) {
+                                    "Selected sort column"
+                                } else {
+                                    "Sort by " + shortLabel(metric)
+                                }
+                        }.padding(vertical = 14.dp),
                 style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End),
                 color = if (metric == selected) colors.accent else colors.textDim,
             )
@@ -151,4 +153,3 @@ internal fun StatsRow(
         HairLine()
     }
 }
-
