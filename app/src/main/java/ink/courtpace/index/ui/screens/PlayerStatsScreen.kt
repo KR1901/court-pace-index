@@ -462,10 +462,10 @@ fun PlayerStatsScreen(
                     GlassNote(
                         text =
                             if (
-                                            heightResult.availableThroughRank == 0 &&
-                                                yearSnapshot == null &&
-                                                expandedYearSnapshot == null
-                                        ) {
+                                heightResult.availableThroughRank == 0 &&
+                                yearSnapshot == null &&
+                                expandedYearSnapshot == null
+                            ) {
                                 "No dated ATP ranking snapshot is available for " + year +
                                     ". The selected " + heightCohort.label + " cohort cannot be displayed."
                             } else {
@@ -532,8 +532,8 @@ fun PlayerStatsScreen(
                                     !heightResult.cohortAvailable -> {
                                         if (
                                             heightResult.availableThroughRank == 0 &&
-                                                yearSnapshot == null &&
-                                                expandedYearSnapshot == null
+                                            yearSnapshot == null &&
+                                            expandedYearSnapshot == null
                                         ) {
                                             "No dated ATP ranking snapshot is available for " + year +
                                                 ". No cohort is substituted." + coverageNote
