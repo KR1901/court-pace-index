@@ -90,7 +90,7 @@ These are descriptive associations, not proof that height causes a performance a
 
 Match results, match statistics, indoor/outdoor setting and player heights come from the [TennisMyLife ATP Match Database](https://stats.tennismylife.org/tennis-match-database). The annual CSV files and player roster are listed by its [data-files endpoint](https://stats.tennismylife.org/api/data-files); the dated ranking cohort comes from its ranking API.
 
-The source's public terms limit use to personal, educational and non-commercial research and do not authorize raw database redistribution/resale. This repository is public; therefore any committed TML-derived asset is publicly accessible and should not be treated as cleared for redistribution merely because the source files are not committed. Keep raw source CSVs as temporary local build inputs. Do not publish or distribute derived assets or an APK containing them unless the source terms and any applicable third-party permissions permit it. The project's MIT software licence does not apply to this dataset.
+The source's public terms limit use to personal, educational and non-commercial research and do not authorize raw database redistribution/resale. This repository is public; therefore any committed TML-derived asset is publicly accessible and should not be treated as cleared for redistribution merely because the source files are not committed. Keep raw source CSVs as temporary local build inputs. Do not publish or distribute derived assets or an APK containing them unless the source terms and any applicable third-party permissions permit it. The project's proprietary code notice does not grant any rights to this dataset.
 
 ## Refresh and verification
 
