@@ -25,4 +25,3 @@ internal fun HeightGroupRow(
                 "Return games won " + group.returnGamesWon + "/" + group.returnGames,
     )
 }
-
