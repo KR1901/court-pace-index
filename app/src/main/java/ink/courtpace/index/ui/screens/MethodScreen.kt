@@ -331,9 +331,14 @@ fun MethodScreen(data: PaceData) {
         Spacer(Modifier.height(8.dp))
         SectionLabel("Known gaps")
         Spacer(Modifier.height(10.dp))
-        GapRow("COVID seasons", "2020 and parts of 2021 were cancelled; those years simply have no reading.")
+        GapRow("COVID seasons", "Events cancelled in 2020 and 2021 have no reading for those editions.")
         GapRow("Show courts only", "CPI covers the courts with Hawk-Eye, so early rounds on outer courts are unmeasured.")
-        GapRow("Roland Garros ${data.latestSeason}", "No ace-based speed reading for the event in the current season's list.")
+        if (data.reading("rolandgarros", data.latestSeason, Metric.SPEED) == null) {
+            GapRow(
+                "Roland Garros ${data.latestSeason}",
+                "No ace-based speed reading for the event in the current season's list.",
+            )
+        }
         GapRow("Grand Slam history", "CPI history for the majors is thin before 2016; the ace-based rating goes back to 1991.")
         GapRow("No altitude field", "Altitude is stored for a few venues only, and neither metric adjusts for it.")
 
@@ -351,8 +356,9 @@ fun MethodScreen(data: PaceData) {
         Spacer(Modifier.height(12.dp))
         GlassNote(
             "Court Pace is an independent reader of public data. It is not affiliated with, endorsed by " +
-                "or connected to the ATP or the ITF, and the values are reproductions of published " +
-                "measurements, not new measurements of our own.",
+                "or connected to the ATP or the ITF. CPI and Tennis Abstract values come from published " +
+                "sources; CALC ratings are Court Pace's own estimates from match statistics, not " +
+                "physical measurements.",
         )
         Spacer(Modifier.height(LocalTabBarInset.current))
     }
