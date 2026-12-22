@@ -15,13 +15,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
@@ -36,19 +33,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ink.courtpace.index.core.playerstats.HeightGroupCohort
 import ink.courtpace.index.core.playerstats.HeightGroupMatchScope
-import ink.courtpace.index.core.playerstats.HeightGroupSummary
 import ink.courtpace.index.core.playerstats.PlayerRankingMetric
-import ink.courtpace.index.core.playerstats.PlayerRankingRow
 import ink.courtpace.index.core.playerstats.PlayerStatsAnalytics
 import ink.courtpace.index.core.playerstats.PlayerStatsData
 import ink.courtpace.index.core.playerstats.PlayerStatsDateTime
@@ -60,7 +53,6 @@ import ink.courtpace.index.ui.glass.GlassNote
 import ink.courtpace.index.ui.glass.GlassSurface
 import ink.courtpace.index.ui.glass.HairLine
 import ink.courtpace.index.ui.glass.LocalTabBarInset
-import ink.courtpace.index.ui.glass.SectionLabel
 import ink.courtpace.index.ui.theme.PaceTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -158,8 +150,9 @@ fun PlayerStatsScreen(
     var surface by remember { mutableStateOf(PlayerSurfaceFilter.ALL) }
     var minimumGames by remember { mutableIntStateOf(100) }
     var search by remember { mutableStateOf("") }
-    var yearMenu by remember { mutableStateOf(false) }
-    var sampleMenu by remember { mutableStateOf(false) }
+    var heightSort by remember { mutableStateOf<PlayerRankingMetric?>(null) }
+    var showSyncDetails by remember { mutableStateOf(false) }
+    var showCohortDetails by remember { mutableStateOf(false) }
 
     val rankingRows =
         remember(asset, year, surface, metric, minimumGames) {
@@ -214,146 +207,99 @@ fun PlayerStatsScreen(
                 end = 20.dp,
                 bottom = LocalTabBarInset.current,
             ),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "ATP TOUR · PLAYER ANALYTICS",
-                    style = TextStyle(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp),
-                    color = colors.textFaint,
-                )
-                Text(
-                    text = "Player Stats",
-                    style = TextStyle(fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold),
-                    color = colors.text,
-                )
-                Text(
-                    text = "Annual serve, return and height analysis",
-                    style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
-                    color = colors.textDim,
-                )
-                Text(
-                    text =
-                        "ARCHIVE BASELINE · " +
-                            (PlayerStatsDateTime.formatDate(asset.meta.generated) ?: "—"),
-                    style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.sp),
-                    color = colors.textFaint,
-                )
-                Text(
-                    text = "LIVE SYNC · " + (liveStatus ?: "Preparing automatic updates"),
-                    style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Medium),
-                    color = colors.textDim,
-                )
-                Text(
-                    text = "PROVIDER · " + (providerStatus ?: "Waiting for source check"),
-                    style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Medium),
-                    color = colors.textFaint,
-                )
-                if (providerIsStale) {
-                    GlassNote(
-                        text =
-                            "The ATP match-data provider has not changed its current-season files for at least 12 hours. " +
-                                "The app keeps checking automatically; new results and game statistics will appear " +
-                                "after the provider publishes them.",
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Players",
+                        modifier = Modifier.weight(1f),
+                        style = TextStyle(fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold),
+                        color = colors.text,
                     )
+                    FilterMenu(label = year.toString(), options = years, optionLabel = { it.toString() }) { year = it }
                 }
-                val lastUpdatedLabel =
-                    asset.meta.liveUpdatedAt
-                        ?.let { PlayerStatsDateTime.formatTimestamp(it, includeSeconds = false) }
-                        ?.let { " · last updated " + it }
-                        .orEmpty()
-                Text(
-                    text =
-                        asset.meta.liveMatchCount.toString() + " new results · " +
-                            asset.meta.liveEnrichedMatchCount + " later stat enrichments since archive snapshot" +
-                            lastUpdatedLabel,
-                    style = TextStyle(fontSize = 10.sp),
-                    color = colors.textFaint,
-                )
-                if (liveError != null) {
-                    GlassNote(
-                        text =
-                            "Live sync issue: " + liveError + " · saved statistics remain available and the app will retry automatically.",
-                    )
-                }
-            }
-        }
-
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GlassChip(
-                    text = "Rankings",
-                    selected = mode == PlayerStatsMode.RANKINGS,
-                    onClick = { mode = PlayerStatsMode.RANKINGS },
-                    selectionRole = Role.RadioButton,
-                )
-                GlassChip(
-                    text = "Height groups",
-                    selected = mode == PlayerStatsMode.HEIGHT_GROUPS,
-                    onClick = { mode = PlayerStatsMode.HEIGHT_GROUPS },
-                    selectionRole = Role.RadioButton,
-                )
-            }
-        }
-
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box {
-                    GlassChip(
-                        text = "YEAR · " + year,
-                        selected = true,
-                        onClick = { yearMenu = true },
-                        selectionRole = Role.Button,
-                    )
-                    DropdownMenu(expanded = yearMenu, onDismissRequest = { yearMenu = false }) {
-                        years.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option.toString()) },
-                                onClick = {
-                                    year = option
-                                    yearMenu = false
-                                },
-                            )
+                // Sync state only describes the live season, so archive years do not show it.
+                if (year == asset.meta.lastSeason) {
+                    val summary =
+                        when {
+                            liveError != null -> "Sync issue · saved statistics shown"
+                            providerIsStale -> "Source not updated recently"
+                            else -> liveStatus ?: "Preparing automatic updates"
                         }
-                    }
-                }
-                if (mode == PlayerStatsMode.RANKINGS) {
-                    Box {
-                        GlassChip(
-                            text = "SAMPLE · " + minimumGames + " GAMES",
-                            selected = minimumGames > 0,
-                            onClick = { sampleMenu = true },
-                            selectionRole = Role.Button,
+                    Text(
+                        text = summary + if (showSyncDetails) " ▴" else " ▾",
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.Button) { showSyncDetails = !showSyncDetails }
+                                .padding(vertical = 8.dp),
+                        style = TextStyle(fontSize = 11.sp),
+                        color = colors.textDim,
+                    )
+                    if (showSyncDetails) {
+                        val lastUpdated =
+                            asset.meta.liveUpdatedAt
+                                ?.let { PlayerStatsDateTime.formatTimestamp(it, includeSeconds = false) }
+                                ?.let { " · last updated " + it }
+                                .orEmpty()
+                        GlassNote(
+                            text =
+                                listOfNotNull(
+                                    "Archive " + (PlayerStatsDateTime.formatDate(asset.meta.generated) ?: "—"),
+                                    liveStatus,
+                                    providerStatus,
+                                    asset.meta.liveMatchCount.toString() + " new results, " +
+                                        asset.meta.liveEnrichedMatchCount + " stat enrichments since archive" + lastUpdated,
+                                    liveError?.let { "Live sync issue: " + it + ". The app will retry automatically." },
+                                ).joinToString("\n"),
                         )
-                        DropdownMenu(expanded = sampleMenu, onDismissRequest = { sampleMenu = false }) {
-                            listOf(0, 50, 100, 250).forEach { option ->
-                                DropdownMenuItem(
-                                    text = { Text(if (option == 0) "No minimum" else option.toString() + " games") },
-                                    onClick = {
-                                        minimumGames = option
-                                        sampleMenu = false
-                                    },
-                                )
-                            }
-                        }
                     }
                 }
-            }
-        }
-
-        if (mode == PlayerStatsMode.RANKINGS) {
-            item {
-                Text(
-                    text = "Rankings include ATP Tour and Davis Cup singles.",
-                    modifier = Modifier.fillMaxWidth(),
-                    style = TextStyle(fontSize = 10.5.sp),
-                    color = colors.textFaint,
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GlassChip(
+                        text = "Rankings",
+                        selected = mode == PlayerStatsMode.RANKINGS,
+                        onClick = { mode = PlayerStatsMode.RANKINGS },
+                        selectionRole = Role.RadioButton,
+                    )
+                    GlassChip(
+                        text = "Height groups",
+                        selected = mode == PlayerStatsMode.HEIGHT_GROUPS,
+                        onClick = { mode = PlayerStatsMode.HEIGHT_GROUPS },
+                        selectionRole = Role.RadioButton,
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    if (mode == PlayerStatsMode.HEIGHT_GROUPS) {
+                        FilterMenu(
+                            label = heightCohort.label,
+                            options = HeightGroupCohort.entries,
+                            optionLabel = { it.label },
+                        ) { heightCohort = it }
+                        FilterMenu(
+                            label = heightMatchScope.label,
+                            options = HeightGroupMatchScope.entries,
+                            optionLabel = { it.label },
+                        ) { heightMatchScope = it }
+                    }
+                    FilterMenu(
+                        label = surface.label,
+                        options = PlayerSurfaceFilter.entries,
+                        optionLabel = { it.label },
+                    ) { surface = it }
+                    if (mode == PlayerStatsMode.RANKINGS) {
+                        FilterMenu(
+                            label = sampleLabel(minimumGames),
+                            options = listOf(0, 50, 100, 250),
+                            optionLabel = { sampleLabel(it) },
+                        ) { minimumGames = it }
+                    }
+                }
             }
         }
 
@@ -381,90 +327,7 @@ fun PlayerStatsScreen(
             }
         }
 
-        if (mode == PlayerStatsMode.HEIGHT_GROUPS) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SectionLabel(text = "Ranking cohort")
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    ) {
-                        HeightGroupCohort.entries.forEach { option ->
-                            GlassChip(
-                                text = option.label,
-                                selected = heightCohort == option,
-                                onClick = { heightCohort = option },
-                                selectionRole = Role.RadioButton,
-                            )
-                        }
-                    }
-                }
-            }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SectionLabel(text = "Match scope")
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    ) {
-                        HeightGroupMatchScope.entries.forEach { option ->
-                            GlassChip(
-                                text = option.label,
-                                selected = heightMatchScope == option,
-                                onClick = { heightMatchScope = option },
-                                selectionRole = Role.RadioButton,
-                            )
-                        }
-                    }
-                    Text(
-                        text =
-                            if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
-                                "Includes ATP Tour main draws, Davis Cup singles, ATP Challenger main draws and ATP Tour qualifying."
-                            } else {
-                                "ATP Tour main-draw singles only. Davis Cup, Challenger and qualifying matches are excluded."
-                            },
-                        style = TextStyle(fontSize = 10.5.sp),
-                        color = colors.textFaint,
-                    )
-                }
-            }
-        }
-
-        item {
-            SectionLabel(text = "Surface")
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                PlayerSurfaceFilter.entries.forEach { option ->
-                    GlassChip(
-                        text = option.label,
-                        selected = surface == option,
-                        onClick = { surface = option },
-                        selectionRole = Role.RadioButton,
-                    )
-                }
-            }
-        }
-
         if (mode == PlayerStatsMode.RANKINGS) {
-            item {
-                SectionLabel(text = "Ranking metric")
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                ) {
-                    PlayerRankingMetric.entries.forEach { option ->
-                        GlassChip(
-                            text = option.label,
-                            selected = metric == option,
-                            onClick = { metric = option },
-                            selectionRole = Role.RadioButton,
-                        )
-                    }
-                }
-            }
-
             item {
                 OutlinedTextField(
                     value = search,
@@ -479,27 +342,18 @@ fun PlayerStatsScreen(
             }
 
             item {
-                GlassSurface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    contentPadding = PaddingValues(14.dp),
-                ) {
-                    Text(
-                        text = if (search.isBlank()) "Qualified leaderboard" else "Player search",
-                        style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-                        color = colors.text,
-                    )
-                    Text(
-                        text =
-                            if (search.isBlank()) {
-                                "All players with archive results · " + visibleRows.size + " shown of " + asset.players.size
-                            } else {
-                                visibleRows.size.toString() + " matching players · search covers the full archive"
-                            },
-                        style = TextStyle(fontSize = 11.5.sp),
-                        color = colors.textDim,
-                    )
-                }
+                val ranked = visibleRows.count { it.rank != null }
+                Text(
+                    text =
+                        if (search.isBlank()) {
+                            ranked.toString() + " ranked · " + (visibleRows.size - ranked) + " unranked · tap a row for details"
+                        } else {
+                            visibleRows.size.toString() + " matching players · search covers the full archive"
+                        },
+                    style = TextStyle(fontSize = 11.5.sp),
+                    color = colors.textDim,
+                )
+                StatsHeader(first = "Player", selected = metric) { metric = it }
             }
 
             if (visibleRows.isEmpty()) {
@@ -522,19 +376,22 @@ fun PlayerStatsScreen(
             item {
                 GlassNote(
                     text =
-                        "Every player with an archive result for the selected year and surface is included. " +
+                        "Rankings cover ATP Tour and Davis Cup singles. " +
                             "Qualified players receive ranks; those below " +
                             minimumGames +
-                            " relevant games remain visible but are labelled low sample and left unranked. " +
+                            " relevant games stay visible, unranked. " +
                             "Combined is H+B: Hold% plus Break%.",
                 )
             }
         } else {
-            val rankedGroups =
-                heightResult.groups.sortedWith(
-                    compareByDescending<HeightGroupSummary> { it.combined ?: Double.NEGATIVE_INFINITY }
-                        .thenBy { it.id },
-                )
+            val byHeight = heightResult.groups.sortedBy { it.minCm ?: 0 }
+            val shownGroups =
+                when (heightSort) {
+                    null -> byHeight
+                    PlayerRankingMetric.HOLD -> byHeight.sortedByDescending { it.holdPct ?: -1.0 }
+                    PlayerRankingMetric.BREAK -> byHeight.sortedByDescending { it.breakPct ?: -1.0 }
+                    PlayerRankingMetric.COMBINED -> byHeight.sortedByDescending { it.combined ?: -1.0 }
+                }
             val snapshotDateValue = expandedYearSnapshot?.asOf ?: yearSnapshot?.asOf
             val snapshotDate =
                 snapshotDateValue?.let {
@@ -579,50 +436,17 @@ fun PlayerStatsScreen(
                     ""
                 }
             item {
-                GlassSurface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    contentPadding = PaddingValues(14.dp),
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text =
-                            if (year == asset.meta.lastSeason) {
-                                "Current ATP " + heightCohort.label + " · " + snapshotProvider
-                            } else {
-                                year.toString() + " ATP year-end " + heightCohort.label + " · " + snapshotProvider
-                            },
-                        style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
-                        color = colors.text,
-                    )
-                    val snapshotDescription =
-                        when {
-                            year == asset.meta.lastSeason && heightCohort != HeightGroupCohort.TOP_100 -> {
-                                "TML Top-100 cross-check · " + (snapshotDate ?: "date unavailable")
-                            }
-
-                            snapshotDate != null -> {
-                                snapshotProvider + " ranking snapshot · " + snapshotDate
-                            }
-
-                            else -> {
-                                "No ATP ranking snapshot available for " + year
-                            }
-                        }
-                    val identityResolutionNote =
-                        expandedYearSnapshot
-                            ?.identityOverridesApplied
-                            ?.takeIf { it > 0 }
-                            ?.let { " · " + it + " official ATP profile IDs matched" }
-                            .orEmpty()
-                    Text(
-                        text =
-                            snapshotDescription + identityResolutionNote +
-                                " · " + heightResult.cohortSize + " identified players" +
-                                (
-                                    heightResult.unresolvedRankRows
-                                        .takeIf { it > 0 }
-                                        ?.let { " · " + it + " unresolved" } ?: ""
-                                ),
+                            year.toString() + " · " + cohortLabel + " · " + heightResult.cohortSize + " identified" +
+                                (heightResult.unresolvedRankRows.takeIf { it > 0 }?.let { " · " + it + " unresolved" } ?: "") +
+                                if (showCohortDetails) " ▴" else " ▾",
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.Button) { showCohortDetails = !showCohortDetails }
+                                .padding(vertical = 8.dp),
                         style = TextStyle(fontSize = 11.5.sp),
                         color = colors.textDim,
                     )
@@ -631,60 +455,153 @@ fun PlayerStatsScreen(
                         style = TextStyle(fontSize = 11.5.sp),
                         color = colors.textDim,
                     )
-                    HairLine()
+                }
+            }
+            if (!heightResult.cohortAvailable) {
+                item {
                     GlassNote(
                         text =
+                            if (
+                                heightResult.availableThroughRank == 0 &&
+                                yearSnapshot == null &&
+                                expandedYearSnapshot == null
+                            ) {
+                                "No dated ATP ranking snapshot is available for " + year +
+                                    ". The selected " + heightCohort.label + " cohort cannot be displayed."
+                            } else {
+                                "Incomplete cohort: the " + snapshotProvider + " snapshot for " + year +
+                                    " reaches only rank #" + heightResult.availableThroughRank + ". The complete " +
+                                    heightCohort.label + " cohort is unavailable; no smaller cohort is substituted."
+                            },
+                    )
+                }
+            }
+            if (showCohortDetails) {
+                item {
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        contentPadding = PaddingValues(14.dp),
+                    ) {
+                        Text(
+                            text =
+                                if (year == asset.meta.lastSeason) {
+                                    "Current ATP " + heightCohort.label + " · " + snapshotProvider
+                                } else {
+                                    year.toString() + " ATP year-end " + heightCohort.label + " · " + snapshotProvider
+                                },
+                            style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                            color = colors.text,
+                        )
+                        val snapshotDescription =
                             when {
-                                !heightResult.cohortAvailable -> {
-                                    "The " + snapshotProvider + " snapshot for " + year + " only covers ranks through #" +
-                                        heightResult.availableThroughRank + "; a complete " + heightCohort.label +
-                                        " cohort is not available. No smaller cohort is substituted." +
-                                        coverageNote
+                                year == asset.meta.lastSeason && heightCohort != HeightGroupCohort.TOP_100 -> {
+                                    "TML Top-100 cross-check · " + (snapshotDate ?: "date unavailable")
                                 }
 
-                                yearSnapshot == null && expandedYearSnapshot == null -> {
-                                    "No dated ATP ranking snapshot is available for " + year + ". No cohort is substituted."
-                                }
-
-                                year == asset.meta.lastSeason -> {
-                                    "The live season uses the latest available official ATP " + heightCohort.label +
-                                        " ranking list for " + year + " from " + snapshotProvider +
-                                        ". Group performance uses match statistics from " + year + "."
+                                snapshotDate != null -> {
+                                    snapshotProvider + " ranking snapshot · " + snapshotDate
                                 }
 
                                 else -> {
-                                    "The cohort is the " + heightCohort.label +
-                                        " from the final ATP ranking snapshot published in " + year + " (" +
-                                        (snapshotDate ?: snapshotDateValue.orEmpty()) +
-                                        ") using " + snapshotProvider +
-                                        ". Group performance uses match statistics from that same calendar year."
+                                    "No ATP ranking snapshot available for " + year
                                 }
-                            } + unresolvedNote,
-                    )
-                    if (unresolvedAuditNote.isNotBlank()) {
-                        GlassNote(text = unresolvedAuditNote)
+                            }
+                        val identityResolutionNote =
+                            expandedYearSnapshot
+                                ?.identityOverridesApplied
+                                ?.takeIf { it > 0 }
+                                ?.let { " · " + it + " official ATP profile IDs matched" }
+                                .orEmpty()
+                        Text(
+                            text =
+                                snapshotDescription + identityResolutionNote +
+                                    " · " + heightResult.cohortSize + " identified players" +
+                                    (
+                                        heightResult.unresolvedRankRows
+                                            .takeIf { it > 0 }
+                                            ?.let { " · " + it + " unresolved" } ?: ""
+                                    ),
+                            style = TextStyle(fontSize = 11.5.sp),
+                            color = colors.textDim,
+                        )
+                        HairLine()
+                        GlassNote(
+                            text =
+                                when {
+                                    !heightResult.cohortAvailable -> {
+                                        if (
+                                            heightResult.availableThroughRank == 0 &&
+                                            yearSnapshot == null &&
+                                            expandedYearSnapshot == null
+                                        ) {
+                                            "No dated ATP ranking snapshot is available for " + year +
+                                                ". No cohort is substituted." + coverageNote
+                                        } else {
+                                            "The " + snapshotProvider + " snapshot for " + year + " only covers ranks through #" +
+                                                heightResult.availableThroughRank + "; a complete " + heightCohort.label +
+                                                " cohort is not available. No smaller cohort is substituted." +
+                                                coverageNote
+                                        }
+                                    }
+
+                                    yearSnapshot == null && expandedYearSnapshot == null -> {
+                                        "No dated ATP ranking snapshot is available for " + year + ". No cohort is substituted."
+                                    }
+
+                                    year == asset.meta.lastSeason -> {
+                                        "The live season uses the latest available official ATP " + heightCohort.label +
+                                            " ranking list for " + year + " from " + snapshotProvider +
+                                            ". Group performance uses match statistics from " + year + "."
+                                    }
+
+                                    else -> {
+                                        "The cohort is the " + heightCohort.label +
+                                            " from the final ATP ranking snapshot published in " + year + " (" +
+                                            (snapshotDate ?: snapshotDateValue.orEmpty()) +
+                                            ") using " + snapshotProvider +
+                                            ". Group performance uses match statistics from that same calendar year."
+                                    }
+                                } + unresolvedNote,
+                        )
+                        if (unresolvedAuditNote.isNotBlank()) {
+                            GlassNote(text = unresolvedAuditNote)
+                        }
                     }
                 }
             }
 
             if (heightResult.cohortAvailable) {
-                items(rankedGroups, key = { it.id }) { group ->
-                    HeightGroupCard(
-                        group = group,
-                        rank = rankedGroups.indexOf(group) + 1,
-                        cohortLabel = cohortLabel,
-                    )
+                item {
+                    StatsHeader(
+                        first =
+                            when (heightSort) {
+                                null -> "Height (shortest first)"
+                                PlayerRankingMetric.HOLD -> "Height (Hold ↓)"
+                                PlayerRankingMetric.BREAK -> "Height (Break ↓)"
+                                PlayerRankingMetric.COMBINED -> "Height (H+B ↓)"
+                            },
+                        selected = heightSort,
+                    ) {
+                        // A second tap on the active column returns to height order.
+                        heightSort = if (heightSort == it) null else it
+                    }
+                }
+                items(shownGroups, key = { it.id }) { group ->
+                    HeightGroupRow(group = group, selected = heightSort)
                 }
                 item {
                     GlassNote(
                         text =
                             if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
-                                "Group percentages are pooled from all eligible games in the group, " +
+                                "Groups under 10 players are small samples. " +
+                                    "Group percentages are pooled from all eligible games in the group, " +
                                     "not averaged across player percentages. " +
                                     "Results include completed ATP Tour main-draw, ATP Challenger main-draw and ATP Tour " +
                                     "qualifying singles matches. Missing heights and missing match statistics are not imputed."
                             } else {
-                                "Group percentages are pooled from all eligible games in the group, " +
+                                "Groups under 10 players are small samples. " +
+                                    "Group percentages are pooled from all eligible games in the group, " +
                                     "not averaged across player percentages. " +
                                     "Results show completed ATP Tour main-draw singles matches only. " +
                                     "Missing heights and missing match statistics are not imputed."
@@ -722,11 +639,30 @@ fun PlayerStatsScreen(
 
 private enum class PlayerStatsMode { RANKINGS, HEIGHT_GROUPS }
 
-internal fun formatPct(value: Double?): String = value?.let { String.format(Locale.US, "%.1f%%", it) } ?: "—"
+private fun sampleLabel(games: Int): String = if (games == 0) "No minimum" else games.toString() + "+ games"
+
+@Composable
+private fun <T> FilterMenu(
+    label: String,
+    options: List<T>,
+    optionLabel: (T) -> String,
+    onSelect: (T) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        GlassChip(text = label + " ▾", selected = false, onClick = { open = true }, selectionRole = Role.Button)
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(optionLabel(option)) },
+                    onClick = {
+                        onSelect(option)
+                        open = false
+                    },
+                )
+            }
+        }
+    }
+}
 
 internal fun formatNumber(value: Double): String = String.format(Locale.US, "%.1f", value)
-
-internal fun formatMetric(
-    value: Double,
-    metric: PlayerRankingMetric,
-): String = if (metric == PlayerRankingMetric.COMBINED) formatNumber(value) else formatPct(value)
