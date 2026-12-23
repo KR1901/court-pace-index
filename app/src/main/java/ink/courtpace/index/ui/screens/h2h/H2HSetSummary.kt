@@ -2,73 +2,56 @@ package ink.courtpace.index.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import ink.courtpace.index.ui.theme.PaceTheme
+import ink.courtpace.index.core.h2h.H2HSetRecord
 import java.util.Locale
 
 @Composable
 internal fun H2HSetSummary(
-    modifier: Modifier,
-    record: ink.courtpace.index.core.h2h.H2HSetRecord,
-    alignEnd: Boolean,
+    first: H2HSetRecord,
+    second: H2HSetRecord,
+    modifier: Modifier = Modifier,
 ) {
-    val colors = PaceTheme.colors
-    val setRecord =
-        if (record.setsWon == null || record.setsLost == null) {
-            "—"
-        } else {
-            "${record.setsWon}–${record.setsLost}"
-        }
-    val winPercentage =
-        record.winPercentage?.let {
-            String.format(Locale.ROOT, "%.1f%%", it)
-        } ?: "—"
     Column(
         modifier = modifier,
-        horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
-        Text(
-            text = "SET W/L",
-            style = TextStyle(fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp),
-            color = colors.textFaint,
+        ComparisonStatRow(
+            leftText = formatWonLost(first.setsWon, first.setsLost),
+            label = "Set W/L",
+            rightText = formatWonLost(second.setsWon, second.setsLost),
+            leftValue = first.setsWon?.toDouble(),
+            rightValue = second.setsWon?.toDouble(),
         )
-        Text(
-            text = setRecord,
-            style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold),
-            color = colors.accent,
+        ComparisonStatRow(
+            leftText = formatPercent(first.winPercentage),
+            label = "Set Win %",
+            rightText = formatPercent(second.winPercentage),
+            leftValue = first.winPercentage,
+            rightValue = second.winPercentage,
         )
-        Text(
-            text = "Set Win% $winPercentage",
-            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium),
-            color = colors.textDim,
+        ComparisonStatRow(
+            leftText = formatWonLost(first.tiebreaksWon, first.tiebreaksLost),
+            label = "Tiebreak W/L",
+            rightText = formatWonLost(second.tiebreaksWon, second.tiebreaksLost),
+            leftValue = first.tiebreaksWon?.toDouble(),
+            rightValue = second.tiebreaksWon?.toDouble(),
         )
-        val tiebreakRecord =
-            if (record.tiebreaksWon == null || record.tiebreaksLost == null) {
-                "—"
-            } else {
-                "${record.tiebreaksWon}–${record.tiebreaksLost}"
-            }
-        Text(
-            text = "Tiebreak W/L $tiebreakRecord",
-            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium),
-            color = colors.textDim,
-        )
-        val tiebreakWinPercentage =
-            record.tiebreakWinPercentage?.let {
-                String.format(Locale.ROOT, "%.1f%%", it)
-            } ?: "—"
-        Text(
-            text = "Tiebreak Win% $tiebreakWinPercentage",
-            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium),
-            color = colors.textDim,
+        ComparisonStatRow(
+            leftText = formatPercent(first.tiebreakWinPercentage),
+            label = "Tiebreak Win %",
+            rightText = formatPercent(second.tiebreakWinPercentage),
+            leftValue = first.tiebreakWinPercentage,
+            rightValue = second.tiebreakWinPercentage,
         )
     }
 }
+
+private fun formatWonLost(
+    won: Int?,
+    lost: Int?,
+): String = if (won == null || lost == null) "—" else "$won–$lost"
+
+private fun formatPercent(value: Double?): String = value?.let { String.format(Locale.ROOT, "%.1f%%", it) } ?: "—"
