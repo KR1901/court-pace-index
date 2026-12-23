@@ -177,7 +177,7 @@ private fun RankRowSurfaceDetails(
     city: String,
     surfaceAccent: Color,
     readableSurface: Color,
-    delta: Double,
+    delta: Double?,
     metric: Metric,
 ) {
     val colors = PaceTheme.colors
