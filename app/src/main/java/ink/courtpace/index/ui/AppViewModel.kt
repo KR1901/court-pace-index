@@ -691,6 +691,7 @@ class AppViewModel(
         pendingH2HPlayer = null
     }
 
+    @Suppress("ReturnCount")
     fun resolveTournamentForMatch(
         data: PaceData,
         match: H2HMatch,
