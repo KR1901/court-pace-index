@@ -17,4 +17,4 @@ jobs:
       - name: Dispatch canonical Android CI
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run android.yml --ref ux/interactive-navigation-refresh-share-20261223
+        run: gh workflow run android.yml --repo KR1901/court-pace-index --ref ux/interactive-navigation-refresh-share-20261223
