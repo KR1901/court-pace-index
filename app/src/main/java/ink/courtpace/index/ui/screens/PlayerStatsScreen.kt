@@ -743,9 +743,12 @@ private fun GlassSearchField(
                 singleLine = true,
                 textStyle = TextStyle(fontSize = 13.5.sp, color = colors.text),
                 cursorBrush = SolidColor(colors.readableAccent()),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics { contentDescription = "Search players by name, country or ID" },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .semantics {
+                            contentDescription = "Search players by name, country or ID"
+                        },
             )
         }
         if (value.isNotEmpty()) {
@@ -753,9 +756,10 @@ private fun GlassSearchField(
                 text = "Clear",
                 style = TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold),
                 color = colors.textDim,
-                modifier = Modifier
-                    .semantics { contentDescription = "Clear player search" }
-                    .clickable(role = Role.Button) { onValueChange("") },
+                modifier =
+                    Modifier
+                        .semantics { contentDescription = "Clear player search" }
+                        .clickable(role = Role.Button) { onValueChange("") },
             )
         }
     }
