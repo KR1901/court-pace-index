@@ -261,6 +261,7 @@ fun H2HScreen(
         remember(filteredMeetings, showAllMeetings) {
             if (showAllMeetings) filteredMeetings else filteredMeetings.take(INITIAL_MEETINGS_LIMIT)
         }
+    // Keep the computed breakdown index aligned with the conditional records and warning items below.
     val hasFirstRecordSections = firstRecord != null && firstSetRecord != null
     val hasSecondRecordSections = secondRecord != null && secondSetRecord != null
     val hasRecordSections = hasFirstRecordSections && hasSecondRecordSections
