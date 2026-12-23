@@ -71,11 +71,13 @@ import ink.courtpace.index.ui.glass.HairLine
 import ink.courtpace.index.ui.glass.LocalTabBarInset
 import ink.courtpace.index.ui.theme.PaceTheme
 import ink.courtpace.index.ui.theme.readableAccent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
+@Suppress("TooGenericExceptionCaught")
 @Composable
 fun PlayerStatsHost(onOpenH2H: ((PlayerStatsPlayer) -> Unit)? = null) {
     val context = LocalContext.current
@@ -135,6 +137,12 @@ fun PlayerStatsHost(onOpenH2H: ((PlayerStatsPlayer) -> Unit)? = null) {
                             refreshing = true
                             try {
                                 PlayerStatsLiveUpdater.refresh(context)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (failure: Exception) {
+                                val message = failure.message ?: "Could not refresh player statistics."
+                                error = message
+                                PlayerStatsLiveUpdater.reportFailure(message)
                             } finally {
                                 refreshing = false
                             }
