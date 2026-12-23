@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ink.courtpace.index.core.h2h.H2HAnalytics
@@ -144,7 +145,14 @@ fun H2HScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            ScreenTitle("H2H")
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                ScreenTitle("H2H")
+                Text(
+                    "Compare rivalries, results and career records",
+                    color = colors.textDim,
+                    fontSize = 12.sp,
+                )
+            }
         }
 
         item {

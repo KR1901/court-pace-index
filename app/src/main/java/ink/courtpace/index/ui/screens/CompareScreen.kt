@@ -189,6 +189,11 @@ fun CompareScreen(
     ) {
         Spacer(Modifier.height(statusTop + 14.dp))
         ScreenTitle("Compare")
+        Text(
+            "Choose a season and pace measure, then compare up to three tournaments side by side.",
+            color = colors.textDim,
+            fontSize = 12.sp,
+        )
 
         Spacer(Modifier.height(18.dp))
         GlassSurface(
@@ -593,7 +598,11 @@ fun SurfacesScreen(
     ) {
         Spacer(Modifier.height(statusTop + 14.dp))
         ScreenTitle("Surfaces")
-        Text("Field averages · $season", color = colors.textDim, fontSize = 12.sp)
+        Text(
+            "Field averages for $season, and the direction the tour has been moving.",
+            color = colors.textDim,
+            fontSize = 12.sp,
+        )
 
         Spacer(Modifier.height(20.dp))
         GlassSurface(
