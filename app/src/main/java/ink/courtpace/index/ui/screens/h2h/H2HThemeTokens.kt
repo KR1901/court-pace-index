@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package ink.courtpace.index.ui.screens
 
 import androidx.compose.animation.core.Spring

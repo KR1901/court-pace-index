@@ -609,5 +609,4 @@ private fun StickyH2HBar(
     }
 }
 
-private fun shortLastName(fullName: String): String =
-    fullName.trim().substringAfterLast(' ').ifBlank { fullName }
+private fun shortLastName(fullName: String): String = fullName.trim().substringAfterLast(' ').ifBlank { fullName }

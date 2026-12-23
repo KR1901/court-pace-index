@@ -52,12 +52,14 @@ internal fun PlayerProfileCard(
             )
             ProfileComparisonRow(
                 label = "RANK DATE",
-                left = buildAnnotatedString {
-                    append(first.rankingDate?.let { H2HAnalytics.formatDate(it) } ?: "—")
-                },
-                right = buildAnnotatedString {
-                    append(second.rankingDate?.let { H2HAnalytics.formatDate(it) } ?: "—")
-                },
+                left =
+                    buildAnnotatedString {
+                        append(first.rankingDate?.let { H2HAnalytics.formatDate(it) } ?: "—")
+                    },
+                right =
+                    buildAnnotatedString {
+                        append(second.rankingDate?.let { H2HAnalytics.formatDate(it) } ?: "—")
+                    },
             )
             ProfileComparisonRow(
                 label = "AGE",
