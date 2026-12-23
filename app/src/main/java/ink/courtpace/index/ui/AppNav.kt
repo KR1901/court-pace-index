@@ -21,13 +21,10 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,8 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -58,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ink.courtpace.index.core.h2h.H2HPlayer
 import ink.courtpace.index.ui.glass.GlassTabBar
 import ink.courtpace.index.ui.glass.Glyph
 import ink.courtpace.index.ui.glass.LocalTabBarInset
@@ -84,6 +80,8 @@ sealed interface Route {
         val tournamentId: String,
         val season: Int,
     ) : Route
+
+    data object Method : Route
 }
 
 private val tabs =
@@ -91,7 +89,6 @@ private val tabs =
         Glyph.GAUGE to "Pace",
         Glyph.LIBRARY to "Compare",
         Glyph.HOME to "Surfaces",
-        Glyph.METHOD to "Method",
         Glyph.PLAYERS to "Players",
         Glyph.H2H to "H2H",
     )
@@ -102,7 +99,13 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
     val error by vm.error.collectAsStateWithLifecycle()
     val accent = DefaultAccent
 
-    val dark = isSystemInDarkTheme()
+    val systemDark = isSystemInDarkTheme()
+    val dark =
+        when (vm.themeMode) {
+            ThemeMode.SYSTEM -> systemDark
+            ThemeMode.LIGHT -> false
+            ThemeMode.DARK -> true
+        }
     CourtPaceTheme(dark = dark, accent = accent) {
         val colors = PaceTheme.colors
         val view = LocalView.current
@@ -115,22 +118,9 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
                 }
             }
         }
-        var route by remember { mutableStateOf<Route>(Route.Tab(0)) }
-        var stack by remember { mutableStateOf(listOf<Route>()) }
+        val route = vm.route
 
-        fun push(next: Route) {
-            stack = stack + route
-            route = next
-        }
-
-        fun pop(): Boolean {
-            val previous = stack.lastOrNull() ?: return false
-            stack = stack.dropLast(1)
-            route = previous
-            return true
-        }
-
-        BackHandler(enabled = stack.isNotEmpty()) { pop() }
+        BackHandler(enabled = vm.stack.isNotEmpty()) { vm.popRoute() }
 
         // The refresh result is a transient note, not a permanent banner.
         val refreshState = vm.refreshState
@@ -237,7 +227,7 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
                                                     } else {
                                                         data.detailSeason(tournament.id, vm.season)
                                                     }
-                                                push(Route.Detail(tournament.id, detailSeason))
+                                                vm.pushRoute(Route.Detail(tournament.id, detailSeason))
                                             },
                                             refreshing = vm.refreshState is RefreshState.Running,
                                             onRefresh = { vm.refresh() },
@@ -249,6 +239,10 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
                                                     is RefreshState.Failed -> state.message
                                                     else -> null
                                                 },
+                                            themeMode = vm.themeMode,
+                                            onCycleTheme = { vm.cycleThemeMode() },
+                                            onOpenMethod = { vm.pushRoute(Route.Method) },
+                                            lastRefreshedAt = vm.lastRefreshedAt,
                                         )
                                     }
 
@@ -261,7 +255,7 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
                                             onOpen = { tournament, selectedSeason ->
                                                 // Compare owns its own year selector; details must open
                                                 // the exact edition the user tapped, not the Pace tab's year.
-                                                push(Route.Detail(tournament.id, selectedSeason))
+                                                vm.pushRoute(Route.Detail(tournament.id, selectedSeason))
                                             },
                                         )
                                     }
@@ -275,15 +269,32 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
                                     }
 
                                     3 -> {
-                                        MethodScreen(data = data)
-                                    }
-
-                                    4 -> {
-                                        PlayerStatsHost()
+                                        PlayerStatsHost(
+                                            onOpenH2H = { player ->
+                                                vm.openPlayerInH2H(
+                                                    H2HPlayer(
+                                                        id = player.id,
+                                                        name = player.name,
+                                                        country = player.country,
+                                                    ),
+                                                )
+                                            },
+                                        )
                                     }
 
                                     else -> {
-                                        H2HHost()
+                                        H2HHost(
+                                            initialPlayer = vm.pendingH2HPlayer,
+                                            onConsumeInitialPlayer = { vm.consumePendingH2HPlayer() },
+                                            canOpenMeeting = { match ->
+                                                vm.resolveTournamentForMatch(data, match) != null
+                                            },
+                                            onOpenMeeting = { match ->
+                                                vm.resolveTournamentForMatch(data, match)?.let { (tournament, season) ->
+                                                    vm.pushRoute(Route.Detail(tournament.id, season))
+                                                }
+                                            },
+                                        )
                                     }
                                 }
                             }
@@ -291,7 +302,7 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
                             is Route.Detail -> {
                                 val tournament = data.tournament(current.tournamentId, current.season)
                                 if (tournament == null) {
-                                    pop()
+                                    vm.popRoute()
                                 } else {
                                     TournamentScreen(
                                         data = data,
@@ -301,10 +312,19 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
                                             vm.liveAceByEvent[current.tournamentId].takeIf {
                                                 current.season == data.latestSeason
                                             },
-                                        onSelectSeason = { selected -> route = current.copy(season = selected) },
-                                        onBack = { pop() },
+                                        onSelectSeason = { selected -> vm.replaceRoute(current.copy(season = selected)) },
+                                        onBack = { vm.popRoute() },
+                                        isComparing = vm.isComparing(tournament.id),
+                                        onToggleCompare = { vm.toggleCompare(tournament.id) },
                                     )
                                 }
+                            }
+
+                            Route.Method -> {
+                                MethodScreen(
+                                    data = data,
+                                    onBack = { vm.popRoute() },
+                                )
                             }
                         }
                     }
@@ -312,11 +332,8 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
                     if (route is Route.Tab) {
                         GlassTabBar(
                             items = tabs,
-                            selected = (route as Route.Tab).index,
-                            onSelect = { index ->
-                                stack = emptyList()
-                                route = Route.Tab(index)
-                            },
+                            selected = route.index.coerceIn(0, tabs.lastIndex),
+                            onSelect = { index -> vm.selectTab(index) },
                             modifier =
                                 Modifier
                                     .align(Alignment.BottomCenter)
@@ -324,7 +341,7 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
                                         WindowInsets.safeDrawing.only(
                                             WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
                                         ),
-                                    ).padding(horizontal = if (tabs.size >= 6) 8.dp else 16.dp, vertical = 10.dp)
+                                    ).padding(horizontal = 16.dp, vertical = 10.dp)
                                     .onGloballyPositioned { coordinates ->
                                         barHeight = with(density) { coordinates.size.height.toDp() }
                                     }.offset(y = hideOffset),

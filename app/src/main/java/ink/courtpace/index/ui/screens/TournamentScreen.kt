@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +48,8 @@ import ink.courtpace.index.ui.components.LineChart
 import ink.courtpace.index.ui.components.SourceLine
 import ink.courtpace.index.ui.components.StatTile
 import ink.courtpace.index.ui.components.ValueBadge
+import ink.courtpace.index.ui.components.formatTournamentShareSummary
+import ink.courtpace.index.ui.components.shareText
 import ink.courtpace.index.ui.glass.GlassNote
 import ink.courtpace.index.ui.glass.GlassSurface
 import ink.courtpace.index.ui.glass.HairLine
@@ -65,8 +68,11 @@ fun TournamentScreen(
     liveAceRating: AceRating.Result? = null,
     onSelectSeason: (Int) -> Unit,
     onBack: () -> Unit,
+    isComparing: Boolean = false,
+    onToggleCompare: (() -> Unit)? = null,
 ) {
     val colors = PaceTheme.colors
+    val context = LocalContext.current
     val cpi = data.value(tournament.id, season, Metric.CPI)
     val speed = data.value(tournament.id, season, Metric.SPEED)
     val speedSource = data.speedSource(tournament.id, season)
@@ -114,8 +120,8 @@ fun TournamentScreen(
                     )
                 }
             }
-            Spacer(Modifier.width(14.dp))
-            Column {
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -144,6 +150,55 @@ fun TournamentScreen(
                     style = TextStyle(fontSize = 23.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp),
                     color = colors.text,
                 )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (onToggleCompare != null) {
+                    Box(
+                        Modifier
+                            .clip(CircleShape)
+                            .background(
+                                if (isComparing) {
+                                    colors.accent.copy(alpha = if (colors.isDark) 0.24f else 0.16f)
+                                } else {
+                                    Color.White.copy(alpha = if (colors.isDark) 0.09f else 0.62f)
+                                },
+                                CircleShape,
+                            ).clickable(role = Role.Button, onClickLabel = "Toggle compare") { onToggleCompare() }
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                    ) {
+                        Text(
+                            text = if (isComparing) "✓ Compare" else "+ Compare",
+                            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                            color = if (isComparing) colors.readableAccent() else colors.text,
+                        )
+                    }
+                }
+                Box(
+                    Modifier
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = if (colors.isDark) 0.09f else 0.62f), CircleShape)
+                        .clickable(role = Role.Button, onClickLabel = "Share tournament summary") {
+                            shareText(
+                                context = context,
+                                subject = "${tournament.name} ($season) · Court Pace Index",
+                                body =
+                                    formatTournamentShareSummary(
+                                        tournament = tournament,
+                                        season = season,
+                                        cpi = shownCpi,
+                                        cpiSeason = shownCpiSeason,
+                                        speed = speed,
+                                        speedSource = speedSource,
+                                    ),
+                            )
+                        }.padding(horizontal = 10.dp, vertical = 7.dp),
+                ) {
+                    Text(
+                        text = "Share",
+                        style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                        color = colors.text,
+                    )
+                }
             }
         }
 

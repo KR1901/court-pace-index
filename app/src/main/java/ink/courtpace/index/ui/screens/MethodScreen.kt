@@ -56,8 +56,12 @@ import ink.courtpace.index.ui.theme.accentFor
 import ink.courtpace.index.ui.theme.accentForBand
 import ink.courtpace.index.ui.theme.readableAccent
 
+@Suppress("CyclomaticComplexMethod")
 @Composable
-fun MethodScreen(data: PaceData) {
+fun MethodScreen(
+    data: PaceData,
+    onBack: (() -> Unit)? = null,
+) {
     val colors = PaceTheme.colors
     val scrollState = rememberScrollState()
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -70,7 +74,37 @@ fun MethodScreen(data: PaceData) {
             .padding(horizontal = 20.dp),
     ) {
         Spacer(Modifier.height(statusTop + 14.dp))
-        ScreenTitle("Method & sources")
+        if (onBack != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .clickable(onClickLabel = "Back", role = Role.Button) { onBack() },
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Box(
+                        Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = if (colors.isDark) 0.09f else 0.6f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "‹",
+                            style = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Medium),
+                            color = colors.text,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                ScreenTitle("Method & sources")
+            }
+        } else {
+            ScreenTitle("Method & sources")
+        }
         Text(
             text = "Court Pace pairs Hawk-Eye court-bounce readings with match-statistics-based speed estimates.",
             style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
