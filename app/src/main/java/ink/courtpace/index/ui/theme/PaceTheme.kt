@@ -54,8 +54,14 @@ private const val ACCENT_ADJUSTMENT_STEPS = 20
 fun PaceColors.readableAccent(color: Color = accent): Color {
     val readable =
         when {
-            isDark -> color
-            color.contrastRatioOn(Color.White) >= WCAG_AA_TEXT_CONTRAST -> color
+            isDark -> {
+                color
+            }
+
+            color.contrastRatioOn(Color.White) >= WCAG_AA_TEXT_CONTRAST -> {
+                color
+            }
+
             else -> {
                 var low = 0f
                 var high = 1f
