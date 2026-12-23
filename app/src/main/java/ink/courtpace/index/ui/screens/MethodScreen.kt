@@ -56,6 +56,7 @@ import ink.courtpace.index.ui.theme.accentFor
 import ink.courtpace.index.ui.theme.accentForBand
 import ink.courtpace.index.ui.theme.readableAccent
 
+@Suppress("CyclomaticComplexMethod")
 @Composable
 fun MethodScreen(
     data: PaceData,
