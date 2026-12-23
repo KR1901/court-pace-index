@@ -155,6 +155,7 @@ fun PlayerStatsHost(onOpenH2H: ((PlayerStatsPlayer) -> Unit)? = null) {
     }
 }
 
+@Suppress("CyclomaticComplexMethod")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerStatsScreen(
