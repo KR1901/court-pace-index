@@ -36,8 +36,13 @@ data class PaceColors(
     val glassTint: Color,
     val glassHighlight: Color,
     val danger: Color,
-)
+) {
+    val hairline: Color
+        get() = textFaint.copy(alpha = if (isDark) DARK_HAIRLINE_ALPHA else LIGHT_HAIRLINE_ALPHA)
+}
 
+private const val DARK_HAIRLINE_ALPHA = 0.16f
+private const val LIGHT_HAIRLINE_ALPHA = 0.14f
 private const val WCAG_AA_TEXT_CONTRAST = 4.5f
 private const val CONTRAST_RATIO_OFFSET = 0.05f
 private const val ACCENT_ADJUSTMENT_STEPS = 20
