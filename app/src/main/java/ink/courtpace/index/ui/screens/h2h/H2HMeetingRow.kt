@@ -37,6 +37,7 @@ import ink.courtpace.index.ui.glass.GlassSurface
 import ink.courtpace.index.ui.theme.PaceTheme
 import java.util.Locale
 
+@Suppress("CyclomaticComplexMethod")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun H2HMeetingRow(
