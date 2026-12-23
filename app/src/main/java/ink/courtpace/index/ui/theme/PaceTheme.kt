@@ -38,27 +38,42 @@ data class PaceColors(
     val danger: Color,
 )
 
+private const val WCAG_AA_TEXT_CONTRAST = 4.5f
+private const val CONTRAST_RATIO_OFFSET = 0.05f
+private const val ACCENT_ADJUSTMENT_STEPS = 20
+
 /**
  * Returns a WCAG AA contrast-safe foreground for use on light glass surfaces.
  * Accents are darkened only as much as needed; dark mode keeps its original palette.
  */
 fun PaceColors.readableAccent(color: Color = accent): Color {
-    if (isDark) return color
-    val background = Color.White.luminance()
-    fun contrast(candidate: Color): Float {
-        val foreground = candidate.luminance()
-        return (maxOf(foreground, background) + 0.05f) /
-            (minOf(foreground, background) + 0.05f)
-    }
-    if (contrast(color) >= 4.5f) return color
-    var low = 0f
-    var high = 1f
-    repeat(20) {
-        val scale = (low + high) / 2f
-        val candidate = Color(color.red * scale, color.green * scale, color.blue * scale, color.alpha)
-        if (contrast(candidate) >= 4.5f) low = scale else high = scale
-    }
-    return Color(color.red * low, color.green * low, color.blue * low, color.alpha)
+    val readable =
+        when {
+            isDark -> color
+            color.contrastRatioOn(Color.White) >= WCAG_AA_TEXT_CONTRAST -> color
+            else -> {
+                var low = 0f
+                var high = 1f
+                repeat(ACCENT_ADJUSTMENT_STEPS) {
+                    val scale = (low + high) / 2f
+                    val candidate = Color(color.red * scale, color.green * scale, color.blue * scale, color.alpha)
+                    if (candidate.contrastRatioOn(Color.White) >= WCAG_AA_TEXT_CONTRAST) {
+                        low = scale
+                    } else {
+                        high = scale
+                    }
+                }
+                Color(color.red * low, color.green * low, color.blue * low, color.alpha)
+            }
+        }
+    return readable
+}
+
+private fun Color.contrastRatioOn(background: Color): Float {
+    val foregroundLuminance = luminance()
+    val backgroundLuminance = background.luminance()
+    return (maxOf(foregroundLuminance, backgroundLuminance) + CONTRAST_RATIO_OFFSET) /
+        (minOf(foregroundLuminance, backgroundLuminance) + CONTRAST_RATIO_OFFSET)
 }
 
 fun accentFor(category: PaceCategory): Color =
