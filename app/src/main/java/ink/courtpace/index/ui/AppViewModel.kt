@@ -55,6 +55,7 @@ sealed interface RefreshState {
     ) : RefreshState
 }
 
+@Suppress("LargeClass")
 class AppViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
@@ -705,14 +706,21 @@ class AppViewModel(
             }
         val candidates =
             when {
-                exactMatches.isNotEmpty() -> exactMatches
-                normalizedEvent.length < MIN_EVENT_MATCH_LENGTH -> emptyList()
-                else ->
+                exactMatches.isNotEmpty() -> {
+                    exactMatches
+                }
+
+                normalizedEvent.length < MIN_EVENT_MATCH_LENGTH -> {
+                    emptyList()
+                }
+
+                else -> {
                     data.tournaments.filter { tournament ->
                         val normalizedName = normalizeEventKey(tournament.name)
                         normalizedName.length >= MIN_EVENT_MATCH_LENGTH &&
                             (normalizedEvent.contains(normalizedName) || normalizedName.contains(normalizedEvent))
                     }
+                }
             }
         val matched = candidates.singleOrNull() ?: return null
         val targetYear = match.year ?: match.date?.year ?: data.latestSeason
