@@ -138,7 +138,12 @@ internal fun StatsRow(
             if (lead != null) {
                 PlayerRankLeadBadge(lead = lead, isTopThree = isTopThree)
             }
-            PlayerStatsIdentity(title = title, subtitle = subtitle, ioc = ioc)
+            PlayerStatsIdentity(
+                modifier = Modifier.weight(1f),
+                title = title,
+                subtitle = subtitle,
+                ioc = ioc,
+            )
             PlayerStatsMetricValues(
                 hold = hold,
                 breakPct = breakPct,
@@ -186,12 +191,13 @@ private fun PlayerRankLeadBadge(
 
 @Composable
 private fun PlayerStatsIdentity(
+    modifier: Modifier,
     title: String,
     subtitle: String,
     ioc: String?,
 ) {
     val colors = PaceTheme.colors
-    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
