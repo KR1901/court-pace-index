@@ -39,7 +39,6 @@ import ink.courtpace.index.core.model.SideRatioDiagnostic
 import ink.courtpace.index.core.model.Tournament
 import ink.courtpace.index.ui.components.ChartPoint
 import ink.courtpace.index.ui.components.ChartSeries
-import ink.courtpace.index.ui.components.DeltaBadge
 import ink.courtpace.index.ui.components.LineChart
 import ink.courtpace.index.ui.components.SourceLine
 import ink.courtpace.index.ui.components.StatTile
@@ -186,10 +185,12 @@ fun TournamentScreen(
                     }
                 }
                 if (calculationDiagnostics != null) {
-                    CalculationDiagnosticsContent(
-                        diagnostics = calculationDiagnostics,
-                        liveAceRating = liveAceRating,
-                    )
+                    Expandable("How this rating was calculated") {
+                        CalculationDiagnosticsContent(
+                            diagnostics = calculationDiagnostics,
+                            liveAceRating = liveAceRating,
+                        )
+                    }
                 } else if (speed != null && speedSource == "tennisabstract") {
                     Spacer(Modifier.height(14.dp))
                     SectionLabel("Calculation diagnostics unavailable")

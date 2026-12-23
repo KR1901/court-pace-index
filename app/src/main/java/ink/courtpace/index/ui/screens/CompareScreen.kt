@@ -1,12 +1,10 @@
 package ink.courtpace.index.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -190,22 +188,11 @@ fun CompareScreen(
             .padding(horizontal = 20.dp),
     ) {
         Spacer(Modifier.height(statusTop + 14.dp))
+        ScreenTitle("Compare")
         Text(
-            text = "COMPARE",
-            style = TextStyle(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp),
-            color = colors.textFaint,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = "Compare court conditions",
-            style = TextStyle(fontSize = 29.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.0).sp),
-            color = colors.text,
-        )
-        Spacer(Modifier.height(5.dp))
-        Text(
-            text = "Choose a season, switch between the two pace measures, and compare up to three tournaments side by side.",
-            style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
+            "Choose a season and pace measure, then compare up to three tournaments side by side.",
             color = colors.textDim,
+            fontSize = 12.sp,
         )
 
         Spacer(Modifier.height(18.dp))
@@ -610,22 +597,11 @@ fun SurfacesScreen(
             .padding(horizontal = 20.dp),
     ) {
         Spacer(Modifier.height(statusTop + 14.dp))
+        ScreenTitle("Surfaces")
         Text(
-            text = "SURFACES",
-            style = TextStyle(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp),
-            color = colors.textFaint,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = "How each surface plays",
-            style = TextStyle(fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.1).sp),
-            color = colors.text,
-        )
-        Spacer(Modifier.height(5.dp))
-        Text(
-            text = "Field averages for $season, and the direction the tour has been moving.",
-            style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
+            "Field averages for $season, and the direction the tour has been moving.",
             color = colors.textDim,
+            fontSize = 12.sp,
         )
 
         Spacer(Modifier.height(20.dp))

@@ -1,6 +1,11 @@
 name: Release signed Android APK
 
 on:
+  # UI-only changes still need a signed production APK, without forcing a data rebuild.
+  push:
+    branches: [main]
+    paths:
+      - 'app/src/main/java/ink/courtpace/index/ui/screens/**'
   # Wait for whichever production data refreshes are triggered by a main-branch push.
   # The release job waits for a sibling refresh with the same head SHA before packaging.
   workflow_run:
@@ -19,7 +24,7 @@ concurrency:
 
 jobs:
   release:
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:

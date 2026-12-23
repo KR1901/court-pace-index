@@ -1,7 +1,5 @@
 package ink.courtpace.index.ui.screens
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,36 +25,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ink.courtpace.index.core.h2h.H2HAnalytics
 import ink.courtpace.index.core.h2h.H2HComparison
-import ink.courtpace.index.core.h2h.H2HMatch
 import ink.courtpace.index.core.h2h.H2HPlayer
-import ink.courtpace.index.core.h2h.H2HPlayerProfile
-import ink.courtpace.index.core.h2h.H2HRecord
 import ink.courtpace.index.core.h2h.H2HRepository
 import ink.courtpace.index.core.h2h.H2HSurfaceFilter
 import ink.courtpace.index.core.playerstats.PlayerStatsData
 import ink.courtpace.index.core.playerstats.PlayerStatsLiveUpdater
 import ink.courtpace.index.core.playerstats.PlayerStatsRepository
-import ink.courtpace.index.ui.glass.GlassChip
 import ink.courtpace.index.ui.glass.GlassNote
 import ink.courtpace.index.ui.glass.GlassSurface
-import ink.courtpace.index.ui.glass.HairLine
 import ink.courtpace.index.ui.glass.LocalTabBarInset
 import ink.courtpace.index.ui.glass.SectionLabel
 import ink.courtpace.index.ui.theme.PaceTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
-import java.util.Locale
 
 @Composable
 fun H2HHost() {
@@ -157,26 +145,12 @@ fun H2HScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                ScreenTitle("H2H")
                 Text(
-                    text = "ATP TOUR · PLAYER COMPARISON",
-                    style =
-                        TextStyle(
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 2.sp,
-                        ),
-                    color = colors.textFaint,
-                )
-                Text(
-                    text = "H2H",
-                    style = TextStyle(fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold),
-                    color = colors.text,
-                )
-                Text(
-                    text = "Compare rivalries, results and career records",
-                    style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
+                    "Compare rivalries, results and career records",
                     color = colors.textDim,
+                    fontSize = 12.sp,
                 )
             }
         }
