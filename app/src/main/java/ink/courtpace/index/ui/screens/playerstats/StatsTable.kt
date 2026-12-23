@@ -1,12 +1,23 @@
 package ink.courtpace.index.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,6 +26,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -25,8 +38,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ink.courtpace.index.core.playerstats.PlayerRankingMetric
+import ink.courtpace.index.ui.glass.GlassSurface
 import ink.courtpace.index.ui.glass.HairLine
 import ink.courtpace.index.ui.theme.PaceTheme
+import ink.courtpace.index.ui.theme.readableAccent
+import java.util.Locale
 
 private val LEAD_WIDTH = 34.dp
 private val VALUE_WIDTH = 52.dp
@@ -45,14 +61,19 @@ internal fun StatsHeader(
     onSelect: (PlayerRankingMetric) -> Unit,
 ) {
     val colors = PaceTheme.colors
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    val activeTint = colors.readableAccent()
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
-            text = first,
+            text = first.uppercase(Locale.ROOT),
             modifier = Modifier.weight(1f),
-            style = TextStyle(fontSize = 11.sp),
+            style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp),
             color = colors.textFaint,
         )
         PlayerRankingMetric.entries.forEach { metric ->
+            val isSelected = metric == selected
             Text(
                 text = shortLabel(metric),
                 modifier =
@@ -61,14 +82,19 @@ internal fun StatsHeader(
                         .clickable(role = Role.Button) { onSelect(metric) }
                         .semantics {
                             stateDescription =
-                                if (metric == selected) {
+                                if (isSelected) {
                                     "Selected sort column"
                                 } else {
                                     "Sort by " + shortLabel(metric)
                                 }
-                        }.padding(vertical = 14.dp),
-                style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End),
-                color = if (metric == selected) colors.accent else colors.textDim,
+                        }.padding(vertical = 12.dp),
+                style =
+                    TextStyle(
+                        fontSize = 11.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                        textAlign = TextAlign.End,
+                    ),
+                color = if (isSelected) activeTint else colors.textDim,
             )
         }
     }
@@ -85,39 +111,92 @@ internal fun StatsRow(
     combined: Double?,
     selected: PlayerRankingMetric?,
     details: String,
+    ioc: String? = null,
 ) {
     val colors = PaceTheme.colors
+    val activeTint = colors.readableAccent()
+    val rankNum = lead?.toIntOrNull()
+    val isTopThree = rankNum != null && rankNum in 1..3
     var expanded by rememberSaveable { mutableStateOf(false) }
-    Column(
+
+    GlassSurface(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
                 .clickable(role = Role.Button) { expanded = !expanded }
                 .semantics { stateDescription = if (expanded) "Details expanded" else "Details collapsed" },
+        shape = RoundedCornerShape(16.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
+        elevation = 4.dp,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 38.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (lead != null) {
-                Text(
-                    text = lead,
+                Box(
                     modifier = Modifier.width(LEAD_WIDTH),
-                    style = TextStyle(fontSize = 12.sp),
-                    color = colors.textDim,
-                )
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(25.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isTopThree) {
+                                        colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.18f)
+                                    } else {
+                                        Color.White.copy(alpha = if (colors.isDark) 0.07f else 0.55f)
+                                    },
+                                    CircleShape,
+                                ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = lead,
+                            style =
+                                TextStyle(
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isTopThree) FontWeight.Bold else FontWeight.SemiBold,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                            color = if (isTopThree) activeTint else colors.textDim,
+                        )
+                    }
+                }
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-                    color = colors.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Text(
+                        text = title,
+                        style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
+                        color = colors.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (!ioc.isNullOrBlank()) {
+                        Text(
+                            text = ioc.uppercase(Locale.ROOT),
+                            style = TextStyle(fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp),
+                            color = colors.textDim,
+                            modifier =
+                                Modifier
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(
+                                        if (colors.isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF0F172A).copy(alpha = 0.07f),
+                                    ).padding(horizontal = 4.dp, vertical = 1.dp),
+                        )
+                    }
+                }
                 Text(
                     text = subtitle,
-                    style = TextStyle(fontSize = 11.sp),
+                    style = TextStyle(fontSize = 11.sp, fontFeatureSettings = "tnum"),
                     color = colors.textDim,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -134,22 +213,35 @@ internal fun StatsRow(
                     modifier = Modifier.width(VALUE_WIDTH),
                     style =
                         TextStyle(
-                            fontSize = if (active) 15.sp else 13.sp,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                            fontSize = if (active) 14.5.sp else 12.5.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                             textAlign = TextAlign.End,
+                            fontFeatureSettings = "tnum",
                         ),
-                    color = if (active) colors.accent else colors.text,
+                    color = if (active) activeTint else colors.text,
                 )
             }
         }
-        if (expanded) {
-            Text(
-                text = details,
-                modifier = Modifier.padding(start = if (lead != null) LEAD_WIDTH else 0.dp, bottom = 8.dp),
-                style = TextStyle(fontSize = 11.sp, lineHeight = 16.sp),
-                color = colors.textDim,
-            )
+        AnimatedVisibility(visible = expanded) {
+            Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                HairLine()
+                Spacer(Modifier.height(7.dp))
+                Text(
+                    text = details,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color.White.copy(alpha = if (colors.isDark) 0.05f else 0.45f))
+                            .border(
+                                1.dp,
+                                Color.White.copy(alpha = if (colors.isDark) 0.08f else 0.70f),
+                                RoundedCornerShape(10.dp),
+                            ).padding(horizontal = 10.dp, vertical = 8.dp),
+                    style = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum"),
+                    color = colors.textDim,
+                )
+            }
         }
-        HairLine()
     }
 }

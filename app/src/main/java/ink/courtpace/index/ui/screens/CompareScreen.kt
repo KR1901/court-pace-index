@@ -1,15 +1,18 @@
 package ink.courtpace.index.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -42,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import ink.courtpace.index.core.analytics.PaceAnalytics
 import ink.courtpace.index.core.data.PaceData
 import ink.courtpace.index.core.model.Metric
+import ink.courtpace.index.core.model.Surface
 import ink.courtpace.index.core.model.Tournament
 import ink.courtpace.index.ui.components.ChartLegend
 import ink.courtpace.index.ui.components.ChartPoint
@@ -55,11 +59,14 @@ import ink.courtpace.index.ui.components.SurfaceBar
 import ink.courtpace.index.ui.glass.GlassChip
 import ink.courtpace.index.ui.glass.GlassNote
 import ink.courtpace.index.ui.glass.GlassSurface
+import ink.courtpace.index.ui.glass.HairLine
 import ink.courtpace.index.ui.glass.LocalTabBarInset
 import ink.courtpace.index.ui.glass.SectionLabel
 import ink.courtpace.index.ui.theme.PaceTheme
 import ink.courtpace.index.ui.theme.accentFor
 import ink.courtpace.index.ui.theme.accentForBand
+import ink.courtpace.index.ui.theme.accentForSurface
+import ink.courtpace.index.ui.theme.readableAccent
 import kotlin.math.abs
 
 internal data class CompareMenuEvent(
@@ -107,6 +114,7 @@ fun CompareScreen(
     var metric by remember { mutableStateOf(Metric.CPI) }
     var yearMenuExpanded by remember { mutableStateOf(false) }
     var tournamentMenuExpanded by remember { mutableStateOf(false) }
+    var showMeasureInfo by remember { mutableStateOf(false) }
 
     val availableSeasons =
         data.seasons
@@ -203,7 +211,35 @@ fun CompareScreen(
             elevation = 14.dp,
             contentPadding = PaddingValues(15.dp),
         ) {
-            SectionLabel("MEASURE")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SectionLabel("MEASURE")
+                Spacer(Modifier.weight(1f))
+                Box(
+                    modifier =
+                        Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (showMeasureInfo) {
+                                    colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.16f)
+                                } else {
+                                    Color.White.copy(alpha = if (colors.isDark) 0.08f else 0.45f)
+                                },
+                            ).clickable(role = Role.Button, onClickLabel = "Toggle comparison notes") {
+                                showMeasureInfo = !showMeasureInfo
+                            },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "i",
+                        style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                        color = if (showMeasureInfo) colors.readableAccent() else colors.textDim,
+                    )
+                }
+            }
             Spacer(Modifier.height(9.dp))
             MetricToggle(metric = metric, onChange = { metric = it })
             Spacer(Modifier.height(13.dp))
@@ -225,8 +261,12 @@ fun CompareScreen(
                             DropdownMenuItem(
                                 text = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(year.toString(), modifier = Modifier.weight(1f))
-                                        if (year == activeSeason) Text("✓", color = colors.accent)
+                                        Text(
+                                            year.toString(),
+                                            modifier = Modifier.weight(1f),
+                                            style = TextStyle(fontFeatureSettings = "tnum"),
+                                        )
+                                        if (year == activeSeason) Text("✓", color = colors.readableAccent())
                                     }
                                 },
                                 onClick = {
@@ -271,7 +311,7 @@ fun CompareScreen(
                                             )
                                             Text(
                                                 text = if (isSelected) "✓" else "＋",
-                                                color = if (isSelected) colors.accent else colors.textFaint,
+                                                color = if (isSelected) colors.readableAccent() else colors.textFaint,
                                             )
                                         }
                                         if (!event.hasActiveReading) {
@@ -299,14 +339,18 @@ fun CompareScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(7.dp))
-            Text(
-                text =
-                    "Higher readings indicate faster conditions. Your event selections stay in place when you switch years or measures; " +
-                        "unavailable readings are skipped.",
-                style = TextStyle(fontSize = 11.sp, lineHeight = 15.sp),
-                color = colors.textFaint,
-            )
+            AnimatedVisibility(visible = showMeasureInfo) {
+                Column {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text =
+                            "Higher readings indicate faster conditions. Your event selections stay in place when you switch " +
+                                "years or measures; unavailable readings are skipped.",
+                        style = TextStyle(fontSize = 11.sp, lineHeight = 15.sp),
+                        color = colors.textDim,
+                    )
+                }
+            }
         }
 
         Spacer(Modifier.height(22.dp))
@@ -328,12 +372,16 @@ fun CompareScreen(
                 if (selected.isEmpty()) {
                     "Choose tournaments from the Events control to build your comparison."
                 } else {
-                    "None of the selected tournaments has a ${metric.short} reading in $activeSeason. Choose another year or add an event with data."
+                    "None of the selected tournaments has a ${metric.short} reading in $activeSeason. " +
+                        "Choose another year or add an event with data."
                 },
             )
         } else {
             compared.forEachIndexed { index, (tournament, value, rank) ->
                 val accent = metricAccent(value, metric)
+                val readableMetricAccent = colors.readableAccent(accent)
+                val surfaceAccent = accentForSurface(tournament.surface)
+                val readableSurfaceAccent = colors.readableAccent(surfaceAccent)
                 val progress =
                     if (fieldMax > fieldMin) {
                         ((value - fieldMin) / (fieldMax - fieldMin)).toFloat().coerceIn(0.04f, 1f)
@@ -367,85 +415,133 @@ fun CompareScreen(
                             .fillMaxWidth()
                             .padding(bottom = 9.dp)
                             .clickable { onOpen(tournament, activeSeason) },
-                    contentPadding = PaddingValues(15.dp),
+                    contentPadding = PaddingValues(0.dp),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                         Box(
                             Modifier
-                                .size(30.dp)
-                                .background(accent.copy(alpha = if (colors.isDark) 0.20f else 0.14f), CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = (index + 1).toString(),
-                                style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold),
-                                color = accent,
-                            )
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = tournament.name,
-                                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-                                color = colors.text,
-                            )
-                            Text(
-                                text = "${tournament.surfaceLabel} · ${tournament.level.short} · $source",
-                                style = TextStyle(fontSize = 10.5.sp),
-                                color = colors.textFaint,
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = PaceAnalytics.format(value, metric),
-                                style = TextStyle(fontSize = 21.sp, fontWeight = FontWeight.Bold),
-                                color = accent,
-                            )
-                            Text(
-                                text = if (rank > 0) "#$rank / ${fieldRanking.size}" else "Unranked",
-                                style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Medium),
-                                color = colors.textDim,
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = if (colors.isDark) 0.10f else 0.48f)),
-                    ) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth(progress)
-                                .height(6.dp)
-                                .clip(CircleShape)
+                                .width(4.dp)
+                                .fillMaxHeight()
                                 .background(accent),
                         )
-                    }
-                    Spacer(Modifier.height(7.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = change,
-                            style = TextStyle(fontSize = 10.5.sp),
-                            color = colors.textDim,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (reading?.matches != null && metric == Metric.SPEED) {
-                            Text(
-                                text = "${reading.matches} matches",
-                                style = TextStyle(fontSize = 10.5.sp),
-                                color = colors.textFaint,
-                            )
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    Modifier
+                                        .size(30.dp)
+                                        .background(accent.copy(alpha = if (colors.isDark) 0.22f else 0.14f), CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = (index + 1).toString(),
+                                        style =
+                                            TextStyle(
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                fontFeatureSettings = "tnum",
+                                            ),
+                                        color = readableMetricAccent,
+                                    )
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        text = tournament.name,
+                                        style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                                        color = colors.text,
+                                    )
+                                    Spacer(Modifier.height(3.dp))
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Box(
+                                            Modifier
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(surfaceAccent.copy(alpha = if (colors.isDark) 0.20f else 0.13f))
+                                                .padding(horizontal = 6.dp, vertical = 1.5.dp),
+                                        ) {
+                                            Text(
+                                                text = tournament.surfaceLabel,
+                                                style = TextStyle(fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold),
+                                                color = readableSurfaceAccent,
+                                            )
+                                        }
+                                        Text(
+                                            text = "${tournament.level.short} · $source",
+                                            style = TextStyle(fontSize = 10.sp),
+                                            color = colors.textFaint,
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        text = PaceAnalytics.format(value, metric),
+                                        style =
+                                            TextStyle(
+                                                fontSize = 21.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                fontFeatureSettings = "tnum",
+                                            ),
+                                        color = readableMetricAccent,
+                                    )
+                                    Text(
+                                        text = if (rank > 0) "#$rank / ${fieldRanking.size}" else "Unranked",
+                                        style =
+                                            TextStyle(
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                fontFeatureSettings = "tnum",
+                                            ),
+                                        color = colors.textDim,
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = if (colors.isDark) 0.10f else 0.48f)),
+                            ) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth(progress)
+                                        .height(6.dp)
+                                        .clip(CircleShape)
+                                        .background(accent),
+                                )
+                            }
+                            Spacer(Modifier.height(7.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = change,
+                                    style = TextStyle(fontSize = 10.5.sp, fontFeatureSettings = "tnum"),
+                                    color = colors.textDim,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (reading?.matches != null && metric == Metric.SPEED) {
+                                    Text(
+                                        text = "${reading.matches} matches",
+                                        style = TextStyle(fontSize = 10.5.sp, fontFeatureSettings = "tnum"),
+                                        color = colors.textFaint,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
             SourceLine(
                 if (metric == Metric.SPEED) {
-                    "Speed source is labelled per event: CALC is the archived calibrated calculation, LIVE is provisional, and TA-only is the published Tennis Abstract fallback."
+                    "Speed source is labelled per event: CALC is the archived calibrated calculation, LIVE is provisional, " +
+                        "and TA-only is the published Tennis Abstract fallback."
                 } else {
                     "CPI is a physical bounce measurement. A higher CPI places the court in a faster pace band."
                 },
@@ -481,7 +577,8 @@ fun CompareScreen(
                 Spacer(Modifier.height(8.dp))
                 SourceLine(
                     if (metric == Metric.SPEED) {
-                        "A tournament's historical series may change source over time; the legend indicates the available source types across its readings."
+                        "A tournament's historical series may change source over time; " +
+                            "the legend indicates the available source types across its readings."
                     } else {
                         "Gaps represent seasons without a physical CPI reading; the line is not drawn across missing seasons."
                     },
@@ -537,7 +634,8 @@ fun CompareScreen(
                 }
                 Spacer(Modifier.height(7.dp))
                 SourceLine(
-                    "Percentiles are calculated within the paired-event cohort for each measure. A wide gap means bounce readings and ace-rate behaviour rank that event differently.",
+                    "Percentiles are calculated within the paired-event cohort for each measure. " +
+                        "A wide gap means bounce readings and ace-rate behaviour rank that event differently.",
                 )
             }
         }
@@ -546,27 +644,44 @@ fun CompareScreen(
             Spacer(Modifier.height(22.dp))
             SectionLabel("Open event details")
             Spacer(Modifier.height(9.dp))
-            selectedEvents.forEach { tournament ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpen(tournament, activeSeason) }
-                        .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = tournament.name,
-                            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium),
-                            color = colors.text,
+            GlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+            ) {
+                selectedEvents.forEachIndexed { index, tournament ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpen(tournament, activeSeason) }
+                            .padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(7.dp)
+                                .background(accentForSurface(tournament.surface), CircleShape),
                         )
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = tournament.name,
+                                style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+                                color = colors.text,
+                            )
+                            Text(
+                                text = tournament.location,
+                                style = TextStyle(fontSize = 10.5.sp),
+                                color = colors.textFaint,
+                            )
+                        }
                         Text(
-                            text = tournament.location,
-                            style = TextStyle(fontSize = 10.5.sp),
-                            color = colors.textFaint,
+                            text = "VIEW \u203A",
+                            style = TextStyle(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp),
+                            color = colors.readableAccent(),
                         )
                     }
-                    Text("VIEW", style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.SemiBold), color = colors.accent)
+                    if (index < selectedEvents.lastIndex) HairLine()
                 }
             }
         }
@@ -620,20 +735,23 @@ fun SurfacesScreen(
                         label = surface.label,
                         value = value.toFloat(),
                         max = max.toFloat(),
-                        color =
-                            ink.courtpace.index.ui.theme
-                                .accentForSurface(surface),
+                        color = accentForSurface(surface),
                         caption = "${PaceAnalytics.count(data, season, metric, surface)} events",
                     )
                 }
             }
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                averages.forEach { (surface, value) ->
+                averages.forEach { (_, value) ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                         Text(
                             text = PaceAnalytics.format(value, metric),
-                            style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold),
+                            style =
+                                TextStyle(
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum",
+                                ),
                             color = colors.text,
                         )
                         Text(
@@ -681,57 +799,91 @@ fun SurfacesScreen(
         Spacer(Modifier.height(22.dp))
         SectionLabel("Fastest and slowest in $season")
         Spacer(Modifier.height(10.dp))
-        ink.courtpace.index.core.model.Surface.entries.forEach { surface ->
+        Surface.entries.forEach { surface ->
             val rows = PaceAnalytics.ranking(data, season, metric, surfaces = setOf(surface))
             if (rows.size >= 2) {
+                val surfaceAccent = accentForSurface(surface)
+                val readableSurfaceAccent = colors.readableAccent(surfaceAccent)
                 GlassSurface(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                     shape = RoundedCornerShape(24.dp),
-                    contentPadding = PaddingValues(16.dp),
+                    contentPadding = PaddingValues(0.dp),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                         Box(
                             Modifier
-                                .size(7.dp)
-                                .background(
-                                    ink.courtpace.index.ui.theme
-                                        .accentForSurface(surface),
-                                    CircleShape,
-                                ),
+                                .width(4.dp)
+                                .fillMaxHeight()
+                                .background(surfaceAccent),
                         )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = surface.label,
-                            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-                            color = colors.text,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = "${rows.size} events",
-                            style = TextStyle(fontSize = 10.5.sp),
-                            color = colors.textFaint,
-                        )
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    listOf(rows.first(), rows.last()).forEach { row ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = if (row.rank == 1) "fastest" else "slowest",
-                                style = TextStyle(fontSize = 10.sp),
-                                color = colors.textFaint,
-                                modifier = Modifier.width(56.dp),
-                            )
-                            Text(
-                                text = row.tournament.name,
-                                style = TextStyle(fontSize = 12.5.sp),
-                                color = colors.textDim,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                text = PaceAnalytics.format(row.value, metric),
-                                style = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
-                                color = colors.text,
-                            )
+                        Column(Modifier.weight(1f).padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(surfaceAccent.copy(alpha = if (colors.isDark) 0.22f else 0.14f))
+                                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                                ) {
+                                    Text(
+                                        text = surface.label,
+                                        style = TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold),
+                                        color = readableSurfaceAccent,
+                                    )
+                                }
+                                Spacer(Modifier.weight(1f))
+                                Text(
+                                    text = "${rows.size} events",
+                                    style = TextStyle(fontSize = 10.5.sp, fontFeatureSettings = "tnum"),
+                                    color = colors.textFaint,
+                                )
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            listOf(rows.first(), rows.last()).forEachIndexed { idx, row ->
+                                val isFastest = row.rank == 1
+                                val rowAccent = metricAccent(row.value, metric)
+                                Row(
+                                    Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Box(
+                                        Modifier
+                                            .width(64.dp)
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(rowAccent.copy(alpha = if (colors.isDark) 0.18f else 0.12f))
+                                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = if (isFastest) "FASTEST" else "SLOWEST",
+                                            style =
+                                                TextStyle(
+                                                    fontSize = 8.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    letterSpacing = 0.6.sp,
+                                                ),
+                                            color = colors.readableAccent(rowAccent),
+                                        )
+                                    }
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(
+                                        text = row.tournament.name,
+                                        style = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.Medium),
+                                        color = colors.text,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        text = PaceAnalytics.format(row.value, metric),
+                                        style =
+                                            TextStyle(
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                fontFeatureSettings = "tnum",
+                                            ),
+                                        color = colors.readableAccent(rowAccent),
+                                    )
+                                }
+                                if (idx == 0) HairLine()
+                            }
                         }
                     }
                 }

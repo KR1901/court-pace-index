@@ -6,11 +6,13 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -23,10 +25,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -36,9 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ink.courtpace.index.core.analytics.PaceAnalytics
-import ink.courtpace.index.core.analytics.Ranked
 import ink.courtpace.index.core.data.PaceData
-import ink.courtpace.index.core.live.AceRating
 import ink.courtpace.index.core.model.Metric
 import ink.courtpace.index.core.model.Surface
 import ink.courtpace.index.core.model.Tournament
@@ -145,11 +145,11 @@ fun BoardScreen(
                     Metric.CPI -> "${ranking.size} Hawk-Eye readings · $season"
                     Metric.SPEED -> "${ranking.size} CALC/LIVE · ${taOnlyRanking.size} TA-only · $season"
                 },
-            style = TextStyle(fontSize = 12.sp),
+            style = TextStyle(fontSize = 12.sp, fontFeatureSettings = "tnum"),
             color = colors.textDim,
         )
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -159,7 +159,7 @@ fun BoardScreen(
             MetricToggle(metric = metric, onChange = onMetric)
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -186,35 +186,44 @@ fun BoardScreen(
         }
 
         if (top != null && bottom != null && average != null) {
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
+            val dividerColor = if (colors.isDark) Color.White.copy(alpha = 0.09f) else Color(0xFF0F172A).copy(alpha = 0.08f)
+            val slowestAccent = accentForValue(bottom.value, metric)
+            val fastestAccent = accentForValue(top.value, metric)
             GlassSurface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(30.dp),
-                contentPadding = PaddingValues(20.dp),
+                shape = RoundedCornerShape(26.dp),
+                contentPadding = PaddingValues(18.dp),
+                elevation = 16.dp,
             ) {
-                Row(Modifier.fillMaxWidth()) {
+                SectionLabel("SEASON SNAPSHOT · $season")
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     StatTile(
                         label = "Fastest",
                         value = PaceAnalytics.format(top.value, metric),
                         caption = top.tournament.name,
-                        color = accentForValue(top.value, metric),
+                        color = fastestAccent,
                         modifier = Modifier.weight(1f),
                     )
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(dividerColor))
                     StatTile(
                         label = "Slowest",
                         value = PaceAnalytics.format(bottom.value, metric),
                         caption = bottom.tournament.name,
-                        color = accentForValue(bottom.value, metric),
+                        color = slowestAccent,
                         modifier = Modifier.weight(1f),
                     )
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(dividerColor))
                     StatTile(
                         label = if (metric == Metric.SPEED) "CALC / LIVE avg" else "Field average",
                         value = PaceAnalytics.format(average, metric),
                         caption =
                             if (metric == Metric.SPEED) {
-                                "${speedSourceCounts["computed"] ?: 0} CALC · " +
-                                    "${speedSourceCounts["live"] ?: 0} LIVE · " +
-                                    "${speedSourceCounts["tennisabstract"] ?: 0} TA-only"
+                                "${speedSourceCounts["computed"] ?: 0} CALC · ${speedSourceCounts["live"] ?: 0} LIVE"
                             } else {
                                 "${ranking.size} events"
                             },
@@ -222,13 +231,22 @@ fun BoardScreen(
                         modifier = Modifier.weight(1f),
                     )
                 }
+                Spacer(Modifier.height(12.dp))
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(CircleShape)
+                            .background(Brush.horizontalGradient(listOf(slowestAccent, fastestAccent))),
+                )
             }
         }
 
         if (metric == Metric.SPEED) {
             val pending = data.liveEvents(season, metric)
             if (pending.isNotEmpty()) {
-                Spacer(Modifier.height(22.dp))
+                Spacer(Modifier.height(20.dp))
                 SectionLabel(text = "Live now")
                 Spacer(Modifier.height(10.dp))
                 pending.forEach { (tournament, event) ->
@@ -249,7 +267,7 @@ fun BoardScreen(
             }
         }
 
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(20.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionLabel(
                 text =

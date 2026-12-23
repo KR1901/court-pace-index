@@ -1,6 +1,5 @@
 package ink.courtpace.index.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -10,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -37,6 +37,29 @@ data class PaceColors(
     val glassHighlight: Color,
     val danger: Color,
 )
+
+/**
+ * Returns a WCAG AA contrast-safe foreground for use on light glass surfaces.
+ * Accents are darkened only as much as needed; dark mode keeps its original palette.
+ */
+fun PaceColors.readableAccent(color: Color = accent): Color {
+    if (isDark) return color
+    val background = Color.White.luminance()
+    fun contrast(candidate: Color): Float {
+        val foreground = candidate.luminance()
+        return (maxOf(foreground, background) + 0.05f) /
+            (minOf(foreground, background) + 0.05f)
+    }
+    if (contrast(color) >= 4.5f) return color
+    var low = 0f
+    var high = 1f
+    repeat(20) {
+        val scale = (low + high) / 2f
+        val candidate = Color(color.red * scale, color.green * scale, color.blue * scale, color.alpha)
+        if (contrast(candidate) >= 4.5f) low = scale else high = scale
+    }
+    return Color(color.red * low, color.green * low, color.blue * low, color.alpha)
+}
 
 fun accentFor(category: PaceCategory): Color =
     when (category) {

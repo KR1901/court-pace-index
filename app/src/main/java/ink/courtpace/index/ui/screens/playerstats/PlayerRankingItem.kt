@@ -15,11 +15,12 @@ internal fun PlayerRankingItem(
     StatsRow(
         lead = row.rank?.toString() ?: "—",
         title = row.player.name,
-        subtitle = (row.player.country ?: "—") + " · " + PlayerStatsAnalytics.heightText(row.player.heightCm) + lowSample,
+        subtitle = PlayerStatsAnalytics.heightText(row.player.heightCm) + lowSample,
         hold = row.holdPct,
         breakPct = row.breakPct,
         combined = row.combined,
         selected = metric,
+        ioc = row.player.country,
         details =
             "Service games " + row.serviceGames + " · Return games " + row.returnGames + "\n" +
                 row.wins + "–" + row.losses + " W–L · " + row.matches + " matches" + currentRank,
