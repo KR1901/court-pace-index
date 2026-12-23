@@ -1,14 +1,7 @@
 package ink.courtpace.index.ui.screens
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,15 +27,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
@@ -53,27 +39,21 @@ import ink.courtpace.index.core.analytics.PaceAnalytics
 import ink.courtpace.index.core.analytics.Ranked
 import ink.courtpace.index.core.data.PaceData
 import ink.courtpace.index.core.live.AceRating
-import ink.courtpace.index.core.model.LiveEvent
 import ink.courtpace.index.core.model.Metric
 import ink.courtpace.index.core.model.Surface
 import ink.courtpace.index.core.model.Tournament
-import ink.courtpace.index.ui.components.AnimatedBar
-import ink.courtpace.index.ui.components.DeltaBadge
 import ink.courtpace.index.ui.components.MetricToggle
 import ink.courtpace.index.ui.components.SeasonStepper
 import ink.courtpace.index.ui.components.SourceLine
 import ink.courtpace.index.ui.components.StatTile
-import ink.courtpace.index.ui.components.ValueBadge
 import ink.courtpace.index.ui.glass.GlassChip
 import ink.courtpace.index.ui.glass.GlassNote
 import ink.courtpace.index.ui.glass.GlassSurface
-import ink.courtpace.index.ui.glass.HairLine
 import ink.courtpace.index.ui.glass.LocalTabBarInset
 import ink.courtpace.index.ui.glass.SectionLabel
 import ink.courtpace.index.ui.theme.PaceTheme
 import ink.courtpace.index.ui.theme.accentFor
 import ink.courtpace.index.ui.theme.accentForBand
-import ink.courtpace.index.ui.theme.accentForSurface
 
 fun accentForValue(
     value: Double,
@@ -150,44 +130,22 @@ fun BoardScreen(
             .padding(horizontal = 20.dp),
     ) {
         Spacer(Modifier.height(statusTop + 14.dp))
-        Text(
-            text = "ATP TOUR · COURT SPEED",
-            style = TextStyle(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp),
-            color = colors.textFaint,
-        )
-        Spacer(Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text =
-                    when (metric) {
-                        Metric.CPI -> "Court Pace Index"
-                        Metric.SPEED -> "Surface speed"
-                    },
-                style =
-                    TextStyle(
-                        fontSize = 30.sp,
-                        lineHeight = 34.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-1.1).sp,
-                    ),
-                color = colors.text,
-                modifier = Modifier.weight(1f),
-            )
+        ScreenTitle(
+            title =
+                when (metric) {
+                    Metric.CPI -> "Court Pace Index"
+                    Metric.SPEED -> "Surface speed"
+                },
+        ) {
             RefreshButton(refreshing = refreshing, onClick = onRefresh)
         }
-        Spacer(Modifier.height(5.dp))
         Text(
             text =
                 when (metric) {
-                    Metric.CPI -> {
-                        "Physical bounce readings from Hawk-Eye, ${ranking.size} events in $season."
-                    }
-
-                    Metric.SPEED -> {
-                        "${ranking.size} CALC/LIVE ratings and ${taOnlyRanking.size} TA-only references in $season."
-                    }
+                    Metric.CPI -> "${ranking.size} Hawk-Eye readings · $season"
+                    Metric.SPEED -> "${ranking.size} CALC/LIVE · ${taOnlyRanking.size} TA-only · $season"
                 },
-            style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
+            style = TextStyle(fontSize = 12.sp),
             color = colors.textDim,
         )
 

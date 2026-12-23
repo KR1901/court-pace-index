@@ -1,7 +1,7 @@
 package ink.courtpace.index.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,9 +21,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -57,26 +62,17 @@ fun MethodScreen(data: PaceData) {
             .padding(horizontal = 20.dp),
     ) {
         Spacer(Modifier.height(statusTop + 14.dp))
-        Text(
-            text = "METHOD & SOURCES",
-            style = TextStyle(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp),
-            color = colors.textFaint,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = "Two ways to measure a court",
-            style = TextStyle(fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp),
-            color = colors.text,
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            text =
-                "The ATP does not publish a downloadable court pace feed. What exists publicly is two " +
-                    "different kinds of measurement, made by different people for different reasons. This app " +
-                    "carries both and shows where they part company.",
-            style = TextStyle(fontSize = 13.5.sp, lineHeight = 20.sp),
-            color = colors.textDim,
-        )
+        ScreenTitle("Method & sources")
+        Expandable("About these measurements") {
+            Text(
+                text =
+                    "The ATP does not publish a downloadable court pace feed. What exists publicly is two " +
+                        "different kinds of measurement, made by different people for different reasons. This app " +
+                        "carries both and shows where they part company.",
+                style = TextStyle(fontSize = 13.5.sp, lineHeight = 20.sp),
+                color = colors.textDim,
+            )
+        }
 
         Spacer(Modifier.height(22.dp))
         MethodCard("1 · Court Pace Index", accentFor(PaceCategory.MEDIUM)) {
@@ -376,17 +372,29 @@ private fun MethodCard(
         shape = RoundedCornerShape(26.dp),
         contentPadding = PaddingValues(18.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        var expanded by rememberSaveable { mutableStateOf(false) }
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Box(Modifier.size(7.dp).background(accent, CircleShape))
             Spacer(Modifier.width(9.dp))
             Text(
                 text = title,
                 style = TextStyle(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
                 color = colors.text,
+                modifier = Modifier.weight(1f),
             )
+            Text(text = if (expanded) "▴" else "▾", color = colors.textDim)
         }
-        Spacer(Modifier.height(10.dp))
-        content()
+        if (expanded) {
+            Spacer(Modifier.height(10.dp))
+            content()
+        }
     }
 }
 
