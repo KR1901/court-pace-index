@@ -261,11 +261,9 @@ fun H2HScreen(
         remember(filteredMeetings, showAllMeetings) {
             if (showAllMeetings) filteredMeetings else filteredMeetings.take(INITIAL_MEETINGS_LIMIT)
         }
-    val hasRecordSections =
-        firstRecord != null &&
-            secondRecord != null &&
-            firstSetRecord != null &&
-            secondSetRecord != null
+    val hasFirstRecordSections = firstRecord != null && firstSetRecord != null
+    val hasSecondRecordSections = secondRecord != null && secondSetRecord != null
+    val hasRecordSections = hasFirstRecordSections && hasSecondRecordSections
     val warningItemCount =
         (if (loading) 1 else 0) +
             (if (playerStatsError != null) 1 else 0) +
