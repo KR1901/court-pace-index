@@ -77,7 +77,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-@Suppress("TooGenericExceptionCaught")
+@Suppress("CyclomaticComplexMethod", "TooGenericExceptionCaught")
 @Composable
 fun PlayerStatsHost(onOpenH2H: ((PlayerStatsPlayer) -> Unit)? = null) {
     val context = LocalContext.current
