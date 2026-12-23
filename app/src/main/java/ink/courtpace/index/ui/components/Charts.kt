@@ -45,6 +45,8 @@ import ink.courtpace.index.ui.theme.PaceTheme
 import ink.courtpace.index.ui.theme.readableAccent
 import kotlin.math.abs
 
+private const val CHART_SCRUB_DASH_LENGTH = 5f
+
 data class ChartPoint(
     val x: Float,
     val y: Float,
@@ -115,6 +117,7 @@ internal fun lineChartDescription(
  * scrubbing to inspect exact season values. Missing seasons are drawn as gaps rather than joined
  * up, because a straight line across a COVID year would be an invented reading.
  */
+@Suppress("CyclomaticComplexMethod")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LineChart(
@@ -301,7 +304,7 @@ fun LineChart(
                         start = Offset(cx, 0f),
                         end = Offset(cx, h),
                         strokeWidth = 1.5f,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 5f)),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(CHART_SCRUB_DASH_LENGTH, CHART_SCRUB_DASH_LENGTH)),
                     )
                 }
 
