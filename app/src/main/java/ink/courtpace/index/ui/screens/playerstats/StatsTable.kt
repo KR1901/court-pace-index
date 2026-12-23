@@ -101,6 +101,9 @@ internal fun StatsHeader(
 }
 
 /** One table row: name on the left, Hold, Break and H+B aligned under the header. Tap for details. */
+private const val TOP_THREE_RANK_LIMIT = 3
+private val LIGHT_MODE_COUNTRY_BADGE = Color(0xFF0F172A).copy(alpha = 0.07f)
+
 @Composable
 internal fun StatsRow(
     lead: String?,
@@ -113,10 +116,8 @@ internal fun StatsRow(
     details: String,
     ioc: String? = null,
 ) {
-    val colors = PaceTheme.colors
-    val activeTint = colors.readableAccent()
-    val rankNum = lead?.toIntOrNull()
-    val isTopThree = rankNum != null && rankNum in 1..3
+    val rank = lead?.toIntOrNull()
+    val isTopThree = rank != null && rank in 1..TOP_THREE_RANK_LIMIT
     var expanded by rememberSaveable { mutableStateOf(false) }
 
     GlassSurface(
@@ -135,113 +136,153 @@ internal fun StatsRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (lead != null) {
-                Box(
-                    modifier = Modifier.width(LEAD_WIDTH),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(25.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (isTopThree) {
-                                        colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.18f)
-                                    } else {
-                                        Color.White.copy(alpha = if (colors.isDark) 0.07f else 0.55f)
-                                    },
-                                    CircleShape,
-                                ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = lead,
-                            style =
-                                TextStyle(
-                                    fontSize = 11.sp,
-                                    fontWeight = if (isTopThree) FontWeight.Bold else FontWeight.SemiBold,
-                                    fontFeatureSettings = "tnum",
-                                ),
-                            color = if (isTopThree) activeTint else colors.textDim,
-                        )
-                    }
-                }
+                PlayerRankLeadBadge(lead = lead, isTopThree = isTopThree)
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    Text(
-                        text = title,
-                        style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
-                        color = colors.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (!ioc.isNullOrBlank()) {
-                        Text(
-                            text = ioc.uppercase(Locale.ROOT),
-                            style = TextStyle(fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp),
-                            color = colors.textDim,
-                            modifier =
-                                Modifier
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(
-                                        if (colors.isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF0F172A).copy(alpha = 0.07f),
-                                    ).padding(horizontal = 4.dp, vertical = 1.dp),
-                        )
-                    }
-                }
+            PlayerStatsIdentity(title = title, subtitle = subtitle, ioc = ioc)
+            PlayerStatsMetricValues(
+                hold = hold,
+                breakPct = breakPct,
+                combined = combined,
+                selected = selected,
+            )
+        }
+        PlayerStatsDetails(expanded = expanded, details = details)
+    }
+}
+
+@Composable
+private fun PlayerRankLeadBadge(
+    lead: String,
+    isTopThree: Boolean,
+) {
+    val colors = PaceTheme.colors
+    val badgeBackground =
+        if (isTopThree) {
+            colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.18f)
+        } else {
+            Color.White.copy(alpha = if (colors.isDark) 0.07f else 0.55f)
+        }
+    Box(
+        modifier = Modifier.width(LEAD_WIDTH),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            modifier = Modifier.size(25.dp).clip(CircleShape).background(badgeBackground, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = lead,
+                style =
+                    TextStyle(
+                        fontSize = 11.sp,
+                        fontWeight = if (isTopThree) FontWeight.Bold else FontWeight.SemiBold,
+                        fontFeatureSettings = "tnum",
+                    ),
+                color = if (isTopThree) colors.readableAccent() else colors.textDim,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlayerStatsIdentity(
+    title: String,
+    subtitle: String,
+    ioc: String?,
+) {
+    val colors = PaceTheme.colors
+    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Text(
+                text = title,
+                style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
+                color = colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (!ioc.isNullOrBlank()) {
                 Text(
-                    text = subtitle,
-                    style = TextStyle(fontSize = 11.sp, fontFeatureSettings = "tnum"),
+                    text = ioc.uppercase(Locale.ROOT),
+                    style = TextStyle(fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp),
                     color = colors.textDim,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            listOf(
-                PlayerRankingMetric.HOLD to hold,
-                PlayerRankingMetric.BREAK to breakPct,
-                PlayerRankingMetric.COMBINED to combined,
-            ).forEach { (metric, value) ->
-                val active = metric == selected
-                Text(
-                    text = value?.let { formatNumber(it) } ?: "—",
-                    modifier = Modifier.width(VALUE_WIDTH),
-                    style =
-                        TextStyle(
-                            fontSize = if (active) 14.5.sp else 12.5.sp,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            textAlign = TextAlign.End,
-                            fontFeatureSettings = "tnum",
-                        ),
-                    color = if (active) activeTint else colors.text,
+                    modifier =
+                        Modifier
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(if (colors.isDark) Color.White.copy(alpha = 0.10f) else LIGHT_MODE_COUNTRY_BADGE)
+                            .padding(horizontal = 4.dp, vertical = 1.dp),
                 )
             }
         }
-        AnimatedVisibility(visible = expanded) {
-            Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                HairLine()
-                Spacer(Modifier.height(7.dp))
-                Text(
-                    text = details,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color.White.copy(alpha = if (colors.isDark) 0.05f else 0.45f))
-                            .border(
-                                1.dp,
-                                Color.White.copy(alpha = if (colors.isDark) 0.08f else 0.70f),
-                                RoundedCornerShape(10.dp),
-                            ).padding(horizontal = 10.dp, vertical = 8.dp),
-                    style = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum"),
-                    color = colors.textDim,
-                )
-            }
+        Text(
+            text = subtitle,
+            style = TextStyle(fontSize = 11.sp, fontFeatureSettings = "tnum"),
+            color = colors.textDim,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun PlayerStatsMetricValues(
+    hold: Double?,
+    breakPct: Double?,
+    combined: Double?,
+    selected: PlayerRankingMetric?,
+) {
+    val values =
+        listOf(
+            PlayerRankingMetric.HOLD to hold,
+            PlayerRankingMetric.BREAK to breakPct,
+            PlayerRankingMetric.COMBINED to combined,
+        )
+    val activeTint = PaceTheme.colors.readableAccent()
+    values.forEach { (metric, value) ->
+        val active = metric == selected
+        Text(
+            text = value?.let { formatNumber(it) } ?: "—",
+            modifier = Modifier.width(VALUE_WIDTH),
+            style =
+                TextStyle(
+                    fontSize = if (active) 14.5.sp else 12.5.sp,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    textAlign = TextAlign.End,
+                    fontFeatureSettings = "tnum",
+                ),
+            color = if (active) activeTint else PaceTheme.colors.text,
+        )
+    }
+}
+
+@Composable
+private fun PlayerStatsDetails(
+    expanded: Boolean,
+    details: String,
+) {
+    val colors = PaceTheme.colors
+    AnimatedVisibility(visible = expanded) {
+        Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            HairLine()
+            Spacer(Modifier.height(7.dp))
+            Text(
+                text = details,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.White.copy(alpha = if (colors.isDark) 0.05f else 0.45f))
+                        .border(
+                            1.dp,
+                            Color.White.copy(alpha = if (colors.isDark) 0.08f else 0.70f),
+                            RoundedCornerShape(10.dp),
+                        ).padding(horizontal = 10.dp, vertical = 8.dp),
+                style = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum"),
+                color = colors.textDim,
+            )
         }
     }
 }
