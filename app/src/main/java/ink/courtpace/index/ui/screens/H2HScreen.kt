@@ -380,7 +380,7 @@ fun H2HScreen(
                     )
                 }
 
-                if (firstRecord != null && secondRecord != null && firstSetRecord != null && secondSetRecord != null) {
+                if (hasRecordSections) {
                     item(key = "records") {
                         RecordSection(
                             currentYear = currentYear,
