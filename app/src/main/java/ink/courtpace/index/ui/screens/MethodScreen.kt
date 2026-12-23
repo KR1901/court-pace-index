@@ -1,14 +1,17 @@
 package ink.courtpace.index.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -28,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +54,7 @@ import ink.courtpace.index.ui.glass.StatRow
 import ink.courtpace.index.ui.theme.PaceTheme
 import ink.courtpace.index.ui.theme.accentFor
 import ink.courtpace.index.ui.theme.accentForBand
+import ink.courtpace.index.ui.theme.readableAccent
 
 @Composable
 fun MethodScreen(data: PaceData) {
@@ -233,18 +238,32 @@ fun MethodScreen(data: PaceData) {
             contentPadding = PaddingValues(18.dp),
         ) {
             PaceCategory.entries.forEach { category ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(6.dp).background(accentFor(category), CircleShape))
-                    Spacer(Modifier.width(9.dp))
-                    Text(
-                        text = category.label,
-                        style = TextStyle(fontSize = 12.5.sp),
-                        color = colors.textDim,
-                        modifier = Modifier.weight(1f),
-                    )
+                val bandAccent = accentFor(category)
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(bandAccent.copy(alpha = if (colors.isDark) 0.20f else 0.13f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                    ) {
+                        Text(
+                            text = category.label,
+                            style = TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold),
+                            color = colors.readableAccent(bandAccent),
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
                     Text(
                         text = if (category == PaceCategory.FAST) "45+" else "${category.lower.toInt()}–${category.upper.toInt()}",
-                        style = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
+                        style =
+                            TextStyle(
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum",
+                            ),
                         color = colors.text,
                     )
                 }
@@ -261,15 +280,24 @@ fun MethodScreen(data: PaceData) {
             )
             Spacer(Modifier.height(8.dp))
             SpeedBand.entries.forEach { band ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(5.dp).background(accentForBand(band), CircleShape))
-                    Spacer(Modifier.width(9.dp))
-                    Text(
-                        text = band.label,
-                        style = TextStyle(fontSize = 12.sp),
-                        color = colors.textDim,
-                        modifier = Modifier.weight(1f),
-                    )
+                val bandAccent = accentForBand(band)
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(bandAccent.copy(alpha = if (colors.isDark) 0.20f else 0.13f))
+                            .padding(horizontal = 8.dp, vertical = 2.5.dp),
+                    ) {
+                        Text(
+                            text = band.label,
+                            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                            color = colors.readableAccent(bandAccent),
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
                     Text(
                         text =
                             when (band) {
@@ -279,7 +307,12 @@ fun MethodScreen(data: PaceData) {
                                 SpeedBand.FAST -> "1.08–1.25"
                                 SpeedBand.VERY_FAST -> "1.25+"
                             },
-                        style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium),
+                        style =
+                            TextStyle(
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFeatureSettings = "tnum",
+                            ),
                         color = colors.text,
                     )
                 }
@@ -310,41 +343,64 @@ fun MethodScreen(data: PaceData) {
             GlassSurface(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                 shape = RoundedCornerShape(24.dp),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(0.dp),
             ) {
-                Text(
-                    text = source.name,
-                    style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
-                    color = colors.text,
-                )
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    text = source.detail,
-                    style = TextStyle(fontSize = 12.sp, lineHeight = 17.sp),
-                    color = colors.textDim,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = source.url,
-                    style = TextStyle(fontSize = 11.sp),
-                    color = colors.accent,
-                )
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                    Box(
+                        Modifier
+                            .width(4.dp)
+                            .fillMaxHeight()
+                            .background(colors.accent),
+                    )
+                    Column(Modifier.weight(1f).padding(16.dp)) {
+                        Text(
+                            text = source.name,
+                            style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
+                            color = colors.text,
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        Text(
+                            text = source.detail,
+                            style = TextStyle(fontSize = 12.sp, lineHeight = 17.sp),
+                            color = colors.textDim,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = source.url,
+                            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium),
+                            color = colors.readableAccent(),
+                        )
+                    }
+                }
             }
         }
 
         Spacer(Modifier.height(8.dp))
         SectionLabel("Known gaps")
         Spacer(Modifier.height(10.dp))
-        GapRow("COVID seasons", "Events cancelled in 2020 and 2021 have no reading for those editions.")
-        GapRow("Show courts only", "CPI covers the courts with Hawk-Eye, so early rounds on outer courts are unmeasured.")
-        if (data.reading("rolandgarros", data.latestSeason, Metric.SPEED) == null) {
-            GapRow(
-                "Roland Garros ${data.latestSeason}",
-                "No ace-based speed reading for the event in the current season's list.",
-            )
+        val gaps =
+            buildList {
+                add("COVID seasons" to "Events cancelled in 2020 and 2021 have no reading for those editions.")
+                add("Show courts only" to "CPI covers the courts with Hawk-Eye, so early rounds on outer courts are unmeasured.")
+                if (data.reading("rolandgarros", data.latestSeason, Metric.SPEED) == null) {
+                    add(
+                        "Roland Garros ${data.latestSeason}" to
+                            "No ace-based speed reading for the event in the current season's list.",
+                    )
+                }
+                add("Grand Slam history" to "CPI history for the majors is thin before 2016; the ace-based rating goes back to 1991.")
+                add("No altitude field" to "Altitude is stored for a few venues only, and neither metric adjusts for it.")
+            }
+        GlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(26.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+        ) {
+            gaps.forEachIndexed { index, (title, body) ->
+                GapRow(title, body)
+                if (index < gaps.lastIndex) HairLine()
+            }
         }
-        GapRow("Grand Slam history", "CPI history for the majors is thin before 2016; the ace-based rating goes back to 1991.")
-        GapRow("No altitude field", "Altitude is stored for a few venues only, and neither metric adjusts for it.")
 
         Spacer(Modifier.height(16.dp))
         GlassNote(
@@ -378,32 +434,47 @@ private fun MethodCard(
     GlassSurface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(0.dp),
     ) {
         var expanded by rememberSaveable { mutableStateOf(false) }
-        Row(
-            modifier =
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            Box(
                 Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clickable(role = Role.Button) { expanded = !expanded }
-                    .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
-                    .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.size(7.dp).background(accent, CircleShape))
-            Spacer(Modifier.width(9.dp))
-            Text(
-                text = title,
-                style = TextStyle(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
-                color = colors.text,
-                modifier = Modifier.weight(1f),
+                    .width(4.dp)
+                    .fillMaxHeight()
+                    .background(accent),
             )
-            Text(text = if (expanded) "▴" else "▾", color = colors.textDim)
-        }
-        if (expanded) {
-            Spacer(Modifier.height(10.dp))
-            content()
+            Column(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable(role = Role.Button) { expanded = !expanded }
+                            .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
+                            .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(7.dp).background(accent, CircleShape))
+                    Spacer(Modifier.width(9.dp))
+                    Text(
+                        text = title,
+                        style = TextStyle(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
+                        color = colors.text,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = if (expanded) "▴" else "▾",
+                        color = colors.readableAccent(accent),
+                    )
+                }
+                AnimatedVisibility(visible = expanded) {
+                    Column {
+                        Spacer(Modifier.height(10.dp))
+                        content()
+                    }
+                }
+            }
         }
     }
 }
@@ -421,7 +492,13 @@ private fun FormulaBox(text: String) {
     ) {
         Text(
             text = text,
-            style = TextStyle(fontSize = 12.5.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium),
+            style =
+                TextStyle(
+                    fontSize = 12.5.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontFeatureSettings = "tnum",
+                ),
             color = colors.text,
         )
     }
@@ -433,7 +510,7 @@ private fun GapRow(
     body: String,
 ) {
     val colors = PaceTheme.colors
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
         Box(
             Modifier
                 .padding(top = 6.dp)

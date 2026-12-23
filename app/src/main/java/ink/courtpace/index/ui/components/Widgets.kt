@@ -6,14 +6,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -37,12 +34,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ink.courtpace.index.core.analytics.PaceAnalytics
 import ink.courtpace.index.core.model.Metric
 import ink.courtpace.index.ui.glass.GlassChip
 import ink.courtpace.index.ui.theme.PaceTheme
+import ink.courtpace.index.ui.theme.readableAccent
 import kotlin.math.abs
 
 /** Two-option glass segmented control. */
@@ -156,12 +155,13 @@ fun DeltaBadge(
     }
     val meaningful = PaceAnalytics.isMeaningful(delta, metric)
     val up = delta > 0
-    val tint =
+    val rawTint =
         when {
             !meaningful -> colors.textFaint
             up -> Color(0xFF8B7BFF)
             else -> Color(0xFFE07A48)
         }
+    val tint = if (meaningful) colors.readableAccent(rawTint) else rawTint
     val text =
         when (metric) {
             Metric.CPI -> String.format(java.util.Locale.US, "%s%.1f", if (up) "+" else "−", abs(delta))
@@ -176,7 +176,7 @@ fun DeltaBadge(
         Spacer(Modifier.width(3.dp))
         Text(
             text = text,
-            style = TextStyle(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold),
+            style = TextStyle(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
             color = tint,
         )
     }
@@ -189,6 +189,7 @@ fun ValueBadge(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
+    val readable = PaceTheme.colors.readableAccent(color)
     Row(
         modifier
             .clip(CircleShape)
@@ -196,12 +197,12 @@ fun ValueBadge(
             .padding(horizontal = 9.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(5.dp).background(color, CircleShape))
+        Box(Modifier.size(5.dp).background(readable, CircleShape))
         Spacer(Modifier.width(5.dp))
         Text(
             text = text,
             style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
-            color = color,
+            color = readable,
         )
     }
 }
@@ -216,6 +217,7 @@ fun StatTile(
     modifier: Modifier = Modifier,
 ) {
     val colors = PaceTheme.colors
+    val readable = colors.readableAccent(color)
     Column(modifier) {
         Text(
             text = label.uppercase(),
@@ -223,20 +225,23 @@ fun StatTile(
                 TextStyle(
                     fontSize = 9.sp,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.1.sp,
+                    letterSpacing = 1.0.sp,
                 ),
             color = colors.textFaint,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(5.dp))
         Text(
             text = value,
             style =
                 TextStyle(
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.9).sp,
+                    fontFeatureSettings = "tnum",
                 ),
-            color = color,
+            color = readable,
         )
         if (caption != null) {
             Spacer(Modifier.height(2.dp))
@@ -245,6 +250,7 @@ fun StatTile(
                 style = TextStyle(fontSize = 10.5.sp),
                 color = colors.textDim,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

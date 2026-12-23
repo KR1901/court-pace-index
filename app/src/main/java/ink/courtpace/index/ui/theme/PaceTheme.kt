@@ -1,6 +1,5 @@
 package ink.courtpace.index.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -10,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -36,7 +36,56 @@ data class PaceColors(
     val glassTint: Color,
     val glassHighlight: Color,
     val danger: Color,
-)
+) {
+    val hairline: Color
+        get() = textFaint.copy(alpha = if (isDark) DARK_HAIRLINE_ALPHA else LIGHT_HAIRLINE_ALPHA)
+}
+
+private const val DARK_HAIRLINE_ALPHA = 0.16f
+private const val LIGHT_HAIRLINE_ALPHA = 0.14f
+private const val WCAG_AA_TEXT_CONTRAST = 4.5f
+private const val CONTRAST_RATIO_OFFSET = 0.05f
+private const val ACCENT_ADJUSTMENT_STEPS = 20
+
+/**
+ * Returns a WCAG AA contrast-safe foreground for use on light glass surfaces.
+ * Accents are darkened only as much as needed; dark mode keeps its original palette.
+ */
+fun PaceColors.readableAccent(color: Color = accent): Color {
+    val readable =
+        when {
+            isDark -> {
+                color
+            }
+
+            color.contrastRatioOn(Color.White) >= WCAG_AA_TEXT_CONTRAST -> {
+                color
+            }
+
+            else -> {
+                var low = 0f
+                var high = 1f
+                repeat(ACCENT_ADJUSTMENT_STEPS) {
+                    val scale = (low + high) / 2f
+                    val candidate = Color(color.red * scale, color.green * scale, color.blue * scale, color.alpha)
+                    if (candidate.contrastRatioOn(Color.White) >= WCAG_AA_TEXT_CONTRAST) {
+                        low = scale
+                    } else {
+                        high = scale
+                    }
+                }
+                Color(color.red * low, color.green * low, color.blue * low, color.alpha)
+            }
+        }
+    return readable
+}
+
+private fun Color.contrastRatioOn(background: Color): Float {
+    val foregroundLuminance = luminance()
+    val backgroundLuminance = background.luminance()
+    return (maxOf(foregroundLuminance, backgroundLuminance) + CONTRAST_RATIO_OFFSET) /
+        (minOf(foregroundLuminance, backgroundLuminance) + CONTRAST_RATIO_OFFSET)
+}
 
 fun accentFor(category: PaceCategory): Color =
     when (category) {

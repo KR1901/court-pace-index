@@ -1,6 +1,10 @@
 package ink.courtpace.index.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,10 +22,13 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,8 +40,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,6 +66,7 @@ import ink.courtpace.index.ui.glass.GlassSurface
 import ink.courtpace.index.ui.glass.HairLine
 import ink.courtpace.index.ui.glass.LocalTabBarInset
 import ink.courtpace.index.ui.theme.PaceTheme
+import ink.courtpace.index.ui.theme.readableAccent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -130,6 +143,9 @@ fun PlayerStatsScreen(
     liveError: String? = null,
 ) {
     val colors = PaceTheme.colors
+    val activeTint = colors.readableAccent()
+    val chipBg = Color.White.copy(alpha = if (colors.isDark) 0.07f else 0.62f)
+    val chipBorder = Color.White.copy(alpha = if (colors.isDark) 0.14f else 0.90f)
     val years =
         remember(asset) {
             asset.players
@@ -153,6 +169,7 @@ fun PlayerStatsScreen(
     var heightSort by remember { mutableStateOf<PlayerRankingMetric?>(null) }
     var showSyncDetails by remember { mutableStateOf(false) }
     var showCohortDetails by remember { mutableStateOf(false) }
+    var showMethodInfo by remember { mutableStateOf(false) }
 
     val rankingRows =
         remember(asset, year, surface, metric, minimumGames) {
@@ -207,19 +224,57 @@ fun PlayerStatsScreen(
                 end = 20.dp,
                 bottom = LocalTabBarInset.current,
             ),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Text(
                         text = "Players",
                         modifier = Modifier.weight(1f),
                         style = TextStyle(fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold),
                         color = colors.text,
                     )
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(if (showMethodInfo) colors.accentSoft else chipBg, CircleShape)
+                                .border(1.dp, if (showMethodInfo) activeTint else chipBorder, CircleShape)
+                                .clickable(role = Role.Button) { showMethodInfo = !showMethodInfo },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "i",
+                            style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                            color = if (showMethodInfo) activeTint else colors.textDim,
+                        )
+                    }
                     FilterMenu(label = year.toString(), options = years, optionLabel = { it.toString() }) { year = it }
                 }
+
+                AnimatedVisibility(visible = showMethodInfo) {
+                    GlassNote(
+                        text =
+                            if (mode == PlayerStatsMode.RANKINGS) {
+                                "Rankings cover ATP Tour and Davis Cup singles. Qualified players receive ranks; " +
+                                    "those below $minimumGames relevant games stay visible, unranked. Combined is H+B: Hold% plus Break%."
+                            } else if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
+                                "Groups under 10 players are small samples. Group percentages are pooled from all eligible games, " +
+                                    "including ATP Tour main-draw, Challenger main-draw, and Tour qualifying singles. " +
+                                    "Missing values are not imputed."
+                            } else {
+                                "Groups under 10 players are small samples. Group percentages are pooled from all eligible games " +
+                                    "in completed ATP Tour main-draw singles matches only. Missing values are not imputed."
+                            },
+                    )
+                }
+
                 // Sync state only describes the live season, so archive years do not show it.
                 if (year == asset.meta.lastSeason) {
                     val summary =
@@ -234,8 +289,8 @@ fun PlayerStatsScreen(
                             Modifier
                                 .fillMaxWidth()
                                 .clickable(role = Role.Button) { showSyncDetails = !showSyncDetails }
-                                .padding(vertical = 8.dp),
-                        style = TextStyle(fontSize = 11.sp),
+                                .padding(vertical = 4.dp),
+                        style = TextStyle(fontSize = 11.sp, fontFeatureSettings = "tnum"),
                         color = colors.textDim,
                     )
                     if (showSyncDetails) {
@@ -257,20 +312,12 @@ fun PlayerStatsScreen(
                         )
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GlassChip(
-                        text = "Rankings",
-                        selected = mode == PlayerStatsMode.RANKINGS,
-                        onClick = { mode = PlayerStatsMode.RANKINGS },
-                        selectionRole = Role.RadioButton,
-                    )
-                    GlassChip(
-                        text = "Height groups",
-                        selected = mode == PlayerStatsMode.HEIGHT_GROUPS,
-                        onClick = { mode = PlayerStatsMode.HEIGHT_GROUPS },
-                        selectionRole = Role.RadioButton,
-                    )
-                }
+
+                PlayerModeSegmentedControl(
+                    selected = mode,
+                    onSelect = { mode = it },
+                )
+
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -329,31 +376,28 @@ fun PlayerStatsScreen(
 
         if (mode == PlayerStatsMode.RANKINGS) {
             item {
-                OutlinedTextField(
+                GlassSearchField(
                     value = search,
                     onValueChange = { search = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    shape = RoundedCornerShape(18.dp),
-                    label = { Text("Search all players") },
-                    placeholder = { Text("Player name, country or ID") },
-                    textStyle = TextStyle(fontSize = 14.sp),
+                    placeholder = "Search player name, country or ID…",
                 )
             }
 
             item {
                 val ranked = visibleRows.count { it.rank != null }
-                Text(
-                    text =
-                        if (search.isBlank()) {
-                            ranked.toString() + " ranked · " + (visibleRows.size - ranked) + " unranked · tap a row for details"
-                        } else {
-                            visibleRows.size.toString() + " matching players · search covers the full archive"
-                        },
-                    style = TextStyle(fontSize = 11.5.sp),
-                    color = colors.textDim,
-                )
-                StatsHeader(first = "Player", selected = metric) { metric = it }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text =
+                            if (search.isBlank()) {
+                                ranked.toString() + " ranked · " + (visibleRows.size - ranked) + " unranked · tap a row for details"
+                            } else {
+                                visibleRows.size.toString() + " matching players · search covers the full archive"
+                            },
+                        style = TextStyle(fontSize = 11.5.sp, fontFeatureSettings = "tnum"),
+                        color = colors.textDim,
+                    )
+                    StatsHeader(first = "Player", selected = metric) { metric = it }
+                }
             }
 
             if (visibleRows.isEmpty()) {
@@ -371,17 +415,6 @@ fun PlayerStatsScreen(
                 items(visibleRows, key = { it.player.id }) { row ->
                     PlayerRankingItem(row = row, metric = metric)
                 }
-            }
-
-            item {
-                GlassNote(
-                    text =
-                        "Rankings cover ATP Tour and Davis Cup singles. " +
-                            "Qualified players receive ranks; those below " +
-                            minimumGames +
-                            " relevant games stay visible, unranked. " +
-                            "Combined is H+B: Hold% plus Break%.",
-                )
             }
         } else {
             val byHeight = heightResult.groups.sortedBy { it.minCm ?: 0 }
@@ -446,13 +479,13 @@ fun PlayerStatsScreen(
                             Modifier
                                 .fillMaxWidth()
                                 .clickable(role = Role.Button) { showCohortDetails = !showCohortDetails }
-                                .padding(vertical = 8.dp),
-                        style = TextStyle(fontSize = 11.5.sp),
+                                .padding(vertical = 6.dp),
+                        style = TextStyle(fontSize = 11.5.sp, fontFeatureSettings = "tnum"),
                         color = colors.textDim,
                     )
                     Text(
                         text = heightResult.heightKnown.toString() + " heights known · " + heightResult.unassignedHeight + " unassigned",
-                        style = TextStyle(fontSize = 11.5.sp),
+                        style = TextStyle(fontSize = 11.5.sp, fontFeatureSettings = "tnum"),
                         color = colors.textDim,
                     )
                 }
@@ -590,24 +623,6 @@ fun PlayerStatsScreen(
                 items(shownGroups, key = { it.id }) { group ->
                     HeightGroupRow(group = group, selected = heightSort)
                 }
-                item {
-                    GlassNote(
-                        text =
-                            if (heightMatchScope == HeightGroupMatchScope.ALL_ATP_LEVELS) {
-                                "Groups under 10 players are small samples. " +
-                                    "Group percentages are pooled from all eligible games in the group, " +
-                                    "not averaged across player percentages. " +
-                                    "Results include completed ATP Tour main-draw, ATP Challenger main-draw and ATP Tour " +
-                                    "qualifying singles matches. Missing heights and missing match statistics are not imputed."
-                            } else {
-                                "Groups under 10 players are small samples. " +
-                                    "Group percentages are pooled from all eligible games in the group, " +
-                                    "not averaged across player percentages. " +
-                                    "Results show completed ATP Tour main-draw singles matches only. " +
-                                    "Missing heights and missing match statistics are not imputed."
-                            },
-                    )
-                }
             } else {
                 item {
                     EmptyPlayerStats(
@@ -620,7 +635,7 @@ fun PlayerStatsScreen(
         }
 
         item {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = "SOURCE · " + asset.meta.source + " · PERSONAL NON-COMMERCIAL RESEARCH",
                 style = TextStyle(fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp),
@@ -638,6 +653,117 @@ fun PlayerStatsScreen(
 }
 
 private enum class PlayerStatsMode { RANKINGS, HEIGHT_GROUPS }
+
+@Composable
+private fun PlayerModeSegmentedControl(
+    selected: PlayerStatsMode,
+    onSelect: (PlayerStatsMode) -> Unit,
+) {
+    val colors = PaceTheme.colors
+    val chipBg = Color.White.copy(alpha = if (colors.isDark) 0.07f else 0.62f)
+    val chipBorder = Color.White.copy(alpha = if (colors.isDark) 0.14f else 0.90f)
+    val options =
+        listOf(
+            PlayerStatsMode.RANKINGS to "Rankings",
+            PlayerStatsMode.HEIGHT_GROUPS to "Height groups",
+        )
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(CircleShape)
+                .background(chipBg, CircleShape)
+                .border(1.dp, chipBorder, CircleShape)
+                .padding(3.dp)
+                .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        options.forEach { (mode, label) ->
+            val active = mode == selected
+            val fill by animateColorAsState(
+                targetValue = if (active) colors.accentSoft else Color.Transparent,
+                animationSpec = tween(200),
+                label = "playerModeFill",
+            )
+            Box(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clip(CircleShape)
+                        .background(fill, CircleShape)
+                        .selectable(
+                            selected = active,
+                            role = Role.RadioButton,
+                            onClick = { onSelect(mode) },
+                        ).padding(vertical = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label,
+                    style = TextStyle(fontSize = 12.5.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium),
+                    color = if (active) colors.text else colors.textDim,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GlassSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+) {
+    val colors = PaceTheme.colors
+    val shape = RoundedCornerShape(16.dp)
+    val bg = Color.White.copy(alpha = if (colors.isDark) 0.07f else 0.68f)
+    val border = Color.White.copy(alpha = if (colors.isDark) 0.14f else 0.90f)
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(bg, shape)
+                .border(1.dp, border, shape)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(modifier = Modifier.weight(1f)) {
+            if (value.isEmpty()) {
+                Text(
+                    text = placeholder,
+                    style = TextStyle(fontSize = 13.sp),
+                    color = colors.textFaint,
+                )
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = TextStyle(fontSize = 13.5.sp, color = colors.text),
+                cursorBrush = SolidColor(colors.readableAccent()),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .semantics {
+                            contentDescription = "Search players by name, country or ID"
+                        },
+            )
+        }
+        if (value.isNotEmpty()) {
+            Text(
+                text = "Clear",
+                style = TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold),
+                color = colors.textDim,
+                modifier =
+                    Modifier
+                        .semantics { contentDescription = "Clear player search" }
+                        .clickable(role = Role.Button) { onValueChange("") },
+            )
+        }
+    }
+}
 
 private fun sampleLabel(games: Int): String = if (games == 0) "No minimum" else games.toString() + "+ games"
 

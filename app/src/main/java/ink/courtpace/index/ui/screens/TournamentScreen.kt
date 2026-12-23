@@ -5,9 +5,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,6 +41,8 @@ import ink.courtpace.index.core.model.SideRatioDiagnostic
 import ink.courtpace.index.core.model.Tournament
 import ink.courtpace.index.ui.components.ChartPoint
 import ink.courtpace.index.ui.components.ChartSeries
+import ink.courtpace.index.ui.components.DotKey
+import ink.courtpace.index.ui.components.DumbbellRow
 import ink.courtpace.index.ui.components.LineChart
 import ink.courtpace.index.ui.components.SourceLine
 import ink.courtpace.index.ui.components.StatTile
@@ -51,6 +55,7 @@ import ink.courtpace.index.ui.glass.SectionLabel
 import ink.courtpace.index.ui.glass.StatRow
 import ink.courtpace.index.ui.theme.PaceTheme
 import ink.courtpace.index.ui.theme.accentForSurface
+import ink.courtpace.index.ui.theme.readableAccent
 
 @Composable
 fun TournamentScreen(
@@ -72,6 +77,7 @@ fun TournamentScreen(
     val shownCpi = cpi ?: latestCpiSeason?.let { data.value(tournament.id, it, Metric.CPI) }
     val shownCpiSeason = if (cpi != null) season else latestCpiSeason
     val accent = accentForSurface(tournament.surface)
+    val readableSurfaceAccent = colors.readableAccent(accent)
 
     val cpiPoints =
         data
@@ -110,11 +116,28 @@ fun TournamentScreen(
             }
             Spacer(Modifier.width(14.dp))
             Column {
-                Text(
-                    text = "${tournament.level.label.uppercase()} · ${tournament.surfaceLabel.uppercase()}",
-                    style = TextStyle(fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp),
-                    color = colors.textFaint,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = tournament.level.label.uppercase(),
+                        style = TextStyle(fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp),
+                        color = colors.textFaint,
+                    )
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(accent.copy(alpha = if (colors.isDark) 0.22f else 0.14f))
+                            .padding(horizontal = 6.dp, vertical = 1.5.dp),
+                    ) {
+                        Text(
+                            text = tournament.surfaceLabel.uppercase(),
+                            style = TextStyle(fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp),
+                            color = readableSurfaceAccent,
+                        )
+                    }
+                }
                 Spacer(Modifier.height(3.dp))
                 Text(
                     text = tournament.name,
@@ -134,149 +157,184 @@ fun TournamentScreen(
             GlassSurface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(30.dp),
-                contentPadding = PaddingValues(20.dp),
+                contentPadding = PaddingValues(0.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(7.dp).background(accent, CircleShape))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "${tournament.location} · ${tournament.setting}",
-                        style = TextStyle(fontSize = 12.sp),
-                        color = colors.textDim,
-                        modifier = Modifier.weight(1f),
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                    Box(
+                        Modifier
+                            .width(4.dp)
+                            .fillMaxHeight()
+                            .background(accent),
                     )
-                    if (tournament.altitudeM != null) {
-                        ValueBadge(text = "${tournament.altitudeM} m", color = colors.textFaint)
+                    Column(Modifier.weight(1f).padding(20.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(7.dp).background(accent, CircleShape))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "${tournament.location} · ${tournament.setting}",
+                                style = TextStyle(fontSize = 12.sp),
+                                color = colors.textDim,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (tournament.altitudeM != null) {
+                                ValueBadge(text = "${tournament.altitudeM} m", color = accent)
+                            }
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        val hasCpiTile = shownCpi != null
+                        val hasSpeedTile = speed != null
+                        val hasPublishedTile = publishedSpeed != null && speedSource != "tennisabstract"
+                        if (hasCpiTile || hasSpeedTile || hasPublishedTile) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                if (shownCpi != null) {
+                                    StatTile(
+                                        label = "CPI ${shownCpiSeason ?: ""}",
+                                        value = PaceAnalytics.format(shownCpi, Metric.CPI),
+                                        caption = PaceAnalytics.category(shownCpi).label,
+                                        color = accentForValue(shownCpi, Metric.CPI),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                if (hasCpiTile && (hasSpeedTile || hasPublishedTile)) {
+                                    Box(
+                                        Modifier
+                                            .width(1.dp)
+                                            .height(44.dp)
+                                            .background(colors.hairline),
+                                    )
+                                }
+                                if (speed != null) {
+                                    StatTile(
+                                        label = "Speed $season",
+                                        value = PaceAnalytics.format(speed, Metric.SPEED),
+                                        caption =
+                                            when (speedSource) {
+                                                "live" -> "Live · calibrated"
+                                                "computed" -> "Calibrated"
+                                                else -> "Tennis Abstract"
+                                            },
+                                        color = accentForValue(speed, Metric.SPEED),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                if (hasSpeedTile && hasPublishedTile) {
+                                    Box(
+                                        Modifier
+                                            .width(1.dp)
+                                            .height(44.dp)
+                                            .background(colors.hairline),
+                                    )
+                                }
+                                if (publishedSpeed != null && speedSource != "tennisabstract") {
+                                    StatTile(
+                                        label = "TA $season",
+                                        value = PaceAnalytics.format(publishedSpeed, Metric.SPEED),
+                                        caption = "Published reference",
+                                        color = colors.textDim,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                        }
+                        if (calculationDiagnostics != null) {
+                            Expandable("How this rating was calculated") {
+                                CalculationDiagnosticsContent(
+                                    diagnostics = calculationDiagnostics,
+                                    liveAceRating = liveAceRating,
+                                )
+                            }
+                        } else if (speed != null && speedSource == "tennisabstract") {
+                            Spacer(Modifier.height(14.dp))
+                            SectionLabel("Calculation diagnostics unavailable")
+                            Spacer(Modifier.height(8.dp))
+                            GlassNote(
+                                "This is a published Tennis Abstract reference only. No calibrated event-side " +
+                                    "calculation is archived for this tournament-season, so player-adjusted side ratios " +
+                                    "cannot be reconstructed from the published rating alone.",
+                            )
+                        } else if (speed != null && speedSource == "computed") {
+                            Spacer(Modifier.height(14.dp))
+                            SectionLabel("Calculation diagnostics")
+                            GlassNote(
+                                "The rating is available, but this dataset revision does not yet contain its archived " +
+                                    "side-level diagnostics. Refresh the published dataset to load the complete detail.",
+                            )
+                        }
+                        if (
+                            speed != null &&
+                            speedSource == "computed" &&
+                            seasonReading?.adjustedServerSides != null &&
+                            seasonReading.adjustedServerSides in 1 until PaceAnalytics.STABLE_SPEED_SAMPLE_SERVER_SIDES
+                        ) {
+                            Spacer(Modifier.height(10.dp))
+                            GlassNote(
+                                "Small-sample CALC: ${seasonReading.matches ?: "?"} completed matches · " +
+                                    "${seasonReading.adjustedServerSides} adjusted server sides. " +
+                                    "This event is included in the ranking; small samples carry wider uncertainty.",
+                            )
+                        }
+                        if (tournament.id == "nextgen" && speed != null && speedSource == "computed") {
+                            Spacer(Modifier.height(10.dp))
+                            GlassNote(
+                                "Format-specific CALC: Next Gen uses short sets and no-ad scoring. Its matches are " +
+                                    "rated against standard ATP player profiles and the standard ATP season anchor, " +
+                                    "but do not train those profiles or set that anchor. The untrimmed value is shown; " +
+                                    "interpret it separately from standard-format events.",
+                            )
+                        }
+                        if (speed != null && seasonReading?.speedCiLow != null && seasonReading.speedCiHigh != null) {
+                            Spacer(Modifier.height(10.dp))
+                            GlassNote(
+                                "95% match-cluster interval: " +
+                                    String.format(
+                                        java.util.Locale.US,
+                                        "%.2f–%.2f",
+                                        seasonReading.speedCiLow,
+                                        seasonReading.speedCiHigh,
+                                    ) +
+                                    " · ${seasonReading.adjustedServerSides ?: "?"} eligible server sides. Whole matches are resampled; " +
+                                    "fitted player profiles and the season normaliser are held fixed.",
+                            )
+                        }
+                        if (seasonReading?.provisionalSpeed != null &&
+                            seasonReading.provisionalCiLow != null && seasonReading.provisionalCiHigh != null
+                        ) {
+                            Spacer(Modifier.height(10.dp))
+                            GlassNote(
+                                "Stored provisional CALC: " +
+                                    String.format(java.util.Locale.US, "%.2f", seasonReading.provisionalSpeed) +
+                                    " · 95% match-cluster interval " +
+                                    String.format(
+                                        java.util.Locale.US,
+                                        "%.2f–%.2f",
+                                        seasonReading.provisionalCiLow,
+                                        seasonReading.provisionalCiHigh,
+                                    ) +
+                                    " · ${seasonReading.provisionalMatches ?: "?"} matches / " +
+                                    "${seasonReading.provisionalServerSides ?: "?"} eligible server sides. " +
+                                    "This row predates the current no-minimum CALC eligibility rule; refresh the dataset to promote it.",
+                            )
+                        }
+                        if (shownCpi == null && speed == null && seasonReading?.provisionalSpeed == null) {
+                            Text(
+                                text = "No reading for $season.",
+                                style = TextStyle(fontSize = 13.sp),
+                                color = colors.textDim,
+                            )
+                        }
+                        if (tournament.altitudeM != null) {
+                            Spacer(Modifier.height(12.dp))
+                            GlassNote(
+                                "At ${tournament.altitudeM} m the ball travels through thinner air, so the court " +
+                                    "plays faster than its surface reading alone suggests. CPI has no altitude " +
+                                    "adjustment; the ace-based rating partly absorbs it.",
+                            )
+                        }
                     }
-                }
-                Spacer(Modifier.height(14.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (shownCpi != null) {
-                        StatTile(
-                            label = "CPI ${shownCpiSeason ?: ""}",
-                            value = PaceAnalytics.format(shownCpi, Metric.CPI),
-                            caption = PaceAnalytics.category(shownCpi).label,
-                            color = accentForValue(shownCpi, Metric.CPI),
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    if (speed != null) {
-                        StatTile(
-                            label = "Speed $season",
-                            value = PaceAnalytics.format(speed, Metric.SPEED),
-                            caption =
-                                when (speedSource) {
-                                    "live" -> "Live · calibrated"
-                                    "computed" -> "Calibrated"
-                                    else -> "Tennis Abstract"
-                                },
-                            color = accentForValue(speed, Metric.SPEED),
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    if (publishedSpeed != null && speedSource != "tennisabstract") {
-                        StatTile(
-                            label = "TA $season",
-                            value = PaceAnalytics.format(publishedSpeed, Metric.SPEED),
-                            caption = "Published reference",
-                            color = colors.textDim,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-                if (calculationDiagnostics != null) {
-                    Expandable("How this rating was calculated") {
-                        CalculationDiagnosticsContent(
-                            diagnostics = calculationDiagnostics,
-                            liveAceRating = liveAceRating,
-                        )
-                    }
-                } else if (speed != null && speedSource == "tennisabstract") {
-                    Spacer(Modifier.height(14.dp))
-                    SectionLabel("Calculation diagnostics unavailable")
-                    Spacer(Modifier.height(8.dp))
-                    GlassNote(
-                        "This is a published Tennis Abstract reference only. No calibrated event-side " +
-                            "calculation is archived for this tournament-season, so player-adjusted side ratios " +
-                            "cannot be reconstructed from the published rating alone.",
-                    )
-                } else if (speed != null && speedSource == "computed") {
-                    Spacer(Modifier.height(14.dp))
-                    SectionLabel("Calculation diagnostics")
-                    GlassNote(
-                        "The rating is available, but this dataset revision does not yet contain its archived " +
-                            "side-level diagnostics. Refresh the published dataset to load the complete detail.",
-                    )
-                }
-                if (
-                    speed != null &&
-                    speedSource == "computed" &&
-                    seasonReading?.adjustedServerSides != null &&
-                    seasonReading.adjustedServerSides in 1 until PaceAnalytics.STABLE_SPEED_SAMPLE_SERVER_SIDES
-                ) {
-                    Spacer(Modifier.height(10.dp))
-                    GlassNote(
-                        "Small-sample CALC: ${seasonReading.matches ?: "?"} completed matches · " +
-                            "${seasonReading.adjustedServerSides} adjusted server sides. " +
-                            "This event is included in the ranking; small samples carry wider uncertainty.",
-                    )
-                }
-                if (tournament.id == "nextgen" && speed != null && speedSource == "computed") {
-                    Spacer(Modifier.height(10.dp))
-                    GlassNote(
-                        "Format-specific CALC: Next Gen uses short sets and no-ad scoring. Its matches are " +
-                            "rated against standard ATP player profiles and the standard ATP season anchor, " +
-                            "but do not train those profiles or set that anchor. The untrimmed value is shown; " +
-                            "interpret it separately from standard-format events.",
-                    )
-                }
-                if (speed != null && seasonReading?.speedCiLow != null && seasonReading.speedCiHigh != null) {
-                    Spacer(Modifier.height(10.dp))
-                    GlassNote(
-                        "95% match-cluster interval: " +
-                            String.format(
-                                java.util.Locale.US,
-                                "%.2f–%.2f",
-                                seasonReading.speedCiLow,
-                                seasonReading.speedCiHigh,
-                            ) +
-                            " · ${seasonReading.adjustedServerSides ?: "?"} eligible server sides. Whole matches are resampled; " +
-                            "fitted player profiles and the season normaliser are held fixed.",
-                    )
-                }
-                if (seasonReading?.provisionalSpeed != null &&
-                    seasonReading.provisionalCiLow != null && seasonReading.provisionalCiHigh != null
-                ) {
-                    Spacer(Modifier.height(10.dp))
-                    GlassNote(
-                        "Stored provisional CALC: " +
-                            String.format(java.util.Locale.US, "%.2f", seasonReading.provisionalSpeed) +
-                            " · 95% match-cluster interval " +
-                            String.format(
-                                java.util.Locale.US,
-                                "%.2f–%.2f",
-                                seasonReading.provisionalCiLow,
-                                seasonReading.provisionalCiHigh,
-                            ) +
-                            " · ${seasonReading.provisionalMatches ?: "?"} matches / " +
-                            "${seasonReading.provisionalServerSides ?: "?"} eligible server sides. " +
-                            "This row predates the current no-minimum CALC eligibility rule; refresh the dataset to promote it.",
-                    )
-                }
-                if (shownCpi == null && speed == null && seasonReading?.provisionalSpeed == null) {
-                    Text(
-                        text = "No reading for $season.",
-                        style = TextStyle(fontSize = 13.sp),
-                        color = colors.textDim,
-                    )
-                }
-                if (tournament.altitudeM != null) {
-                    Spacer(Modifier.height(12.dp))
-                    GlassNote(
-                        "At ${tournament.altitudeM} m the ball travels through thinner air, so the court " +
-                            "plays faster than its surface reading alone suggests. CPI has no altitude " +
-                            "adjustment; the ace-based rating partly absorbs it.",
-                    )
                 }
             }
 
@@ -291,7 +349,7 @@ fun TournamentScreen(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = "${cpiPoints.size} readings, ${cpiPoints.first().x.toInt()}–${cpiPoints.last().x.toInt()}",
-                        style = TextStyle(fontSize = 11.5.sp),
+                        style = TextStyle(fontSize = 11.5.sp, fontFeatureSettings = "tnum"),
                         color = colors.textFaint,
                     )
                     Spacer(Modifier.height(14.dp))
@@ -320,7 +378,7 @@ fun TournamentScreen(
             GlassSurface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(28.dp),
-                contentPadding = PaddingValues(20.dp),
+                contentPadding = PaddingValues(18.dp),
             ) {
                 SectionLabel("By season · tap an edition")
                 Spacer(Modifier.height(10.dp))
@@ -329,21 +387,39 @@ fun TournamentScreen(
                     Text("No readings.", style = TextStyle(fontSize = 13.sp), color = colors.textDim)
                 } else {
                     readings.forEachIndexed { index, reading ->
+                        val isSelectedSeason = reading.season == season
+                        val rowBadgeAccent =
+                            when {
+                                reading.cpi != null -> accentForValue(reading.cpi, Metric.CPI)
+                                reading.speed != null -> accentForValue(reading.speed, Metric.SPEED)
+                                reading.provisionalSpeed != null -> accentForValue(reading.provisionalSpeed, Metric.SPEED)
+                                else -> colors.textFaint
+                            }
                         Row(
                             Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (reading.season == season) Color.White.copy(alpha = 0.055f) else Color.Transparent)
-                                .clickable(onClickLabel = "Open ${reading.season} diagnostics", role = Role.Button) {
+                                .background(
+                                    if (isSelectedSeason) {
+                                        accent.copy(alpha = if (colors.isDark) 0.16f else 0.12f)
+                                    } else {
+                                        Color.Transparent
+                                    },
+                                ).clickable(onClickLabel = "Open ${reading.season} diagnostics", role = Role.Button) {
                                     onSelectSeason(reading.season)
-                                }.padding(vertical = 6.dp),
+                                }.padding(horizontal = 8.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 text = reading.season.toString(),
-                                style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium),
-                                color = colors.textDim,
-                                modifier = Modifier.width(52.dp),
+                                style =
+                                    TextStyle(
+                                        fontSize = 13.sp,
+                                        fontWeight = if (isSelectedSeason) FontWeight.Bold else FontWeight.Medium,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                color = if (isSelectedSeason) readableSurfaceAccent else colors.textDim,
+                                modifier = Modifier.width(48.dp),
                             )
                             Row(Modifier.width(96.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(
@@ -352,23 +428,35 @@ fun TournamentScreen(
                                             ?: reading.speed?.let { PaceAnalytics.format(it, Metric.SPEED) }
                                             ?: reading.provisionalSpeed?.let { PaceAnalytics.format(it, Metric.SPEED) }
                                             ?: "–",
-                                    style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                                    style =
+                                        TextStyle(
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontFeatureSettings = "tnum",
+                                        ),
                                     color = colors.text,
                                 )
                                 Spacer(Modifier.width(5.dp))
                                 // CPI and speed are different scales; never let the reader
                                 // assume a bare number is the same thing.
-                                Text(
-                                    text =
-                                        when {
-                                            reading.cpi != null -> "CPI"
-                                            reading.speed != null -> "SPD"
-                                            reading.provisionalSpeed != null -> "PROV"
-                                            else -> "–"
-                                        },
-                                    style = TextStyle(fontSize = 8.5.sp, fontWeight = FontWeight.SemiBold),
-                                    color = colors.textFaint,
-                                )
+                                Box(
+                                    Modifier
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(rowBadgeAccent.copy(alpha = if (colors.isDark) 0.20f else 0.13f))
+                                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                                ) {
+                                    Text(
+                                        text =
+                                            when {
+                                                reading.cpi != null -> "CPI"
+                                                reading.speed != null -> "SPD"
+                                                reading.provisionalSpeed != null -> "PROV"
+                                                else -> "–"
+                                            },
+                                        style = TextStyle(fontSize = 8.sp, fontWeight = FontWeight.Bold),
+                                        color = colors.readableAccent(rowBadgeAccent),
+                                    )
+                                }
                             }
                             Text(
                                 text =
@@ -417,7 +505,7 @@ fun TournamentScreen(
                             reading.ace?.let {
                                 Text(
                                     text = "${String.format(java.util.Locale.US, "%.1f", it)}% aces",
-                                    style = TextStyle(fontSize = 10.5.sp),
+                                    style = TextStyle(fontSize = 10.5.sp, fontFeatureSettings = "tnum"),
                                     color = colors.textFaint,
                                 )
                             }
@@ -444,6 +532,20 @@ fun TournamentScreen(
                 ) {
                     SectionLabel("The two metrics")
                     Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        DotKey("CPI", metricAccent(divergence.cpi, Metric.CPI))
+                        DotKey("Speed", metricAccent(divergence.speed, Metric.SPEED))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    DumbbellRow(
+                        label = tournament.name,
+                        leftPercentile = divergence.cpiPercentile.toFloat(),
+                        rightPercentile = divergence.speedPercentile.toFloat(),
+                        leftColor = metricAccent(divergence.cpi, Metric.CPI),
+                        rightColor = metricAccent(divergence.speed, Metric.SPEED),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    HairLine()
                     StatRow("CPI percentile", "${(divergence.cpiPercentile * 100).toInt()}th")
                     HairLine()
                     StatRow("Ace-rate percentile", "${(divergence.speedPercentile * 100).toInt()}th")
@@ -465,7 +567,8 @@ fun TournamentScreen(
             Spacer(Modifier.height(16.dp))
             SourceLine(
                 "CPI: courtspeed.com, centre-court readings from ATP / Tennis TV broadcast data. " +
-                    "Speed: calibrated server/returner-adjusted calculation where available, with published Tennis Abstract values retained as references or labelled fallbacks.",
+                    "Speed: calibrated server/returner-adjusted calculation where available, " +
+                    "with published Tennis Abstract values retained as references or labelled fallbacks.",
             )
             Spacer(Modifier.height(LocalTabBarInset.current))
         }
@@ -628,12 +731,12 @@ private fun CalculationDiagnosticsContent(
                             "%.2f",
                             side.expectedAces,
                         )} expected · ${side.servicePoints} service points",
-                        style = TextStyle(fontSize = 10.sp),
+                        style = TextStyle(fontSize = 10.sp, fontFeatureSettings = "tnum"),
                         color = colors.textDim,
                     )
                     Text(
                         text = String.format(java.util.Locale.US, "%.2f×", side.actualExpectedRatio),
-                        style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
+                        style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
                         color = colors.text,
                     )
                 }
