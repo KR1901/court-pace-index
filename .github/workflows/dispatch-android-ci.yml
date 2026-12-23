@@ -1,0 +1,20 @@
+name: Dispatch Android CI for UX branch
+
+on:
+  push:
+    branches:
+      - ux/interactive-navigation-refresh-share-20261223
+    paths:
+      - ci-trigger-20261223
+
+permissions:
+  actions: write
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch canonical Android CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run android.yml --ref ux/interactive-navigation-refresh-share-20261223
