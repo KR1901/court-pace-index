@@ -115,6 +115,8 @@ internal fun StatsRow(
     selected: PlayerRankingMetric?,
     details: String,
     ioc: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
     val rank = lead?.toIntOrNull()
     val isTopThree = rank != null && rank in 1..TOP_THREE_RANK_LIMIT
@@ -151,7 +153,12 @@ internal fun StatsRow(
                 selected = selected,
             )
         }
-        PlayerStatsDetails(expanded = expanded, details = details)
+        PlayerStatsDetails(
+            expanded = expanded,
+            details = details,
+            actionLabel = actionLabel,
+            onAction = onAction,
+        )
     }
 }
 
@@ -268,6 +275,8 @@ private fun PlayerStatsMetricValues(
 private fun PlayerStatsDetails(
     expanded: Boolean,
     details: String,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
     val colors = PaceTheme.colors
     AnimatedVisibility(visible = expanded) {
@@ -289,6 +298,25 @@ private fun PlayerStatsDetails(
                 style = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum"),
                 color = colors.textDim,
             )
+            if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    Text(
+                        text = actionLabel,
+                        style = TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold),
+                        color = colors.readableAccent(),
+                        modifier =
+                            Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.accent.copy(alpha = if (colors.isDark) 0.18f else 0.13f))
+                                .clickable(role = Role.Button) { onAction() }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
+            }
         }
     }
 }

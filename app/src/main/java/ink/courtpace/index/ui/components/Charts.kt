@@ -1,23 +1,39 @@
 package ink.courtpace.index.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -26,6 +42,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ink.courtpace.index.ui.theme.PaceTheme
+import ink.courtpace.index.ui.theme.readableAccent
+import kotlin.math.abs
 
 data class ChartPoint(
     val x: Float,
@@ -93,10 +111,11 @@ internal fun lineChartDescription(
 }
 
 /**
- * Line chart with a fixed y-axis on the left and season labels underneath. Missing seasons
- * are drawn as gaps rather than joined up, because a straight line across a COVID year
- * would be an invented reading.
+ * Line chart with a fixed y-axis on the left, season labels underneath, and interactive tap/drag
+ * scrubbing to inspect exact season values. Missing seasons are drawn as gaps rather than joined
+ * up, because a straight line across a COVID year would be an invented reading.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LineChart(
     series: List<ChartSeries>,
@@ -114,7 +133,99 @@ fun LineChart(
     val axisWidth = 38.dp
     val ticks = niceTicks(yRange, yTicks)
     val chartDescription = lineChartDescription(series, xLabel, yLabel, referenceLabel)
+    val allXValues =
+        remember(series) {
+            series
+                .flatMap { it.points }
+                .map { it.x }
+                .filter { it.isFinite() }
+                .distinct()
+                .sorted()
+        }
+    var selectedX by remember(series, xRange) { mutableStateOf<Float?>(null) }
+
+    fun nearestXForOffset(
+        offsetX: Float,
+        width: Float,
+    ): Float? {
+        if (allXValues.isEmpty() || width <= 0f) return null
+        val spanX = (xRange.endInclusive - xRange.start).let { if (it > 0f) it else 1f }
+        val fraction = (offsetX / width).coerceIn(0f, 1f)
+        val rawX = xRange.start + fraction * spanX
+        return allXValues.minByOrNull { abs(it - rawX) }
+    }
+
     Column(modifier.fillMaxWidth()) {
+        val activeX = selectedX
+        if (activeX != null) {
+            val activeEntries =
+                series.mapNotNull { line ->
+                    val pt = line.points.firstOrNull { abs(it.x - activeX) < 0.01f }
+                    pt?.let { Triple(line.label.substringBefore(" · "), line.color, yLabel(it.y)) }
+                }
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.White.copy(alpha = if (colors.isDark) 0.07f else 0.65f))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = xLabel(activeX),
+                    style =
+                        TextStyle(
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum",
+                        ),
+                    color = colors.readableAccent(),
+                )
+                FlowRow(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    activeEntries.forEach { (name, color, formatted) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(6.dp).background(color, CircleShape))
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = if (series.size == 1) formatted else "$name $formatted",
+                                style =
+                                    TextStyle(
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                color = colors.text,
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = "×",
+                    style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                    color = colors.textFaint,
+                    modifier =
+                        Modifier
+                            .clickable(role = Role.Button, onClickLabel = "Clear chart selection") {
+                                selectedX = null
+                            }.padding(horizontal = 4.dp),
+                )
+            }
+        } else if (allXValues.size > 1) {
+            Text(
+                text = "Tap or drag chart to inspect exact seasons",
+                style = TextStyle(fontSize = 10.sp),
+                color = colors.textFaint,
+                modifier = Modifier.padding(bottom = 6.dp),
+            )
+        }
+
         Row(Modifier.fillMaxWidth()) {
             Column(
                 Modifier
@@ -126,7 +237,7 @@ fun LineChart(
                 ticks.asReversed().forEach { value ->
                     Text(
                         text = yLabel(value),
-                        style = TextStyle(fontSize = 9.5.sp),
+                        style = TextStyle(fontSize = 9.5.sp, fontFeatureSettings = "tnum"),
                         color = colors.textFaint,
                     )
                 }
@@ -136,7 +247,18 @@ fun LineChart(
                 Modifier
                     .weight(1f)
                     .height(chartHeight)
-                    .semantics { contentDescription = chartDescription },
+                    .semantics { contentDescription = chartDescription }
+                    .pointerInput(allXValues, xRange) {
+                        detectTapGestures { offset ->
+                            val snapped = nearestXForOffset(offset.x, size.width.toFloat())
+                            selectedX = if (snapped != null && snapped == selectedX) null else snapped
+                        }
+                    }.pointerInput(allXValues, xRange) {
+                        detectHorizontalDragGestures { change, _ ->
+                            change.consume()
+                            selectedX = nearestXForOffset(change.position.x, size.width.toFloat())
+                        }
+                    },
             ) {
                 val w = size.width
                 val h = size.height
@@ -172,6 +294,17 @@ fun LineChart(
                     }
                 }
 
+                activeX?.let { scrubbedX ->
+                    val cx = px(scrubbedX)
+                    drawLine(
+                        color = colors.textDim.copy(alpha = 0.45f),
+                        start = Offset(cx, 0f),
+                        end = Offset(cx, h),
+                        strokeWidth = 1.5f,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 5f)),
+                    )
+                }
+
                 series.forEach { line ->
                     val sorted =
                         line.points
@@ -190,14 +323,15 @@ fun LineChart(
                         }
                     }
                     sorted.forEach { point ->
+                        val isSelected = activeX != null && abs(point.x - activeX) < 0.01f
                         drawCircle(
-                            color = line.color.copy(alpha = 0.30f),
-                            radius = 7f,
+                            color = line.color.copy(alpha = if (isSelected) 0.35f else 0.30f),
+                            radius = if (isSelected) 12f else 7f,
                             center = Offset(px(point.x), py(point.y)),
                         )
                         drawCircle(
                             color = line.color,
-                            radius = 3.6f,
+                            radius = if (isSelected) 5.5f else 3.6f,
                             center = Offset(px(point.x), py(point.y)),
                         )
                     }
@@ -206,10 +340,10 @@ fun LineChart(
         }
 
         Row(Modifier.fillMaxWidth().padding(start = axisWidth + 8.dp, top = 6.dp)) {
-            listOf(xRange.start, (xRange.start + xRange.endInclusive) / 2f, xRange.endInclusive).forEachIndexed { i, x ->
+            listOf(xRange.start, (xRange.start + xRange.endInclusive) / 2f, xRange.endInclusive).forEach { x ->
                 Text(
                     text = xLabel(x),
-                    style = TextStyle(fontSize = 9.5.sp),
+                    style = TextStyle(fontSize = 9.5.sp, fontFeatureSettings = "tnum"),
                     color = colors.textFaint,
                     modifier = Modifier.weight(1f),
                 )

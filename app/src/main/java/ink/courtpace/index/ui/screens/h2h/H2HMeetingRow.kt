@@ -1,6 +1,7 @@
 package ink.courtpace.index.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +42,7 @@ import java.util.Locale
 internal fun H2HMeetingRow(
     match: H2HMatch,
     firstPlayerId: String,
+    onClick: (() -> Unit)? = null,
 ) {
     val colors = PaceTheme.colors
     val tokens = h2hTokens(colors)
@@ -47,8 +50,17 @@ internal fun H2HMeetingRow(
     val winnerTextColor = if (firstWon) tokens.p1Text else tokens.p2Text
     val winnerBarColor = if (firstWon) tokens.p1Bar else tokens.p2Bar
 
+    val rowModifier =
+        if (onClick != null) {
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .clickable(role = Role.Button, onClickLabel = "Open ${match.eventName} pace details") { onClick() }
+        } else {
+            Modifier.fillMaxWidth()
+        }
     GlassSurface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = rowModifier,
         shape = RoundedCornerShape(18.dp),
         contentPadding = PaddingValues(0.dp),
         elevation = 6.dp,
@@ -86,16 +98,28 @@ internal fun H2HMeetingRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = H2HAnalytics.formatDate(match.date),
-                        style =
-                            TextStyle(
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                fontFeatureSettings = "tnum",
-                            ),
-                        color = colors.textFaint,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = H2HAnalytics.formatDate(match.date),
+                            style =
+                                TextStyle(
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                            color = colors.textFaint,
+                        )
+                        if (onClick != null) {
+                            Text(
+                                text = "Pace ›",
+                                style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
+                                color = winnerTextColor,
+                            )
+                        }
+                    }
                 }
 
                 Spacer(Modifier.height(5.dp))

@@ -1,6 +1,7 @@
 package ink.courtpace.index.ui
 
 import android.app.Application
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -10,9 +11,12 @@ import androidx.lifecycle.viewModelScope
 import ink.courtpace.index.core.analytics.PaceAnalytics
 import ink.courtpace.index.core.data.DatasetPolicy
 import ink.courtpace.index.core.data.PaceData
+import ink.courtpace.index.core.h2h.H2HMatch
+import ink.courtpace.index.core.h2h.H2HPlayer
 import ink.courtpace.index.core.model.LiveEvent
 import ink.courtpace.index.core.model.Metric
 import ink.courtpace.index.core.model.Surface
+import ink.courtpace.index.core.model.Tournament
 import ink.courtpace.index.data.BundledDataset
 import ink.courtpace.index.data.DatasetUpdater
 import ink.courtpace.index.data.RefreshResult
@@ -28,6 +32,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+
+enum class ThemeMode(
+    val label: String,
+) {
+    SYSTEM("Auto"),
+    LIGHT("Light"),
+    DARK("Dark"),
+}
 
 sealed interface RefreshState {
     data object Idle : RefreshState
@@ -63,6 +75,21 @@ class AppViewModel(
     var compareIds by mutableStateOf(listOf("miami", "cincinnati", "montecarlo"))
         private set
     var refreshState by mutableStateOf<RefreshState>(RefreshState.Idle)
+    var lastRefreshedAt by mutableStateOf<java.time.Instant?>(null)
+        private set
+
+    private val uiPrefs = application.getSharedPreferences(UI_PREFS_NAME, Context.MODE_PRIVATE)
+    var themeMode by mutableStateOf(
+        ThemeMode.entries.firstOrNull { it.name == uiPrefs.getString(KEY_THEME_MODE, null) } ?: ThemeMode.SYSTEM,
+    )
+        private set
+
+    var route by mutableStateOf<Route>(Route.Tab(0))
+        private set
+    var stack by mutableStateOf(listOf<Route>())
+        private set
+    var pendingH2HPlayer by mutableStateOf<H2HPlayer?>(null)
+        private set
 
     /** Per-event ace ratings; the board must never show one tournament's rating on another. */
     var liveAceByEvent by mutableStateOf<Map<String, ink.courtpace.index.core.live.AceRating.Result>>(emptyMap())
@@ -144,6 +171,7 @@ class AppViewModel(
                     // DatasetPolicy intentionally drops volatile live rows from a downloaded
                     // snapshot; restore our locally calculated ratings, including completed ones.
                     showCachedLiveRatings()
+                    lastRefreshedAt = java.time.Instant.now()
                     if (reportStatus) {
                         refreshState =
                             RefreshState.Done(
@@ -154,6 +182,7 @@ class AppViewModel(
                 }
 
                 RefreshResult.Unchanged -> {
+                    lastRefreshedAt = java.time.Instant.now()
                     if (reportStatus) refreshState = RefreshState.Done("Already up to date.")
                 }
 
@@ -625,6 +654,71 @@ class AppViewModel(
         metric: Metric,
     ): List<Int> = data.seasons.filter { data.entries(it, metric).isNotEmpty() }
 
+    fun cycleThemeMode() {
+        val modes = ThemeMode.entries
+        val next = modes[(modes.indexOf(themeMode) + 1) % modes.size]
+        themeMode = next
+        uiPrefs.edit().putString(KEY_THEME_MODE, next.name).apply()
+    }
+
+    fun selectTab(index: Int) {
+        stack = emptyList()
+        route = Route.Tab(index)
+    }
+
+    fun pushRoute(next: Route) {
+        stack = stack + route
+        route = next
+    }
+
+    fun replaceRoute(next: Route) {
+        route = next
+    }
+
+    fun popRoute(): Boolean {
+        val previous = stack.lastOrNull() ?: return false
+        stack = stack.dropLast(1)
+        route = previous
+        return true
+    }
+
+    fun openPlayerInH2H(player: H2HPlayer) {
+        pendingH2HPlayer = player
+        selectTab(H2H_TAB_INDEX)
+    }
+
+    fun consumePendingH2HPlayer() {
+        pendingH2HPlayer = null
+    }
+
+    fun resolveTournamentForMatch(
+        data: PaceData,
+        match: H2HMatch,
+    ): Pair<Tournament, Int>? {
+        val normalizedEvent = normalizeEventKey(match.eventName)
+        if (normalizedEvent.isEmpty()) return null
+        val matched =
+            data.tournaments.firstOrNull { t ->
+                val normName = normalizeEventKey(t.name)
+                val normId = normalizeEventKey(t.id)
+                normName == normalizedEvent ||
+                    normId == normalizedEvent ||
+                    normalizedEvent.contains(normName) ||
+                    normName.contains(normalizedEvent)
+            } ?: return null
+        val targetYear = match.year ?: match.date?.year ?: data.latestSeason
+        val resolvedSeason = data.detailSeason(matched.id, targetYear)
+        return matched to resolvedSeason
+    }
+
+    private fun normalizeEventKey(raw: String): String =
+        raw
+            .lowercase(java.util.Locale.US)
+            .replace("masters", "")
+            .replace("open", "")
+            .replace("atp", "")
+            .replace(Regex("[^a-z0-9]"), "")
+
     fun clearError() {
         _error.value = null
     }
@@ -640,5 +734,8 @@ class AppViewModel(
         const val LIVE_REFRESH_INTERVAL_MS = 5 * 60 * 1_000L
 
         const val MAX_COMPARE = 3
+        const val H2H_TAB_INDEX = 4
+        private const val UI_PREFS_NAME = "ui-prefs"
+        private const val KEY_THEME_MODE = "theme_mode"
     }
 }

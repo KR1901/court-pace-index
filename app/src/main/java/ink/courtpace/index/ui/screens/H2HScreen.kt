@@ -51,12 +51,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ink.courtpace.index.core.h2h.H2HAnalytics
 import ink.courtpace.index.core.h2h.H2HComparison
+import ink.courtpace.index.core.h2h.H2HMatch
 import ink.courtpace.index.core.h2h.H2HPlayer
 import ink.courtpace.index.core.h2h.H2HRepository
 import ink.courtpace.index.core.h2h.H2HSurfaceFilter
 import ink.courtpace.index.core.playerstats.PlayerStatsData
 import ink.courtpace.index.core.playerstats.PlayerStatsLiveUpdater
 import ink.courtpace.index.core.playerstats.PlayerStatsRepository
+import ink.courtpace.index.ui.components.formatH2HShareSummary
+import ink.courtpace.index.ui.components.shareText
 import ink.courtpace.index.ui.glass.GlassChip
 import ink.courtpace.index.ui.glass.GlassNote
 import ink.courtpace.index.ui.glass.GlassSurface
@@ -73,7 +76,12 @@ private const val INITIAL_MEETINGS_LIMIT = 8
 private const val STICKY_HEADER_SCROLL_THRESHOLD = 3
 
 @Composable
-fun H2HHost() {
+fun H2HHost(
+    initialPlayer: H2HPlayer? = null,
+    onConsumeInitialPlayer: () -> Unit = {},
+    canOpenMeeting: (H2HMatch) -> Boolean = { false },
+    onOpenMeeting: ((H2HMatch) -> Unit)? = null,
+) {
     val context = LocalContext.current
     var asset by remember { mutableStateOf<PlayerStatsData?>(null) }
     var statsError by remember { mutableStateOf<String?>(null) }
@@ -118,7 +126,14 @@ fun H2HHost() {
             Text("Preparing player records…", color = colors.textDim)
         }
     } else {
-        H2HScreen(asset = asset, playerStatsError = statsError)
+        H2HScreen(
+            asset = asset,
+            playerStatsError = statsError,
+            initialPlayer = initialPlayer,
+            onConsumeInitialPlayer = onConsumeInitialPlayer,
+            canOpenMeeting = canOpenMeeting,
+            onOpenMeeting = onOpenMeeting,
+        )
     }
 }
 
@@ -126,8 +141,13 @@ fun H2HHost() {
 fun H2HScreen(
     asset: PlayerStatsData? = null,
     playerStatsError: String? = null,
+    initialPlayer: H2HPlayer? = null,
+    onConsumeInitialPlayer: () -> Unit = {},
+    canOpenMeeting: (H2HMatch) -> Boolean = { false },
+    onOpenMeeting: ((H2HMatch) -> Unit)? = null,
 ) {
     val colors = PaceTheme.colors
+    val context = LocalContext.current
     val tokens = h2hTokens(colors)
     val currentYear = asset?.meta?.lastSeason?.takeIf { it > 0 } ?: LocalDate.now().year
     val listState = rememberLazyListState()
@@ -143,6 +163,14 @@ fun H2HScreen(
     var meetingFilter by remember { mutableStateOf(H2HMeetingFilter.ALL) }
     var newestFirst by remember { mutableStateOf(true) }
     var showAllMeetings by remember { mutableStateOf(false) }
+
+    LaunchedEffect(initialPlayer?.id) {
+        if (initialPlayer != null) {
+            first = initialPlayer
+            if (second?.id == initialPlayer.id) second = null
+            onConsumeInitialPlayer()
+        }
+    }
 
     LaunchedEffect(first?.id, second?.id) {
         comparison = null
@@ -287,7 +315,27 @@ fun H2HScreen(
         ) {
             item(key = "header") {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ScreenTitle("H2H")
+                    ScreenTitle("H2H") {
+                        if (loaded != null) {
+                            Text(
+                                text = "Share",
+                                style = TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold),
+                                color = colors.text,
+                                modifier =
+                                    Modifier
+                                        .clip(CircleShape)
+                                        .background(tokens.chipBg, CircleShape)
+                                        .border(1.dp, tokens.chipBorder, CircleShape)
+                                        .clickable(role = Role.Button, onClickLabel = "Share head-to-head summary") {
+                                            shareText(
+                                                context = context,
+                                                subject = "${loaded.player1.player.name} vs ${loaded.player2.player.name} · H2H",
+                                                body = formatH2HShareSummary(loaded),
+                                            )
+                                        }.padding(horizontal = 12.dp, vertical = 6.dp),
+                            )
+                        }
+                    }
                     Text(
                         "Compare rivalries, results and career records",
                         color = colors.textDim,
@@ -468,6 +516,12 @@ fun H2HScreen(
                         H2HMeetingRow(
                             match = match,
                             firstPlayerId = loaded.player1.player.id,
+                            onClick =
+                                if (onOpenMeeting != null && canOpenMeeting(match)) {
+                                    { onOpenMeeting(match) }
+                                } else {
+                                    null
+                                },
                         )
                     }
 
