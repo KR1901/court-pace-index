@@ -698,15 +698,23 @@ class AppViewModel(
     ): Pair<Tournament, Int>? {
         val normalizedEvent = normalizeEventKey(match.eventName)
         if (normalizedEvent.isEmpty()) return null
-        val matched =
-            data.tournaments.firstOrNull { t ->
-                val normName = normalizeEventKey(t.name)
-                val normId = normalizeEventKey(t.id)
-                normName == normalizedEvent ||
-                    normId == normalizedEvent ||
-                    normalizedEvent.contains(normName) ||
-                    normName.contains(normalizedEvent)
-            } ?: return null
+        val exactMatches =
+            data.tournaments.filter { tournament ->
+                normalizeEventKey(tournament.name) == normalizedEvent ||
+                    normalizeEventKey(tournament.id) == normalizedEvent
+            }
+        val candidates =
+            when {
+                exactMatches.isNotEmpty() -> exactMatches
+                normalizedEvent.length < MIN_EVENT_MATCH_LENGTH -> emptyList()
+                else ->
+                    data.tournaments.filter { tournament ->
+                        val normalizedName = normalizeEventKey(tournament.name)
+                        normalizedName.length >= MIN_EVENT_MATCH_LENGTH &&
+                            (normalizedEvent.contains(normalizedName) || normalizedName.contains(normalizedEvent))
+                    }
+            }
+        val matched = candidates.singleOrNull() ?: return null
         val targetYear = match.year ?: match.date?.year ?: data.latestSeason
         val resolvedSeason = data.detailSeason(matched.id, targetYear)
         return matched to resolvedSeason
@@ -736,6 +744,7 @@ class AppViewModel(
 
         const val MAX_COMPARE = 3
         const val H2H_TAB_INDEX = 4
+        private const val MIN_EVENT_MATCH_LENGTH = 5
         private const val UI_PREFS_NAME = "ui-prefs"
         private const val KEY_THEME_MODE = "theme_mode"
     }
