@@ -88,6 +88,7 @@ private enum class BoardSortOrder(
     YOY("YoY Δ"),
 }
 
+@Suppress("CyclomaticComplexMethod")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BoardScreen(
