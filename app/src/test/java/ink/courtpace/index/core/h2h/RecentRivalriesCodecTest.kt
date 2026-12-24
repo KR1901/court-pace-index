@@ -7,10 +7,10 @@ class RecentRivalriesCodecTest {
     @Test
     fun roundTripsNamesWithSeparatorsAndNewlines() {
         val pairs =
-            listOf(
-            H2HPlayer("player|1", "First|Name\nSecond line", "IT|A") to
+                listOf(
+                H2HPlayer("player|1", "First|Name\nSecond line", "IT|A") to
                 H2HPlayer("player2", "Second Player", null),
-        )
+                )
         assertEquals(pairs, RecentRivalriesCodec.decode(RecentRivalriesCodec.encode(pairs)))
     }
 
@@ -27,9 +27,11 @@ class RecentRivalriesCodecTest {
 
     @Test
     fun limitsRestoredPairs() {
-        val pairs = (1..7).map { index ->
-            H2HPlayer("a$index", "Player A$index") to H2HPlayer("b$index", "Player B$index")
-        }
+        val pairs =
+            (1..7).map { index ->
+                H2HPlayer("a$index", "Player A$index") to H2HPlayer("b$index", "Player B$index")
+            }
         assertEquals(5, RecentRivalriesCodec.decode(RecentRivalriesCodec.encode(pairs)).size)
     }
 }
+
