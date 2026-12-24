@@ -88,15 +88,15 @@ class ShareCardTest {
     @Test
     fun rendersPngBitmapsForTournamentAndH2hCards() {
         val tournament =
-                Tournament(
-                    id = "indianwells",
-                    name = "Indian Wells",
-                    city = "Indian Wells",
-                    country = "USA",
-                    surface = Surface.HARD,
-                    indoor = false,
-                    level = Level.M1000,
-                )
+            Tournament(
+                id = "indianwells",
+                name = "Indian Wells",
+                city = "Indian Wells",
+                country = "USA",
+                surface = Surface.HARD,
+                indoor = false,
+                level = Level.M1000,
+            )
         val tournamentBitmap = renderTournamentShareBitmap(tournament, 2026, 31.4, 2025, 0.89, "live")
         assertEquals(1080, tournamentBitmap.width)
         assertEquals(640, tournamentBitmap.height)
@@ -107,10 +107,10 @@ class ShareCardTest {
         val comparison =
             H2HComparison(
                 player1 = H2HPlayerProfile(first, null, 191, 1, null, 1, true, emptyList()),
-                    player2 = H2HPlayerProfile(second, null, 183, 2, null, 1, true, emptyList()),
-                    meetings = emptyList(),
-                    fetchedAt = LocalDate.of(2026, 12, 24),
-                )
+                player2 = H2HPlayerProfile(second, null, 183, 2, null, 1, true, emptyList()),
+                meetings = emptyList(),
+                fetchedAt = LocalDate.of(2026, 12, 24),
+            )
         val h2hBitmap = renderH2HShareBitmap(comparison)
         assertEquals(1080, h2hBitmap.width)
         assertEquals(640, h2hBitmap.height)
@@ -123,13 +123,13 @@ class ShareCardTest {
         val tournament =
             Tournament(
                 id = "indianwells",
-            name = "Indian Wells",
-            city = "Indian Wells",
-            country = "USA",
-            surface = Surface.HARD,
-            indoor = false,
-            level = Level.M1000,
-        )
+                name = "Indian Wells",
+                city = "Indian Wells",
+                country = "USA",
+                surface = Surface.HARD,
+                indoor = false,
+                level = Level.M1000,
+            )
         shareTournamentCard(activity, tournament, 2026, 31.4, 2025, 0.89, "live")
         val chooser = shadowOf(activity).nextStartedActivity
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
@@ -139,4 +139,3 @@ class ShareCardTest {
         assertNotNull(sendIntent.getStringExtra(Intent.EXTRA_TEXT))
     }
 }
-

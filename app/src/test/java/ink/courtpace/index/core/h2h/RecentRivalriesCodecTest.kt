@@ -7,10 +7,10 @@ class RecentRivalriesCodecTest {
     @Test
     fun roundTripsNamesWithSeparatorsAndNewlines() {
         val pairs =
-                listOf(
+            listOf(
                 H2HPlayer("player|1", "First|Name\nSecond line", "IT|A") to
-                H2HPlayer("player2", "Second Player", null),
-                )
+                    H2HPlayer("player2", "Second Player", null),
+            )
         assertEquals(pairs, RecentRivalriesCodec.decode(RecentRivalriesCodec.encode(pairs)))
     }
 
@@ -34,4 +34,3 @@ class RecentRivalriesCodecTest {
         assertEquals(5, RecentRivalriesCodec.decode(RecentRivalriesCodec.encode(pairs)).size)
     }
 }
-

@@ -82,14 +82,13 @@ class BoardFilterSortTest {
     fun filtersLiveRowsBySearchSurfaceAndFavorites() {
         val liveRows = rows.map { it.tournament to LiveEvent(t = it.tournament.id, s = 2026) }
         val filtered =
-                filterLiveBoardRows(
-                    rows = liveRows,
-                    query = "paris",
-                    surfaces = setOf(Surface.CLAY),
-                    favoritesOnly = true,
-                    favoriteIds = setOf("rolandgarros"),
-                )
+            filterLiveBoardRows(
+                rows = liveRows,
+                query = "paris",
+                surfaces = setOf(Surface.CLAY),
+                favoritesOnly = true,
+                favoriteIds = setOf("rolandgarros"),
+            )
         assertEquals(listOf("rolandgarros"), filtered.map { it.first.id })
     }
 }
-

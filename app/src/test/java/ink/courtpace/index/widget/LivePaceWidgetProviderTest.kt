@@ -26,27 +26,27 @@ class LivePaceWidgetProviderTest {
         val baseline = requireNotNull(base.dataset.speedBaseline)
         val tournament = base.tournaments.first()
         val activeData =
-                PaceData(
-                    base.dataset.copy(
+            PaceData(
+                base.dataset.copy(
                     live = listOf(
-                    LiveEvent(t = tournament.id, s = baseline.season, end = LocalDate.now().plusDays(1).toString()),
+                        LiveEvent(t = tournament.id, s = baseline.season, end = LocalDate.now().plusDays(1).toString()),
                     ),
-                    ),
-                )
+                ),
+            )
         val rating =
-                CachedLiveRating(
-                    tournamentId = tournament.id,
-                    season = baseline.season,
-                    speed = 0.94,
-                    matches = 1,
-                    aceRate = 0.085,
-                    asOf = "2026-12-24T10:00:00Z",
-                    baselineGenerated = baseline.generated,
-                    discoveredMatches = 1,
-                    adjustedServerSides = 2,
-                    totalServerSides = 2,
-                    aces = 1,
-                )
+            CachedLiveRating(
+                tournamentId = tournament.id,
+                season = baseline.season,
+                speed = 0.94,
+                matches = 1,
+                aceRate = 0.085,
+                asOf = "2026-12-24T10:00:00Z",
+                baselineGenerated = baseline.generated,
+                discoveredMatches = 1,
+                adjustedServerSides = 2,
+                totalServerSides = 2,
+                aces = 1,
+            )
         val summary = buildWidgetSummary(activeData, listOf(rating))
         assertNotNull(summary)
         assertEquals("LIVE · ${baseline.season}", summary!!.badge)
@@ -59,30 +59,29 @@ class LivePaceWidgetProviderTest {
         val baseline = requireNotNull(base.dataset.speedBaseline)
         val tournament = base.tournaments.first()
         val activeData =
-                PaceData(
-                    base.dataset.copy(
-                        live = listOf(
+            PaceData(
+                base.dataset.copy(
+                    live = listOf(
                         LiveEvent(t = tournament.id, s = baseline.season, end = LocalDate.now().plusDays(1).toString()),
-                        ),
-                        ),
-        )
+                    ),
+                ),
+            )
         val stale =
-                CachedLiveRating(
-                    tournamentId = tournament.id,
-                    season = baseline.season,
-                    speed = 0.94,
-                    matches = 1,
-                    aceRate = 0.085,
-                    asOf = "2026-12-24T10:00:00Z",
-                    baselineGenerated = "older-baseline",
-                    discoveredMatches = 1,
-                    adjustedServerSides = 2,
-                    totalServerSides = 2,
-                    aces = 1,
-                )
+            CachedLiveRating(
+                tournamentId = tournament.id,
+                season = baseline.season,
+                speed = 0.94,
+                matches = 1,
+                aceRate = 0.085,
+                asOf = "2026-12-24T10:00:00Z",
+                baselineGenerated = "older-baseline",
+                discoveredMatches = 1,
+                adjustedServerSides = 2,
+                totalServerSides = 2,
+                aces = 1,
+            )
         val summary = buildWidgetSummary(activeData, listOf(stale))
         assertNotNull(summary)
         assertTrue(summary!!.badge.startsWith("CPI · "))
     }
 }
-
