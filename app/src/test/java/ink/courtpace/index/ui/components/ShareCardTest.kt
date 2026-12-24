@@ -84,9 +84,11 @@ class ShareCardTest {
         assertTrue(summary.contains("Sets: 2–3"))
         assertTrue(summary.contains("Roland Garros"))
     }
+
     @Test
     fun rendersPngBitmapsForTournamentAndH2hCards() {
-        val tournament = Tournament(
+        val tournament =
+            Tournament(
             id = "indianwells",
             name = "Indian Wells",
             city = "Indian Wells",
@@ -102,7 +104,8 @@ class ShareCardTest {
 
         val first = H2HPlayer("sinner", "Jannik Sinner", "ITA")
         val second = H2HPlayer("alcaraz", "Carlos Alcaraz", "ESP")
-        val comparison = H2HComparison(
+        val comparison =
+            H2HComparison(
             player1 = H2HPlayerProfile(first, null, 191, 1, null, 1, true, emptyList()),
             player2 = H2HPlayerProfile(second, null, 183, 2, null, 1, true, emptyList()),
             meetings = emptyList(),

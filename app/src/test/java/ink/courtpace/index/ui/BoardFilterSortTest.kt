@@ -77,10 +77,12 @@ class BoardFilterSortTest {
             )
         assertEquals(listOf("rolandgarros"), filtered.map { it.tournament.id })
     }
+
     @Test
     fun filtersLiveRowsBySearchSurfaceAndFavorites() {
         val liveRows = rows.map { it.tournament to LiveEvent(t = it.tournament.id, s = 2026) }
-        val filtered = filterLiveBoardRows(
+        val filtered =
+            filterLiveBoardRows(
             rows = liveRows,
             query = "paris",
             surfaces = setOf(Surface.CLAY),

@@ -25,14 +25,16 @@ class LivePaceWidgetProviderTest {
     fun prefersAValidatedCurrentLiveRating() {
         val baseline = requireNotNull(base.dataset.speedBaseline)
         val tournament = base.tournaments.first()
-        val activeData = PaceData(
+        val activeData =
+            PaceData(
             base.dataset.copy(
                 live = listOf(
                     LiveEvent(t = tournament.id, s = baseline.season, end = LocalDate.now().plusDays(1).toString()),
                 ),
             ),
         )
-        val rating = CachedLiveRating(
+        val rating =
+            CachedLiveRating(
             tournamentId = tournament.id,
             season = baseline.season,
             speed = 0.94,
@@ -63,7 +65,8 @@ class LivePaceWidgetProviderTest {
                 ),
             ),
         )
-        val stale = CachedLiveRating(
+        val stale =
+            CachedLiveRating(
             tournamentId = tournament.id,
             season = baseline.season,
             speed = 0.94,
