@@ -76,6 +76,19 @@ internal fun niceTicks(
     return if (out.isEmpty()) listOf(range.start) else out
 }
 
+internal fun nearestChartX(
+    xValues: List<Float>,
+    xRange: ClosedFloatingPointRange<Float>,
+    offsetX: Float,
+    width: Float,
+): Float? {
+    if (xValues.isEmpty() || width <= 0f) return null
+    val spanX = (xRange.endInclusive - xRange.start).let { if (it > 0f) it else 1f }
+    val fraction = (offsetX / width).coerceIn(0f, 1f)
+    val rawX = xRange.start + fraction * spanX
+    return xValues.minByOrNull { abs(it - rawX) }
+}
+
 data class ChartSeries(
     val label: String,
     val color: Color,
@@ -150,13 +163,7 @@ fun LineChart(
     fun nearestXForOffset(
         offsetX: Float,
         width: Float,
-    ): Float? {
-        if (allXValues.isEmpty() || width <= 0f) return null
-        val spanX = (xRange.endInclusive - xRange.start).let { if (it > 0f) it else 1f }
-        val fraction = (offsetX / width).coerceIn(0f, 1f)
-        val rawX = xRange.start + fraction * spanX
-        return allXValues.minByOrNull { abs(it - rawX) }
-    }
+    ): Float? = nearestChartX(allXValues, xRange, offsetX, width)
 
     Column(modifier.fillMaxWidth()) {
         val activeX = selectedX
