@@ -28,9 +28,14 @@ class LivePaceWidgetProviderTest {
         val activeData =
             PaceData(
                 base.dataset.copy(
-                    live = listOf(
-                        LiveEvent(t = tournament.id, s = baseline.season, end = LocalDate.now().plusDays(1).toString()),
-                    ),
+                    live =
+                        listOf(
+                            LiveEvent(
+                                t = tournament.id,
+                                s = baseline.season,
+                                end = LocalDate.now().plusDays(1).toString(),
+                            ),
+                        ),
                 ),
             )
         val rating =
