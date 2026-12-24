@@ -129,7 +129,7 @@ class ShareCardTest {
         shareTournamentCard(activity, tournament, 2026, 31.4, 2025, 0.89, "live")
         val chooser = shadowOf(activity).nextStartedActivity
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
-        val sendIntent = chooser.getParcelableExtra(Intent.EXTRA_INTENT) as Intent
+        val sendIntent = requireNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
         assertEquals("image/png", sendIntent.type)
         assertNotNull(sendIntent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM))
         assertNotNull(sendIntent.getStringExtra(Intent.EXTRA_TEXT))
