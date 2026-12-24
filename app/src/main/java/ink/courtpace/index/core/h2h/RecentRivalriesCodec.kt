@@ -21,9 +21,7 @@ internal object RecentRivalriesCodec {
     private const val SECOND_NAME_INDEX = 4
     private const val SECOND_COUNTRY_INDEX = 5
 
-    fun encode(
-        pairs: List<Pair<H2HPlayer, H2HPlayer>>,
-    ): String =
+    fun encode(pairs: List<Pair<H2HPlayer, H2HPlayer>>): String =
         VERSION_HEADER +
             pairs
                 .take(MAX_RECENT_RIVALRIES)
@@ -102,6 +100,5 @@ internal object RecentRivalriesCodec {
             .withoutPadding()
             .encodeToString(value.toByteArray(StandardCharsets.UTF_8))
 
-    private fun decodeField(value: String): String =
-        String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8)
+    private fun decodeField(value: String): String = String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8)
 }
