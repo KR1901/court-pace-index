@@ -56,7 +56,10 @@ class LivePaceWidgetProvider : AppWidgetProvider() {
             )
         }
 
-        internal fun buildViews(context: Context, summary: WidgetSummary?): RemoteViews {
+        internal fun buildViews(
+            context: Context,
+            summary: WidgetSummary?,
+        ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_live_pace)
             val launchIntent = Intent(context, MainActivity::class.java)
             val pendingIntent =
@@ -90,6 +93,7 @@ class LivePaceWidgetProvider : AppWidgetProvider() {
     }
 }
 
+@Suppress("ReturnCount")
 internal fun buildWidgetSummary(
     data: PaceData,
     cachedRatings: List<CachedLiveRating>,

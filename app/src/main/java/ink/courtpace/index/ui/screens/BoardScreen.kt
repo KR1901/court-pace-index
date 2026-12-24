@@ -106,9 +106,15 @@ internal fun filterAndSortBoardRows(
             (!favoritesOnly || row.tournament.id in favoriteIds) &&
                 (
                     trimmed.isEmpty() ||
-                        row.tournament.name.lowercase().contains(trimmed) ||
-                        row.tournament.location.lowercase().contains(trimmed) ||
-                        row.tournament.surfaceLabel.lowercase().contains(trimmed)
+                        row.tournament.name
+                            .lowercase()
+                            .contains(trimmed) ||
+                        row.tournament.location
+                            .lowercase()
+                            .contains(trimmed) ||
+                        row.tournament.surfaceLabel
+                            .lowercase()
+                            .contains(trimmed)
                 )
         }.let { list ->
             when (sortOrder) {
@@ -118,7 +124,6 @@ internal fun filterAndSortBoardRows(
             }
         }
 }
-
 
 internal fun filterLiveBoardRows(
     rows: List<Pair<Tournament, LiveEvent>>,
@@ -245,7 +250,13 @@ fun BoardScreen(
         }
     val pendingLive =
         if (metric == Metric.SPEED) {
-            filterLiveBoardRows(data.liveEvents(season, metric), search, surfaces, effectiveFavoritesOnly, favoriteIds)
+            filterLiveBoardRows(
+                data.liveEvents(season, metric),
+                search,
+                surfaces,
+                effectiveFavoritesOnly,
+                favoriteIds,
+            )
         } else {
             emptyList()
         }

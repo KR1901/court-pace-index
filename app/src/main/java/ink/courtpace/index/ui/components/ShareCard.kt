@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package ink.courtpace.index.ui.components
 
 import android.content.Context

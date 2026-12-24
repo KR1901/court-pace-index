@@ -380,7 +380,7 @@ fun H2HScreen(
                                 val labelA = playerA.name.substringAfterLast(' ')
                                 val labelB = playerB.name.substringAfterLast(' ')
                                 GlassChip(
-                                    label = "$labelA vs $labelB",
+                                    text = "$labelA vs $labelB",
                                     selected = selected,
                                     onClick = {
                                         first = playerA

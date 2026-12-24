@@ -90,6 +90,8 @@ sealed interface Route {
 }
 
 private val WIDE_PANE_BREAKPOINT = 600.dp
+private const val BOARD_PANE_WEIGHT = 0.46f
+private const val DETAIL_PANE_WEIGHT = 0.54f
 
 private val tabs =
     listOf(
@@ -238,7 +240,7 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
                                                         t to s
                                                     }
                                                 Row(Modifier.fillMaxSize()) {
-                                                    Box(Modifier.weight(0.46f).fillMaxHeight()) {
+                                                    Box(Modifier.weight(BOARD_PANE_WEIGHT).fillMaxHeight()) {
                                                         BoardScreen(
                                                             data = data,
                                                             season = vm.season,
@@ -275,7 +277,7 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
                                                         )
                                                     }
                                                     Box(Modifier.width(1.dp).fillMaxHeight().background(colors.hairline))
-                                                    Box(Modifier.weight(0.54f).fillMaxHeight()) {
+                                                    Box(Modifier.weight(DETAIL_PANE_WEIGHT).fillMaxHeight()) {
                                                         activeDetail?.let { (tournament, detailSeason) ->
                                                             TournamentScreen(
                                                                 data = data,

@@ -78,6 +78,7 @@ internal object TournamentMatcher {
             "chile" to "santiago",
         )
 
+    @Suppress("ReturnCount")
     fun resolveTournamentForMatch(
         data: PaceData,
         match: H2HMatch,
