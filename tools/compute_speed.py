@@ -471,10 +471,12 @@ def download_archive_csv(year, attempts=ARCHIVE_DOWNLOAD_ATTEMPTS, timeout=90):
         except HTTPError as error:
             if error.code not in ARCHIVE_RETRYABLE_HTTP_CODES or attempt + 1 >= attempts:
                 raise
+            failure = error
             retry_after = error.headers.get("Retry-After") if error.headers else None
         except (urllib.error.URLError, TimeoutError, OSError) as error:
             if attempt + 1 >= attempts:
                 raise
+            failure = error
             retry_after = None
 
         try:
@@ -482,7 +484,7 @@ def download_archive_csv(year, attempts=ARCHIVE_DOWNLOAD_ATTEMPTS, timeout=90):
         except (TypeError, ValueError):
             delay = 2.0 ** attempt
         print(
-            f"warning: historical ATP archive download failed for {year} ({error}); "
+            f"warning: historical ATP archive download failed for {year} ({failure}); "
             f"retrying in {delay:g}s (attempt {attempt + 2}/{attempts})",
             flush=True,
         )
