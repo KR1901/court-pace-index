@@ -12,7 +12,7 @@ current season. Only tour-level main-draw matches with serve stats are used.
 Run:  python3 tools/compute_speed.py            # compute and validate against 2026
       python3 tools/compute_speed.py --write    # write speed history + live player baseline
 """
-import csv, hashlib, io, json, math, os, random, re, sys, urllib.request, unicodedata
+import csv, hashlib, io, json, math, os, random, re, sys, time, urllib.request, unicodedata
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from urllib.error import HTTPError
@@ -25,6 +25,8 @@ from atp_event_periods import (
 
 CACHE = os.path.join(os.path.dirname(__file__), "..", ".cache", "atp")
 MIRROR = "https://raw.githubusercontent.com/Aneeshers/tennis-sackmann-archive/main/atp/atp_matches_{}.csv"
+ARCHIVE_DOWNLOAD_ATTEMPTS = 4
+ARCHIVE_RETRYABLE_HTTP_CODES = {408, 429, 500, 502, 503, 504}
 TML_CURRENT_URL = "https://stats.tennismylife.org/data/{}.csv"
 TML_ONGOING_URL = "https://stats.tennismylife.org/data/ongoing_tourneys.csv"
 PROFILE_HISTORY_START_YEAR = 1991
@@ -449,6 +451,64 @@ def retain_complete_nextgen_source_rows(rows, year):
     ] + complete
 
 
+def download_archive_csv(year, attempts=ARCHIVE_DOWNLOAD_ATTEMPTS, timeout=90):
+    """Download a historical ATP CSV, retrying only transient upstream failures."""
+    if attempts < 1:
+        raise ValueError("archive download attempts must be at least one")
+
+    url = MIRROR.format(year)
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "CourtPaceIndex/1.0", "Accept": "text/csv"},
+    )
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                payload = response.read()
+            if not payload:
+                raise ValueError(f"historical ATP archive returned an empty CSV for {year}")
+            return payload
+        except HTTPError as error:
+            if error.code not in ARCHIVE_RETRYABLE_HTTP_CODES or attempt + 1 >= attempts:
+                raise
+            retry_after = error.headers.get("Retry-After") if error.headers else None
+        except (urllib.error.URLError, TimeoutError, OSError) as error:
+            if attempt + 1 >= attempts:
+                raise
+            retry_after = None
+
+        try:
+            delay = min(60.0, max(0.0, float(retry_after))) if retry_after is not None else 2.0 ** attempt
+        except (TypeError, ValueError):
+            delay = 2.0 ** attempt
+        print(
+            f"warning: historical ATP archive download failed for {year} ({error}); "
+            f"retrying in {delay:g}s (attempt {attempt + 2}/{attempts})",
+            flush=True,
+        )
+        time.sleep(delay)
+
+    raise RuntimeError(f"historical ATP archive download failed for {year}")
+
+
+def load_archive_rows(year):
+    """Read a cached archive CSV or download and atomically cache a complete response."""
+    path = os.path.join(CACHE, f"atp_matches_{year}.csv")
+    if not os.path.exists(path):
+        payload = download_archive_csv(year)
+        temporary_path = path + ".tmp"
+        try:
+            with open(temporary_path, "wb") as output:
+                output.write(payload)
+            os.replace(temporary_path, path)
+        finally:
+            if os.path.exists(temporary_path):
+                os.remove(temporary_path)
+
+    with open(path, newline="") as source:
+        return list(csv.DictReader(source))
+
+
 def load(year):
     os.makedirs(CACHE, exist_ok=True)
 
@@ -513,14 +573,8 @@ def load(year):
                     )
                 else:
                     print(f"warning: TML unavailable ({error}); no cached current-season snapshot")
-                path = os.path.join(CACHE, f"atp_matches_{year}.csv")
-                if not os.path.exists(path):
-                    with urllib.request.urlopen(MIRROR.format(year), timeout=90) as response:
-                        with open(path, "wb") as f:
-                            f.write(response.read())
                 SOURCE_BY_YEAR[year] = "Jeff Sackmann ATP archive (current-year fallback)"
-                with open(path, newline="") as f:
-                    fallback_rows = list(csv.DictReader(f))
+                fallback_rows = load_archive_rows(year)
                 return retain_complete_nextgen_source_rows(fallback_rows, year)
         with open(tml_path, newline="") as f:
             annual_rows = list(csv.DictReader(f))
@@ -577,14 +631,8 @@ def load(year):
         SOURCE_BY_YEAR[year] = "TennisMyLife ATP Match Database (Davis Cup supplement unavailable)"
         return retain_complete_nextgen_source_rows(annual_rows, year)
 
-    path = os.path.join(CACHE, f"atp_matches_{year}.csv")
-    if not os.path.exists(path):
-        with urllib.request.urlopen(MIRROR.format(year), timeout=90) as response:
-            with open(path, "wb") as f:
-                f.write(response.read())
     SOURCE_BY_YEAR[year] = "Jeff Sackmann ATP archive"
-    with open(path, newline="") as f:
-        return list(csv.DictReader(f))
+    return load_archive_rows(year)
 
 
 def num(v):
