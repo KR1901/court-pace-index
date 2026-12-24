@@ -58,8 +58,7 @@ import ink.courtpace.index.core.h2h.H2HSurfaceFilter
 import ink.courtpace.index.core.playerstats.PlayerStatsData
 import ink.courtpace.index.core.playerstats.PlayerStatsLiveUpdater
 import ink.courtpace.index.core.playerstats.PlayerStatsRepository
-import ink.courtpace.index.ui.components.formatH2HShareSummary
-import ink.courtpace.index.ui.components.shareText
+import ink.courtpace.index.ui.components.shareH2HCard
 import ink.courtpace.index.ui.glass.GlassChip
 import ink.courtpace.index.ui.glass.GlassNote
 import ink.courtpace.index.ui.glass.GlassSurface
@@ -81,6 +80,8 @@ fun H2HHost(
     onConsumeInitialPlayer: () -> Unit = {},
     canOpenMeeting: (H2HMatch) -> Boolean = { false },
     onOpenMeeting: ((H2HMatch) -> Unit)? = null,
+    recentRivalries: List<Pair<H2HPlayer, H2HPlayer>> = emptyList(),
+    onRivalryLoaded: ((H2HPlayer, H2HPlayer) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var asset by remember { mutableStateOf<PlayerStatsData?>(null) }
@@ -133,6 +134,8 @@ fun H2HHost(
             onConsumeInitialPlayer = onConsumeInitialPlayer,
             canOpenMeeting = canOpenMeeting,
             onOpenMeeting = onOpenMeeting,
+            recentRivalries = recentRivalries,
+            onRivalryLoaded = onRivalryLoaded,
         )
     }
 }
@@ -145,6 +148,8 @@ fun H2HScreen(
     onConsumeInitialPlayer: () -> Unit = {},
     canOpenMeeting: (H2HMatch) -> Boolean = { false },
     onOpenMeeting: ((H2HMatch) -> Unit)? = null,
+    recentRivalries: List<Pair<H2HPlayer, H2HPlayer>> = emptyList(),
+    onRivalryLoaded: ((H2HPlayer, H2HPlayer) -> Unit)? = null,
 ) {
     val colors = PaceTheme.colors
     val context = LocalContext.current
@@ -187,6 +192,7 @@ fun H2HScreen(
         try {
             val loadedComparison = H2HRepository.loadComparison(playerA, playerB)
             comparison = loadedComparison
+            onRivalryLoaded?.invoke(loadedComparison.player1.player, loadedComparison.player2.player)
             val venues = asset?.meta?.tournamentIndoorById.orEmpty()
             val ytdA =
                 H2HAnalytics.record(
@@ -326,12 +332,8 @@ fun H2HScreen(
                                         .clip(CircleShape)
                                         .background(tokens.chipBg, CircleShape)
                                         .border(1.dp, tokens.chipBorder, CircleShape)
-                                        .clickable(role = Role.Button, onClickLabel = "Share head-to-head summary") {
-                                            shareText(
-                                                context = context,
-                                                subject = "${loaded.player1.player.name} vs ${loaded.player2.player.name} · H2H",
-                                                body = formatH2HShareSummary(loaded),
-                                            )
+                                        .clickable(role = Role.Button, onClickLabel = "Share head-to-head card") {
+                                            shareH2HCard(context = context, comparison = loaded)
                                         }.padding(horizontal = 12.dp, vertical = 6.dp),
                             )
                         }
@@ -363,6 +365,31 @@ fun H2HScreen(
                             second = currentFirst
                         },
                     )
+                    if (recentRivalries.isNotEmpty()) {
+                        Spacer(Modifier.height(12.dp))
+                        SectionLabel("RECENT RIVALRIES")
+                        Spacer(Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            recentRivalries.forEach { (playerA, playerB) ->
+                                val selected =
+                                    (first?.id == playerA.id && second?.id == playerB.id) ||
+                                        (first?.id == playerB.id && second?.id == playerA.id)
+                                val labelA = playerA.name.substringAfterLast(' ')
+                                val labelB = playerB.name.substringAfterLast(' ')
+                                GlassChip(
+                                    label = "$labelA vs $labelB",
+                                    selected = selected,
+                                    onClick = {
+                                        first = playerA
+                                        second = playerB
+                                    },
+                                )
+                            }
+                        }
+                    }
                     if (first != null && second != null && first?.id == second?.id) {
                         Spacer(Modifier.height(10.dp))
                         GlassNote("Select two different players to compare their records.")

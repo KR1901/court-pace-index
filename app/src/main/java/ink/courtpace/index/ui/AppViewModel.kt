@@ -13,6 +13,8 @@ import ink.courtpace.index.core.data.DatasetPolicy
 import ink.courtpace.index.core.data.PaceData
 import ink.courtpace.index.core.h2h.H2HMatch
 import ink.courtpace.index.core.h2h.H2HPlayer
+import ink.courtpace.index.core.h2h.RecentRivalriesCodec
+import ink.courtpace.index.core.h2h.TournamentMatcher
 import ink.courtpace.index.core.model.LiveEvent
 import ink.courtpace.index.core.model.Metric
 import ink.courtpace.index.core.model.Surface
@@ -21,6 +23,7 @@ import ink.courtpace.index.data.BundledDataset
 import ink.courtpace.index.data.DatasetUpdater
 import ink.courtpace.index.data.RefreshResult
 import ink.courtpace.index.data.TmlDavisCupClient
+import ink.courtpace.index.widget.LivePaceWidgetProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -91,6 +94,12 @@ class AppViewModel(
         private set
     var pendingH2HPlayer by mutableStateOf<H2HPlayer?>(null)
         private set
+    var favoriteTournamentIds by mutableStateOf(
+        uiPrefs.getStringSet(KEY_FAVORITE_TOURNAMENTS, emptySet()).orEmpty().toSet(),
+    )
+        private set
+    var recentRivalries by mutableStateOf(loadRecentRivalries())
+        private set
 
     /** Per-event ace ratings; the board must never show one tournament's rating on another. */
     var liveAceByEvent by mutableStateOf<Map<String, ink.courtpace.index.core.live.AceRating.Result>>(emptyMap())
@@ -141,6 +150,7 @@ class AppViewModel(
         keepSeason: Boolean = false,
     ) {
         _data.value = parsed
+        runCatching { LivePaceWidgetProvider.refreshAll(getApplication()) }
         val available = seasonsWithData(parsed, metric)
         season =
             if (keepSeason) {
@@ -693,48 +703,38 @@ class AppViewModel(
     }
 
     @Suppress("ReturnCount")
+    fun toggleFavoriteTournament(id: String) {
+        favoriteTournamentIds =
+            if (id in favoriteTournamentIds) favoriteTournamentIds - id else favoriteTournamentIds + id
+        uiPrefs.edit().putStringSet(KEY_FAVORITE_TOURNAMENTS, favoriteTournamentIds).apply()
+    }
+
+    fun isFavoriteTournament(id: String): Boolean = id in favoriteTournamentIds
+
+    fun recordRecentRivalry(
+        first: H2HPlayer,
+        second: H2HPlayer,
+    ) {
+        if (first.id == second.id) return
+        val key = setOf(first.id, second.id)
+        val updated =
+            (listOf(first to second) + recentRivalries.filterNot { (a, b) -> setOf(a.id, b.id) == key })
+                .take(MAX_RECENT_RIVALRIES)
+        recentRivalries = updated
+        saveRecentRivalries(updated)
+    }
+
+    private fun loadRecentRivalries(): List<Pair<H2HPlayer, H2HPlayer>> =
+        RecentRivalriesCodec.decode(uiPrefs.getString(KEY_RECENT_RIVALRIES, null).orEmpty())
+
+    private fun saveRecentRivalries(pairs: List<Pair<H2HPlayer, H2HPlayer>>) {
+        uiPrefs.edit().putString(KEY_RECENT_RIVALRIES, RecentRivalriesCodec.encode(pairs)).apply()
+    }
+
     fun resolveTournamentForMatch(
         data: PaceData,
         match: H2HMatch,
-    ): Pair<Tournament, Int>? {
-        val normalizedEvent = normalizeEventKey(match.eventName)
-        if (normalizedEvent.isEmpty()) return null
-        val exactMatches =
-            data.tournaments.filter { tournament ->
-                normalizeEventKey(tournament.name) == normalizedEvent ||
-                    normalizeEventKey(tournament.id) == normalizedEvent
-            }
-        val candidates =
-            when {
-                exactMatches.isNotEmpty() -> {
-                    exactMatches
-                }
-
-                normalizedEvent.length < MIN_EVENT_MATCH_LENGTH -> {
-                    emptyList()
-                }
-
-                else -> {
-                    data.tournaments.filter { tournament ->
-                        val normalizedName = normalizeEventKey(tournament.name)
-                        normalizedName.length >= MIN_EVENT_MATCH_LENGTH &&
-                            (normalizedEvent.contains(normalizedName) || normalizedName.contains(normalizedEvent))
-                    }
-                }
-            }
-        val matched = candidates.singleOrNull() ?: return null
-        val targetYear = match.year ?: match.date?.year ?: data.latestSeason
-        val resolvedSeason = data.detailSeason(matched.id, targetYear)
-        return matched to resolvedSeason
-    }
-
-    private fun normalizeEventKey(raw: String): String =
-        raw
-            .lowercase(java.util.Locale.US)
-            .replace("masters", "")
-            .replace("open", "")
-            .replace("atp", "")
-            .replace(Regex("[^a-z0-9]"), "")
+    ): Pair<Tournament, Int>? = TournamentMatcher.resolveTournamentForMatch(data, match)
 
     fun clearError() {
         _error.value = null
@@ -752,8 +752,10 @@ class AppViewModel(
 
         const val MAX_COMPARE = 3
         const val H2H_TAB_INDEX = 4
-        private const val MIN_EVENT_MATCH_LENGTH = 5
         private const val UI_PREFS_NAME = "ui-prefs"
         private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_FAVORITE_TOURNAMENTS = "favorite_tournaments"
+        private const val KEY_RECENT_RIVALRIES = "recent_rivalries"
+        private const val MAX_RECENT_RIVALRIES = 5
     }
 }

@@ -16,15 +16,19 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ink.courtpace.index.core.analytics.PaceAnalytics
 import ink.courtpace.index.core.h2h.H2HPlayer
 import ink.courtpace.index.ui.glass.GlassTabBar
 import ink.courtpace.index.ui.glass.Glyph
@@ -83,6 +88,8 @@ sealed interface Route {
 
     data object Method : Route
 }
+
+private val WIDE_PANE_BREAKPOINT = 600.dp
 
 private val tabs =
     listOf(
@@ -211,39 +218,123 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
                             is Route.Tab -> {
                                 when (current.index) {
                                     0 -> {
-                                        BoardScreen(
-                                            data = data,
-                                            season = vm.season,
-                                            metric = vm.metric,
-                                            surfaces = vm.surfaces,
-                                            seasons = vm.seasonsFor(data, vm.metric),
-                                            onSeason = { vm.selectSeason(it) },
-                                            onMetric = { vm.selectMetric(it) },
-                                            onSurface = { vm.toggleSurface(it) },
-                                            onOpen = { tournament ->
-                                                val detailSeason =
-                                                    if (data.isLive(tournament.id)) {
-                                                        vm.season
-                                                    } else {
-                                                        data.detailSeason(tournament.id, vm.season)
+                                        var wideDetail by remember { mutableStateOf<Pair<String, Int>?>(null) }
+                                        BoxWithConstraints(Modifier.fillMaxSize()) {
+                                            val isWide = maxWidth >= WIDE_PANE_BREAKPOINT
+                                            if (isWide) {
+                                                val defaultTournament =
+                                                    PaceAnalytics.ranking(data, vm.season, vm.metric, vm.surfaces).firstOrNull()?.tournament
+                                                        ?: data.tournaments.firstOrNull()
+                                                val activeDetail =
+                                                    wideDetail?.let { (id, s) ->
+                                                        data.tournament(id, s)?.let { it to s }
+                                                    } ?: defaultTournament?.let { t ->
+                                                        val s =
+                                                            if (data.isLive(t.id)) {
+                                                                vm.season
+                                                            } else {
+                                                                data.detailSeason(t.id, vm.season)
+                                                            }
+                                                        t to s
                                                     }
-                                                vm.pushRoute(Route.Detail(tournament.id, detailSeason))
-                                            },
-                                            refreshing = vm.refreshState is RefreshState.Running,
-                                            onRefresh = { vm.refresh() },
-                                            liveAceByEvent = vm.liveAceByEvent,
-                                            liveProgressByEvent = vm.liveProgressByEvent,
-                                            statusNote =
-                                                when (val state = vm.refreshState) {
-                                                    is RefreshState.Done -> state.message
-                                                    is RefreshState.Failed -> state.message
-                                                    else -> null
-                                                },
-                                            themeMode = vm.themeMode,
-                                            onCycleTheme = { vm.cycleThemeMode() },
-                                            onOpenMethod = { vm.pushRoute(Route.Method) },
-                                            lastRefreshedAt = vm.lastRefreshedAt,
-                                        )
+                                                Row(Modifier.fillMaxSize()) {
+                                                    Box(Modifier.weight(0.46f).fillMaxHeight()) {
+                                                        BoardScreen(
+                                                            data = data,
+                                                            season = vm.season,
+                                                            metric = vm.metric,
+                                                            surfaces = vm.surfaces,
+                                                            seasons = vm.seasonsFor(data, vm.metric),
+                                                            onSeason = { vm.selectSeason(it) },
+                                                            onMetric = { vm.selectMetric(it) },
+                                                            onSurface = { vm.toggleSurface(it) },
+                                                            onOpen = { tournament ->
+                                                                val detailSeason =
+                                                                    if (data.isLive(tournament.id)) {
+                                                                        vm.season
+                                                                    } else {
+                                                                        data.detailSeason(tournament.id, vm.season)
+                                                                    }
+                                                                wideDetail = tournament.id to detailSeason
+                                                            },
+                                                            refreshing = vm.refreshState is RefreshState.Running,
+                                                            onRefresh = { vm.refresh() },
+                                                            liveAceByEvent = vm.liveAceByEvent,
+                                                            liveProgressByEvent = vm.liveProgressByEvent,
+                                                            statusNote =
+                                                                when (val state = vm.refreshState) {
+                                                                    is RefreshState.Done -> state.message
+                                                                    is RefreshState.Failed -> state.message
+                                                                    else -> null
+                                                                },
+                                                            themeMode = vm.themeMode,
+                                                            onCycleTheme = { vm.cycleThemeMode() },
+                                                            onOpenMethod = { vm.pushRoute(Route.Method) },
+                                                            lastRefreshedAt = vm.lastRefreshedAt,
+                                                            favoriteIds = vm.favoriteTournamentIds,
+                                                        )
+                                                    }
+                                                    Box(Modifier.width(1.dp).fillMaxHeight().background(colors.hairline))
+                                                    Box(Modifier.weight(0.54f).fillMaxHeight()) {
+                                                        activeDetail?.let { (tournament, detailSeason) ->
+                                                            TournamentScreen(
+                                                                data = data,
+                                                                tournament = tournament,
+                                                                season = detailSeason,
+                                                                liveAceRating =
+                                                                    vm.liveAceByEvent[tournament.id].takeIf {
+                                                                        detailSeason == data.latestSeason
+                                                                    },
+                                                                onSelectSeason = { selected ->
+                                                                    wideDetail = tournament.id to selected
+                                                                },
+                                                                onBack = { wideDetail = null },
+                                                                showBackButton = false,
+                                                                isComparing = vm.isComparing(tournament.id),
+                                                                onToggleCompare = { vm.toggleCompare(tournament.id) },
+                                                                isFavorite = vm.isFavoriteTournament(tournament.id),
+                                                                onToggleFavorite = { vm.toggleFavoriteTournament(tournament.id) },
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            } else {
+                                                BoardScreen(
+                                                    data = data,
+                                                    season = vm.season,
+                                                    metric = vm.metric,
+                                                    surfaces = vm.surfaces,
+                                                    seasons = vm.seasonsFor(data, vm.metric),
+                                                    onSeason = { vm.selectSeason(it) },
+                                                    onMetric = { vm.selectMetric(it) },
+                                                    onSurface = { vm.toggleSurface(it) },
+                                                    onOpen = { tournament ->
+                                                        val detailSeason =
+                                                            if (data.isLive(tournament.id)) {
+                                                                vm.season
+                                                            } else {
+                                                                data.detailSeason(tournament.id, vm.season)
+                                                            }
+                                                        vm.pushRoute(Route.Detail(tournament.id, detailSeason))
+                                                    },
+                                                    refreshing = vm.refreshState is RefreshState.Running,
+                                                    onRefresh = { vm.refresh() },
+                                                    liveAceByEvent = vm.liveAceByEvent,
+                                                    liveProgressByEvent = vm.liveProgressByEvent,
+                                                    statusNote =
+                                                        when (val state = vm.refreshState) {
+                                                            is RefreshState.Done -> state.message
+                                                            is RefreshState.Failed -> state.message
+                                                            else -> null
+                                                        },
+                                                    themeMode = vm.themeMode,
+                                                    onCycleTheme = { vm.cycleThemeMode() },
+                                                    onOpenMethod = { vm.pushRoute(Route.Method) },
+                                                    lastRefreshedAt = vm.lastRefreshedAt,
+                                                    favoriteIds = vm.favoriteTournamentIds,
+                                                )
+                                            }
+                                        }
                                     }
 
                                     1 -> {
@@ -294,6 +385,8 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
                                                     vm.pushRoute(Route.Detail(tournament.id, season))
                                                 }
                                             },
+                                            recentRivalries = vm.recentRivalries,
+                                            onRivalryLoaded = { a, b -> vm.recordRecentRivalry(a, b) },
                                         )
                                     }
                                 }
@@ -316,6 +409,8 @@ fun CourtPaceRoot(vm: AppViewModel = viewModel()) {
                                         onBack = { vm.popRoute() },
                                         isComparing = vm.isComparing(tournament.id),
                                         onToggleCompare = { vm.toggleCompare(tournament.id) },
+                                        isFavorite = vm.isFavoriteTournament(tournament.id),
+                                        onToggleFavorite = { vm.toggleFavoriteTournament(tournament.id) },
                                     )
                                 }
                             }

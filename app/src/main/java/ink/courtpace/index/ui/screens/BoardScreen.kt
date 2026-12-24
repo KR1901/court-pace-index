@@ -15,17 +15,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -49,7 +52,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ink.courtpace.index.core.analytics.PaceAnalytics
+import ink.courtpace.index.core.analytics.Ranked
 import ink.courtpace.index.core.data.PaceData
+import ink.courtpace.index.core.model.LiveEvent
 import ink.courtpace.index.core.model.Metric
 import ink.courtpace.index.core.model.Surface
 import ink.courtpace.index.core.model.Tournament
@@ -80,12 +85,59 @@ fun accentForValue(
         Metric.SPEED -> accentForBand(PaceAnalytics.speedBand(value))
     }
 
-private enum class BoardSortOrder(
+internal enum class BoardSortOrder(
     val label: String,
 ) {
     FASTEST("Fastest ↓"),
     SLOWEST("Slowest ↑"),
     YOY("YoY Δ"),
+}
+
+internal fun filterAndSortBoardRows(
+    rows: List<Ranked>,
+    query: String,
+    sortOrder: BoardSortOrder,
+    favoritesOnly: Boolean = false,
+    favoriteIds: Set<String> = emptySet(),
+): List<Ranked> {
+    val trimmed = query.trim().lowercase()
+    return rows
+        .filter { row ->
+            (!favoritesOnly || row.tournament.id in favoriteIds) &&
+                (
+                    trimmed.isEmpty() ||
+                        row.tournament.name.lowercase().contains(trimmed) ||
+                        row.tournament.location.lowercase().contains(trimmed) ||
+                        row.tournament.surfaceLabel.lowercase().contains(trimmed)
+                )
+        }.let { list ->
+            when (sortOrder) {
+                BoardSortOrder.FASTEST -> list
+                BoardSortOrder.SLOWEST -> list.reversed()
+                BoardSortOrder.YOY -> list.sortedByDescending { it.delta ?: Double.NEGATIVE_INFINITY }
+            }
+        }
+}
+
+
+internal fun filterLiveBoardRows(
+    rows: List<Pair<Tournament, LiveEvent>>,
+    query: String,
+    surfaces: Set<Surface>,
+    favoritesOnly: Boolean,
+    favoriteIds: Set<String>,
+): List<Pair<Tournament, LiveEvent>> {
+    val trimmed = query.trim().lowercase()
+    return rows.filter { (tournament, _) ->
+        (!favoritesOnly || tournament.id in favoriteIds) &&
+            (surfaces.isEmpty() || tournament.surface in surfaces) &&
+            (
+                trimmed.isEmpty() ||
+                    tournament.name.lowercase().contains(trimmed) ||
+                    tournament.location.lowercase().contains(trimmed) ||
+                    tournament.surfaceLabel.lowercase().contains(trimmed)
+            )
+    }
 }
 
 @Suppress("CyclomaticComplexMethod")
@@ -111,10 +163,16 @@ fun BoardScreen(
     onCycleTheme: (() -> Unit)? = null,
     onOpenMethod: (() -> Unit)? = null,
     lastRefreshedAt: Instant? = null,
+    favoriteIds: Set<String> = emptySet(),
 ) {
     val colors = PaceTheme.colors
     var search by remember { mutableStateOf("") }
     var sortOrder by remember { mutableStateOf(BoardSortOrder.FASTEST) }
+    var favoritesOnly by remember { mutableStateOf(false) }
+    val listState =
+        rememberLazyListState(
+            initialFirstVisibleItemScrollOffset = scrollState.value,
+        )
     val comparableSpeedSources = if (metric == Metric.SPEED) setOf("computed", "live") else null
     val ranking =
         PaceAnalytics.ranking(
@@ -164,286 +222,313 @@ fun BoardScreen(
                             .format(it)
                 }.orEmpty()
         }
+    val effectiveFavoritesOnly = favoritesOnly && favoriteIds.isNotEmpty()
+    val filteredRanking =
+        remember(ranking, search, sortOrder, effectiveFavoritesOnly, favoriteIds) {
+            filterAndSortBoardRows(
+                rows = ranking,
+                query = search,
+                sortOrder = sortOrder,
+                favoritesOnly = effectiveFavoritesOnly,
+                favoriteIds = favoriteIds,
+            )
+        }
+    val filteredTaRanking =
+        remember(taOnlyRanking, search, effectiveFavoritesOnly, favoriteIds) {
+            filterAndSortBoardRows(
+                rows = taOnlyRanking,
+                query = search,
+                sortOrder = BoardSortOrder.FASTEST,
+                favoritesOnly = effectiveFavoritesOnly,
+                favoriteIds = favoriteIds,
+            )
+        }
+    val pendingLive =
+        if (metric == Metric.SPEED) {
+            filterLiveBoardRows(data.liveEvents(season, metric), search, surfaces, effectiveFavoritesOnly, favoriteIds)
+        } else {
+            emptyList()
+        }
+    val min = ranking.minOfOrNull { it.value } ?: 0.0
+    val max = ranking.maxOfOrNull { it.value } ?: 1.0
+    val taMin = taOnlyRanking.minOfOrNull { it.value } ?: 0.0
+    val taMax = taOnlyRanking.maxOfOrNull { it.value } ?: 1.0
+
     PullToRefreshBox(
         isRefreshing = refreshing,
         onRefresh = onRefresh,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxSize(),
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                // The inset lives inside the scroll content, not on the viewport: otherwise the
-                // viewport stops at the status bar and nothing can ever scroll under it.
-                .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp),
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding =
+                PaddingValues(
+                    start = 20.dp,
+                    top = statusTop + 14.dp,
+                    end = 20.dp,
+                    bottom = LocalTabBarInset.current,
+                ),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Spacer(Modifier.height(statusTop + 14.dp))
-            ScreenTitle(
-                title =
-                    when (metric) {
-                        Metric.CPI -> "Court Pace Index"
-                        Metric.SPEED -> "Surface speed"
-                    },
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (onCycleTheme != null) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = if (colors.isDark) 0.08f else 0.62f), CircleShape)
-                                    .border(1.dp, Color.White.copy(alpha = if (colors.isDark) 0.14f else 0.90f), CircleShape)
-                                    .clickable(role = Role.Button, onClickLabel = "Switch color theme") { onCycleTheme() }
-                                    .padding(horizontal = 9.dp, vertical = 6.dp),
+            item(key = "header") {
+                Column {
+                    ScreenTitle(
+                        title =
+                            when (metric) {
+                                Metric.CPI -> "Court Pace Index"
+                                Metric.SPEED -> "Surface speed"
+                            },
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                text = themeMode.label,
-                                style = TextStyle(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold),
-                                color = colors.textDim,
-                            )
+                            if (onCycleTheme != null) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .clip(CircleShape)
+                                            .background(Color.White.copy(alpha = if (colors.isDark) 0.08f else 0.62f), CircleShape)
+                                            .border(1.dp, Color.White.copy(alpha = if (colors.isDark) 0.14f else 0.90f), CircleShape)
+                                            .clickable(role = Role.Button, onClickLabel = "Switch color theme") { onCycleTheme() }
+                                            .padding(horizontal = 9.dp, vertical = 6.dp),
+                                ) {
+                                    Text(
+                                        text = themeMode.label,
+                                        style = TextStyle(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold),
+                                        color = colors.textDim,
+                                    )
+                                }
+                            }
+                            if (onOpenMethod != null) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .background(Color.White.copy(alpha = if (colors.isDark) 0.08f else 0.62f), CircleShape)
+                                            .border(1.dp, Color.White.copy(alpha = if (colors.isDark) 0.14f else 0.90f), CircleShape)
+                                            .clickable(role = Role.Button, onClickLabel = "Open method and sources") { onOpenMethod() },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = "i",
+                                        style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                                        color = colors.textDim,
+                                    )
+                                }
+                            }
+                            RefreshButton(refreshing = refreshing, onClick = onRefresh)
                         }
                     }
-                    if (onOpenMethod != null) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = if (colors.isDark) 0.08f else 0.62f), CircleShape)
-                                    .border(1.dp, Color.White.copy(alpha = if (colors.isDark) 0.14f else 0.90f), CircleShape)
-                                    .clickable(role = Role.Button, onClickLabel = "Open method and sources") { onOpenMethod() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = "i",
-                                style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold),
-                                color = colors.textDim,
-                            )
-                        }
-                    }
-                    RefreshButton(refreshing = refreshing, onClick = onRefresh)
-                }
-            }
-            Text(
-                text =
-                    when (metric) {
-                        Metric.CPI -> "${ranking.size} Hawk-Eye readings · $season$refreshedSuffix"
-                        Metric.SPEED -> "${ranking.size} CALC/LIVE · ${taOnlyRanking.size} TA-only · $season$refreshedSuffix"
-                    },
-                style = TextStyle(fontSize = 12.sp, fontFeatureSettings = "tnum"),
-                color = colors.textDim,
-            )
-
-            Spacer(Modifier.height(16.dp))
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                SeasonStepper(seasons = seasons, selected = season, onChange = onSeason)
-                MetricToggle(metric = metric, onChange = onMetric)
-            }
-
-            Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                GlassChip(
-                    text = "All",
-                    selected = surfaces.isEmpty(),
-                    onClick = { onSurface(null) },
-                    modifier =
-                        Modifier.semantics {
-                            stateDescription = if (surfaces.isEmpty()) "All surfaces selected" else "All surfaces not selected"
-                        },
-                    selectionRole = Role.Button,
-                )
-                // Only surfaces with readings this season: a filter that can only return an
-                // empty list is a dead end.
-                data.surfacesPresent(season, metric).forEach { surface ->
-                    GlassChip(
-                        text = surface.label,
-                        selected = surface in surfaces,
-                        onClick = { onSurface(surface) },
+                    Text(
+                        text =
+                            when (metric) {
+                                Metric.CPI -> "${ranking.size} Hawk-Eye readings · $season$refreshedSuffix"
+                                Metric.SPEED -> "${ranking.size} CALC/LIVE · ${taOnlyRanking.size} TA-only · $season$refreshedSuffix"
+                            },
+                        style = TextStyle(fontSize = 12.sp, fontFeatureSettings = "tnum"),
+                        color = colors.textDim,
                     )
+                    Spacer(Modifier.height(16.dp))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        SeasonStepper(seasons = seasons, selected = season, onChange = onSeason)
+                        MetricToggle(metric = metric, onChange = onMetric)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        GlassChip(
+                            text = "All",
+                            selected = surfaces.isEmpty() && !effectiveFavoritesOnly,
+                            onClick = {
+                                favoritesOnly = false
+                                onSurface(null)
+                            },
+                            modifier =
+                                Modifier.semantics {
+                                    stateDescription = if (surfaces.isEmpty()) "All surfaces selected" else "All surfaces not selected"
+                                },
+                            selectionRole = Role.Button,
+                        )
+                        if (favoriteIds.isNotEmpty()) {
+                            GlassChip(
+                                text = "★ Saved · ${favoriteIds.size}",
+                                selected = effectiveFavoritesOnly,
+                                onClick = { favoritesOnly = !favoritesOnly },
+                                selectionRole = Role.Button,
+                            )
+                        }
+                        data.surfacesPresent(season, metric).forEach { surface ->
+                            GlassChip(
+                                text = surface.label,
+                                selected = surface in surfaces,
+                                onClick = { onSurface(surface) },
+                            )
+                        }
+                    }
                 }
             }
 
             if (top != null && bottom != null && average != null) {
-                Spacer(Modifier.height(16.dp))
-                val dividerColor = if (colors.isDark) Color.White.copy(alpha = 0.09f) else Color(0xFF0F172A).copy(alpha = 0.08f)
-                val slowestAccent = accentForValue(bottom.value, metric)
-                val fastestAccent = accentForValue(top.value, metric)
-                GlassSurface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(26.dp),
-                    contentPadding = PaddingValues(18.dp),
-                    elevation = 16.dp,
-                ) {
-                    SectionLabel("SEASON SNAPSHOT · $season")
-                    Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        StatTile(
-                            label = "Fastest",
-                            value = PaceAnalytics.format(top.value, metric),
-                            caption = top.tournament.name,
-                            color = fastestAccent,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Box(Modifier.width(1.dp).fillMaxHeight().background(dividerColor))
-                        StatTile(
-                            label = "Slowest",
-                            value = PaceAnalytics.format(bottom.value, metric),
-                            caption = bottom.tournament.name,
-                            color = slowestAccent,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Box(Modifier.width(1.dp).fillMaxHeight().background(dividerColor))
-                        StatTile(
-                            label = if (metric == Metric.SPEED) "CALC / LIVE avg" else "Field average",
-                            value = PaceAnalytics.format(average, metric),
-                            caption =
-                                if (metric == Metric.SPEED) {
-                                    "${speedSourceCounts["computed"] ?: 0} CALC · ${speedSourceCounts["live"] ?: 0} LIVE"
-                                } else {
-                                    "${ranking.size} events"
-                                },
-                            color = colors.text,
-                            modifier = Modifier.weight(1f),
-                        )
+                item(key = "snapshot") {
+                    val dividerColor = if (colors.isDark) Color.White.copy(alpha = 0.09f) else Color(0xFF0F172A).copy(alpha = 0.08f)
+                    val slowestAccent = accentForValue(bottom.value, metric)
+                    val fastestAccent = accentForValue(top.value, metric)
+                    Column {
+                        Spacer(Modifier.height(8.dp))
+                        GlassSurface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(26.dp),
+                            contentPadding = PaddingValues(18.dp),
+                            elevation = 16.dp,
+                        ) {
+                            SectionLabel("SEASON SNAPSHOT · $season")
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                StatTile(
+                                    label = "Fastest",
+                                    value = PaceAnalytics.format(top.value, metric),
+                                    caption = top.tournament.name,
+                                    color = fastestAccent,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Box(Modifier.width(1.dp).fillMaxHeight().background(dividerColor))
+                                StatTile(
+                                    label = "Slowest",
+                                    value = PaceAnalytics.format(bottom.value, metric),
+                                    caption = bottom.tournament.name,
+                                    color = slowestAccent,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Box(Modifier.width(1.dp).fillMaxHeight().background(dividerColor))
+                                StatTile(
+                                    label = if (metric == Metric.SPEED) "CALC / LIVE avg" else "Field average",
+                                    value = PaceAnalytics.format(average, metric),
+                                    caption =
+                                        if (metric == Metric.SPEED) {
+                                            "${speedSourceCounts["computed"] ?: 0} CALC · ${speedSourceCounts["live"] ?: 0} LIVE"
+                                        } else {
+                                            "${ranking.size} events"
+                                        },
+                                    color = colors.text,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(CircleShape)
+                                        .background(Brush.horizontalGradient(listOf(slowestAccent, fastestAccent))),
+                            )
+                        }
                     }
-                    Spacer(Modifier.height(12.dp))
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(CircleShape)
-                                .background(Brush.horizontalGradient(listOf(slowestAccent, fastestAccent))),
+                }
+            }
+
+            if (pendingLive.isNotEmpty()) {
+                item(key = "live_header") {
+                    Column {
+                        Spacer(Modifier.height(12.dp))
+                        SectionLabel(text = "Live now")
+                    }
+                }
+                items(
+                    items = pendingLive,
+                    key = { (tournament, _) -> "live_${tournament.id}" },
+                ) { (tournament, event) ->
+                    val liveReading = data.liveReading(tournament.id, event.s)
+                    LivePendingRow(
+                        tournament = tournament,
+                        event = event,
+                        datasetRating = liveReading?.speed,
+                        datasetMatches = liveReading?.matches,
+                        pace = null,
+                        ace = liveAceByEvent[tournament.id],
+                        progress = liveProgressByEvent[tournament.id],
+                        note = null,
+                        onClick = { onOpen(tournament) },
                     )
                 }
             }
 
-            if (metric == Metric.SPEED) {
-                val pending = data.liveEvents(season, metric)
-                if (pending.isNotEmpty()) {
-                    Spacer(Modifier.height(20.dp))
-                    SectionLabel(text = "Live now")
-                    Spacer(Modifier.height(10.dp))
-                    pending.forEach { (tournament, event) ->
-                        val liveReading = data.liveReading(tournament.id, event.s)
-                        LivePendingRow(
-                            tournament = tournament,
-                            event = event,
-                            datasetRating = liveReading?.speed,
-                            datasetMatches = liveReading?.matches,
-                            pace = null,
-                            ace = liveAceByEvent[tournament.id],
-                            progress = liveProgressByEvent[tournament.id],
-                            note = null,
-                            onClick = { onOpen(tournament) },
+            item(key = "ranked_controls") {
+                Column {
+                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SectionLabel(
+                            text =
+                                when (metric) {
+                                    Metric.CPI -> {
+                                        if (surfaces.isEmpty()) "Ranked" else surfaces.joinToString(" + ") { it.label } + " only"
+                                    }
+
+                                    Metric.SPEED -> {
+                                        if (surfaces.isEmpty()) {
+                                            "CALC / LIVE ranked"
+                                        } else {
+                                            surfaces.joinToString(" + ") { it.label } + " CALC / LIVE"
+                                        }
+                                    }
+                                },
+                            modifier = Modifier.weight(1f),
                         )
-                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "tap for history",
+                            style = TextStyle(fontSize = 10.sp),
+                            color = colors.textFaint,
+                        )
                     }
+                    Spacer(Modifier.height(10.dp))
+                    BoardSearchAndSortRow(
+                        query = search,
+                        onQueryChange = { search = it },
+                        sortOrder = sortOrder,
+                        onSortChange = { sortOrder = it },
+                    )
                 }
             }
-
-            Spacer(Modifier.height(20.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel(
-                    text =
-                        when (metric) {
-                            Metric.CPI -> {
-                                if (surfaces.isEmpty()) "Ranked" else surfaces.joinToString(" + ") { it.label } + " only"
-                            }
-
-                            Metric.SPEED -> {
-                                if (surfaces.isEmpty()) {
-                                    "CALC / LIVE ranked"
-                                } else {
-                                    surfaces.joinToString(" + ") { it.label } + " CALC / LIVE"
-                                }
-                            }
-                        },
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = "tap for history",
-                    style = TextStyle(fontSize = 10.sp),
-                    color = colors.textFaint,
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            BoardSearchAndSortRow(
-                query = search,
-                onQueryChange = { search = it },
-                sortOrder = sortOrder,
-                onSortChange = { sortOrder = it },
-            )
-            Spacer(Modifier.height(10.dp))
-
-            val trimmedQuery = search.trim().lowercase()
-            val filteredRanking =
-                ranking
-                    .filter { row ->
-                        trimmedQuery.isEmpty() ||
-                            row.tournament.name
-                                .lowercase()
-                                .contains(trimmedQuery) ||
-                            row.tournament.location
-                                .lowercase()
-                                .contains(trimmedQuery) ||
-                            row.tournament.surfaceLabel
-                                .lowercase()
-                                .contains(trimmedQuery)
-                    }.let { list ->
-                        when (sortOrder) {
-                            BoardSortOrder.FASTEST -> list
-                            BoardSortOrder.SLOWEST -> list.reversed()
-                            BoardSortOrder.YOY -> list.sortedByDescending { it.delta ?: Double.NEGATIVE_INFINITY }
-                        }
-                    }
-            val filteredTaRanking =
-                taOnlyRanking.filter { row ->
-                    trimmedQuery.isEmpty() ||
-                        row.tournament.name
-                            .lowercase()
-                            .contains(trimmedQuery) ||
-                        row.tournament.location
-                            .lowercase()
-                            .contains(trimmedQuery) ||
-                        row.tournament.surfaceLabel
-                            .lowercase()
-                            .contains(trimmedQuery)
-                }
 
             if (filteredRanking.isEmpty()) {
-                GlassNote(
-                    when {
-                        trimmedQuery.isNotEmpty() -> {
-                            "No events match \"$search\" in $season."
-                        }
+                item(key = "empty_ranked") {
+                    GlassNote(
+                        when {
+                            search.trim().isNotEmpty() -> {
+                                "No events match \"$search\" in $season."
+                            }
 
-                        metric == Metric.SPEED && filteredTaRanking.isNotEmpty() -> {
-                            "No CALC/LIVE readings for this filter. TA-only references are listed separately below."
-                        }
+                            effectiveFavoritesOnly -> {
+                                "None of your saved tournaments has a reading for this filter in $season."
+                            }
 
-                        else -> {
-                            "No $season readings for this filter. Try another season or surface."
-                        }
-                    },
-                )
+                            metric == Metric.SPEED && filteredTaRanking.isNotEmpty() -> {
+                                "No CALC/LIVE readings for this filter. TA-only references are listed separately below."
+                            }
+
+                            else -> {
+                                "No $season readings for this filter. Try another season or surface."
+                            }
+                        },
+                    )
+                }
             } else {
-                val min = ranking.minOf { it.value }
-                val max = ranking.maxOf { it.value }
-                filteredRanking.forEach { row ->
+                items(
+                    items = filteredRanking,
+                    key = { row -> "ranked_${row.tournament.id}" },
+                ) { row ->
                     val source = if (metric == Metric.SPEED) data.speedSource(row.tournament.id, season) else null
                     val reading = if (metric == Metric.SPEED) data.reading(row.tournament.id, season) else null
                     val adjustedSides = reading?.adjustedServerSides
@@ -469,25 +554,28 @@ fun BoardScreen(
                         sampleNote = smallSampleNote,
                         onClick = { onOpen(row.tournament) },
                     )
-                    Spacer(Modifier.height(8.dp))
                 }
             }
 
             if (metric == Metric.SPEED && filteredTaRanking.isNotEmpty()) {
-                Spacer(Modifier.height(18.dp))
-                SectionLabel(text = "TA-only references")
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    text =
-                        "Published Tennis Abstract values are shown separately. They are not ranked against CALC " +
-                            "because the two source populations are normalised independently.",
-                    style = TextStyle(fontSize = 11.sp, lineHeight = 15.sp),
-                    color = colors.textFaint,
-                )
-                Spacer(Modifier.height(10.dp))
-                val taMin = taOnlyRanking.minOf { it.value }
-                val taMax = taOnlyRanking.maxOf { it.value }
-                filteredTaRanking.forEach { row ->
+                item(key = "ta_header") {
+                    Column {
+                        Spacer(Modifier.height(10.dp))
+                        SectionLabel(text = "TA-only references")
+                        Spacer(Modifier.height(5.dp))
+                        Text(
+                            text =
+                                "Published Tennis Abstract values are shown separately. They are not ranked against CALC " +
+                                    "because the two source populations are normalised independently.",
+                            style = TextStyle(fontSize = 11.sp, lineHeight = 15.sp),
+                            color = colors.textFaint,
+                        )
+                    }
+                }
+                items(
+                    items = filteredTaRanking,
+                    key = { row -> "ta_${row.tournament.id}" },
+                ) { row ->
                     RankRow(
                         row = row,
                         metric = metric,
@@ -499,32 +587,38 @@ fun BoardScreen(
                         sampleNote = null,
                         onClick = { onOpen(row.tournament) },
                     )
-                    Spacer(Modifier.height(8.dp))
                 }
             }
 
             if (statusNote != null) {
-                Spacer(Modifier.height(12.dp))
-                GlassNote(statusNote)
+                item(key = "status_note") {
+                    Column {
+                        Spacer(Modifier.height(4.dp))
+                        GlassNote(statusNote)
+                    }
+                }
             }
 
-            Spacer(Modifier.height(16.dp))
-            SourceLine(
-                text =
-                    when (metric) {
-                        Metric.CPI -> {
-                            "Court Pace Index from the courtspeed.com database, compiled from ATP and " +
-                                "Tennis TV broadcast data. Centre-court readings."
-                        }
+            item(key = "source_line") {
+                Column {
+                    Spacer(Modifier.height(8.dp))
+                    SourceLine(
+                        text =
+                            when (metric) {
+                                Metric.CPI -> {
+                                    "Court Pace Index from the courtspeed.com database, compiled from ATP and " +
+                                        "Tennis TV broadcast data. Centre-court readings."
+                                }
 
-                        Metric.SPEED -> {
-                            "CALC/LIVE is the calibrated server/returner-adjusted rating; original TA values " +
-                                "are shown beside CALC rows where available and otherwise in a separate reference list. " +
-                                "The two sources are not mixed in one ranking. 1.00 = tour average within each source."
-                        }
-                    },
-            )
-            Spacer(Modifier.height(LocalTabBarInset.current))
+                                Metric.SPEED -> {
+                                    "CALC/LIVE is the calibrated server/returner-adjusted rating; original TA values " +
+                                        "are shown beside CALC rows where available and otherwise in a separate reference list. " +
+                                        "The two sources are not mixed in one ranking. 1.00 = tour average within each source."
+                                }
+                            },
+                    )
+                }
+            }
         }
     }
 }

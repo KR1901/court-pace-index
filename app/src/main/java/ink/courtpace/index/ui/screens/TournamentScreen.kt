@@ -48,8 +48,7 @@ import ink.courtpace.index.ui.components.LineChart
 import ink.courtpace.index.ui.components.SourceLine
 import ink.courtpace.index.ui.components.StatTile
 import ink.courtpace.index.ui.components.ValueBadge
-import ink.courtpace.index.ui.components.formatTournamentShareSummary
-import ink.courtpace.index.ui.components.shareText
+import ink.courtpace.index.ui.components.shareTournamentCard
 import ink.courtpace.index.ui.glass.GlassNote
 import ink.courtpace.index.ui.glass.GlassSurface
 import ink.courtpace.index.ui.glass.HairLine
@@ -68,8 +67,11 @@ fun TournamentScreen(
     liveAceRating: AceRating.Result? = null,
     onSelectSeason: (Int) -> Unit,
     onBack: () -> Unit,
+    showBackButton: Boolean = true,
     isComparing: Boolean = false,
     onToggleCompare: (() -> Unit)? = null,
+    isFavorite: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null,
 ) {
     val colors = PaceTheme.colors
     val context = LocalContext.current
@@ -99,28 +101,31 @@ fun TournamentScreen(
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // 48dp touch area; the visible circle stays 40dp.
-            Box(
-                Modifier
-                    .size(48.dp)
-                    .clickable(onClickLabel = "Back", role = Role.Button) { onBack() },
-                contentAlignment = Alignment.Center,
-            ) {
+            if (showBackButton) {
+                // 48dp touch area; the visible circle stays 40dp.
                 Box(
                     Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = if (colors.isDark) 0.09f else 0.6f), CircleShape),
+                        .size(48.dp)
+                        .clickable(onClickLabel = "Back", role = Role.Button) { onBack() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = "\u2039",
-                        style = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Medium),
-                        color = colors.text,
-                    )
+                    Box(
+                        Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = if (colors.isDark) 0.09f else 0.6f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "\u2039",
+                            style = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Medium),
+                            color = colors.text,
+                        )
+                    }
                 }
+                Spacer(Modifier.width(12.dp))
+    
             }
-            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -152,6 +157,28 @@ fun TournamentScreen(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (onToggleFavorite != null) {
+                    Box(
+                        Modifier
+                            .clip(CircleShape)
+                            .background(
+                                if (isFavorite) {
+                                    colors.accent.copy(alpha = if (colors.isDark) 0.24f else 0.16f)
+                                } else {
+                                    Color.White.copy(alpha = if (colors.isDark) 0.09f else 0.62f)
+                                },
+                                CircleShape,
+                            ).clickable(role = Role.Button, onClickLabel = "Toggle favorite tournament") {
+                                onToggleFavorite()
+                            }.padding(horizontal = 10.dp, vertical = 7.dp),
+                    ) {
+                        Text(
+                            text = if (isFavorite) "★" else "☆",
+                            style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                            color = if (isFavorite) colors.readableAccent() else colors.text,
+                        )
+                    }
+                }
                 if (onToggleCompare != null) {
                     Box(
                         Modifier
@@ -177,19 +204,15 @@ fun TournamentScreen(
                     Modifier
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = if (colors.isDark) 0.09f else 0.62f), CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = "Share tournament summary") {
-                            shareText(
+                        .clickable(role = Role.Button, onClickLabel = "Share tournament card") {
+                            shareTournamentCard(
                                 context = context,
-                                subject = "${tournament.name} ($season) · Court Pace Index",
-                                body =
-                                    formatTournamentShareSummary(
-                                        tournament = tournament,
-                                        season = season,
-                                        cpi = shownCpi,
-                                        cpiSeason = shownCpiSeason,
-                                        speed = speed,
-                                        speedSource = speedSource,
-                                    ),
+                                tournament = tournament,
+                                season = season,
+                                cpi = shownCpi,
+                                cpiSeason = shownCpiSeason,
+                                speed = speed,
+                                speedSource = speedSource,
                             )
                         }.padding(horizontal = 10.dp, vertical = 7.dp),
                 ) {
