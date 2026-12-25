@@ -8,6 +8,7 @@ import unittest
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import compute_speed
@@ -88,6 +89,41 @@ def profile(
         "hard_grass_return_points": hard_grass_return_points,
         "hard_grass_return_matches": hard_grass_return_matches,
     }
+
+
+class ArchiveDownloadRetryTests(unittest.TestCase):
+    def test_retries_transient_503_then_returns_complete_payload(self):
+        error = HTTPError(
+            compute_speed.MIRROR.format(1991),
+            503,
+            "Backend.max_conn reached",
+            {"Retry-After": "0"},
+            None,
+        )
+        payload = b"tourney_id,tourney_level\\n1991-1,G\\n"
+        with patch.object(
+            compute_speed.urllib.request,
+            "urlopen",
+            side_effect=[error, io.BytesIO(payload)],
+        ) as urlopen, patch.object(compute_speed.time, "sleep") as sleep:
+            result = compute_speed.download_archive_csv(1991)
+
+        self.assertEqual(payload, result)
+        self.assertEqual(2, urlopen.call_count)
+        sleep.assert_called_once_with(0.0)
+
+    def test_does_not_retry_permanent_404(self):
+        error = HTTPError(
+            compute_speed.MIRROR.format(1991), 404, "Not Found", {}, None
+        )
+        with patch.object(
+            compute_speed.urllib.request, "urlopen", side_effect=error
+        ) as urlopen, patch.object(compute_speed.time, "sleep") as sleep:
+            with self.assertRaises(HTTPError):
+                compute_speed.download_archive_csv(1991)
+
+        self.assertEqual(1, urlopen.call_count)
+        sleep.assert_not_called()
 
 
 class HistoricalCalculationDiagnosticsTests(unittest.TestCase):
