@@ -412,30 +412,30 @@
   "2026": {
    "source": "TennisMyLife ATP Match Database",
    "url": "https://stats.tennismylife.org/data/2026.csv",
-   "fetchedAtUtc": "2026-12-25T05:19:05.523183+00:00",
-   "latestMatchDate": "20261129",
-   "matchRows": 2830,
-   "bytes": 601894,
-   "sha256": "c07d1b1214f6f1c413507db2b2b6df0b6b51d2bd884c6b74bd29081373dac509",
+   "fetchedAtUtc": "2026-12-25T11:44:32.237699+00:00",
+   "latestMatchDate": "20261213",
+   "matchRows": 2845,
+   "bytes": 605180,
+   "sha256": "4a3547f59bd27505801610924994171efd88319164961941974a58537f6052ab",
    "ongoingDavisCup": {
     "source": "TennisMyLife ATP Match Database ongoing tournament feed",
     "url": "https://stats.tennismylife.org/data/ongoing_tourneys.csv",
-    "fetchedAtUtc": "2026-12-25T05:19:06.081023+00:00",
-    "bytes": 3763,
-    "sha256": "abba5ef9c62f3285931ecaf93a63f1a5d32aa28ff694f01712fd7a90218ad163",
-    "matchRows": 15,
-    "currentYearRows": 15,
+    "fetchedAtUtc": "2026-12-25T11:44:32.788757+00:00",
+    "bytes": 492,
+    "sha256": "774f8809ade4e5682c0efb667ecc1dce325af3d6615864b1e26e17948d40c623",
+    "matchRows": 0,
+    "currentYearRows": 0,
     "davisCupRows": 0,
     "rowsAdded": 0
    },
    "ongoingNextGen": {
     "source": "TennisMyLife ATP Match Database ongoing tournament feed",
     "url": "https://stats.tennismylife.org/data/ongoing_tourneys.csv",
-    "fetchedAtUtc": "2026-12-25T05:19:06.081023+00:00",
-    "sourceRows": 15,
+    "fetchedAtUtc": "2026-12-25T11:44:32.788757+00:00",
+    "sourceRows": 0,
     "completedMatches": 15,
     "expectedMatches": 15,
-    "rowsAdded": 15,
+    "rowsAdded": 0,
     "complete": true
    }
   }
@@ -486758,15 +486758,15 @@
    "adelaide": {
     "ace": 9.7,
     "matches": 26,
-    "tourPriorSides": 6,
-    "careerHistoryServerSides": 48,
-    "careerHistoryReturnerSides": 48,
-    "tourPriorServerSides": 1,
-    "tourPriorReturnerSides": 1,
-    "speed": 1.537,
+    "tourPriorSides": 0,
+    "careerHistoryServerSides": 51,
+    "careerHistoryReturnerSides": 51,
+    "tourPriorServerSides": 0,
+    "tourPriorReturnerSides": 0,
+    "speed": 1.627,
     "adjustedServerSides": 52,
-    "speedCiLow": 1.302,
-    "speedCiHigh": 1.767,
+    "speedCiLow": 1.368,
+    "speedCiHigh": 1.904,
     "speedCiMethod": "match-cluster-conditional-v1",
     "calculationDiagnostics": {
      "chronologicalCutoff": "2026-01-11T13:30:00Z",
@@ -486799,12 +486799,12 @@
      "aces": 344,
      "totalServicePoints": 3553,
      "tourAverageAceRate": 0.10965133906013137,
-     "rawAdjustedEventScore": 1.8085061917263978,
+     "rawAdjustedEventScore": 1.9147783765582316,
      "seasonNormalisation": 1.1766838509335291,
-     "serverProfilesMatched": 49,
-     "returnerProfilesMatched": 49,
-     "serverProfilesFallback": 3,
-     "returnerProfilesFallback": 3,
+     "serverProfilesMatched": 52,
+     "returnerProfilesMatched": 52,
+     "serverProfilesFallback": 0,
+     "returnerProfilesFallback": 0,
      "sideDiagnostics": [
       {
        "matchId": "m015",
@@ -486816,6 +486816,19 @@
        "returnerConcedeRate": 0.05191721908596675,
        "expectedAces": 2.050123947118477,
        "actualExpectedRatio": 6.828855406365797,
+       "serverProfileSource": "career-history-surface-shrunk",
+       "returnerProfileSource": "career-history-surface-shrunk"
+      },
+      {
+       "matchId": "m019",
+       "server": "Alexander Shevchenko",
+       "returner": "Marton Fucsovics",
+       "actualAces": 9,
+       "servicePoints": 63,
+       "serveRate": 0.06411129142251484,
+       "returnerConcedeRate": 0.0452645700229064,
+       "expectedAces": 1.6187056763217924,
+       "actualExpectedRatio": 5.559997800496275,
        "serverProfileSource": "career-history-surface-shrunk",
        "returnerProfileSource": "career-history-surface-shrunk"
       },
@@ -486859,19 +486872,6 @@
        "returnerProfileSource": "career-history-surface-shrunk"
       },
       {
-       "matchId": "m019",
-       "server": "Aleksandr Shevchenko",
-       "returner": "Marton Fucsovics",
-       "actualAces": 9,
-       "servicePoints": 63,
-       "serveRate": 0.10965133906013137,
-       "returnerConcedeRate": 0.0452645700229064,
-       "expectedAces": 2.851667911443103,
-       "actualExpectedRatio": 3.1560477164556997,
-       "serverProfileSource": "tour-average-prior-only",
-       "returnerProfileSource": "career-history-surface-shrunk"
-      },
-      {
        "matchId": "m003",
        "server": "Jaume Munar",
        "returner": "Daniel Altmaier",
@@ -486881,6 +486881,19 @@
        "returnerConcedeRate": 0.06805789555368083,
        "expectedAces": 0.9755285034041934,
        "actualExpectedRatio": 3.075256119663581,
+       "serverProfileSource": "career-history-surface-shrunk",
+       "returnerProfileSource": "career-history-surface-shrunk"
+      },
+      {
+       "matchId": "m023",
+       "server": "Ugo Humbert",
+       "returner": "Alexander Shevchenko",
+       "actualAces": 7,
+       "servicePoints": 44,
+       "serveRate": 0.07839849498353137,
+       "returnerConcedeRate": 0.07439086033543613,
+       "expectedAces": 2.3141491074382463,
+       "actualExpectedRatio": 3.0248699089873994,
        "serverProfileSource": "career-history-surface-shrunk",
        "returnerProfileSource": "career-history-surface-shrunk"
       },
@@ -486898,6 +486911,19 @@
        "returnerProfileSource": "career-history-surface-shrunk"
       },
       {
+       "matchId": "m019",
+       "server": "Marton Fucsovics",
+       "returner": "Alexander Shevchenko",
+       "actualAces": 7,
+       "servicePoints": 74,
+       "serveRate": 0.051182620155711844,
+       "returnerConcedeRate": 0.07439086033543613,
+       "expectedAces": 2.516426532015594,
+       "actualExpectedRatio": 2.781722379311101,
+       "serverProfileSource": "career-history-surface-shrunk",
+       "returnerProfileSource": "career-history-surface-shrunk"
+      },
+      {
        "matchId": "m011",
        "server": "Ethan Quinn",
        "returner": "Marton Fucsovics",
@@ -486907,32 +486933,6 @@
        "returnerConcedeRate": 0.0452645700229064,
        "expectedAces": 1.9089529383356836,
        "actualExpectedRatio": 2.619236912335429,
-       "serverProfileSource": "career-history-surface-shrunk",
-       "returnerProfileSource": "career-history-surface-shrunk"
-      },
-      {
-       "matchId": "m014",
-       "server": "Reilly Opelka",
-       "returner": "Tommy Paul",
-       "actualAces": 15,
-       "servicePoints": 55,
-       "serveRate": 0.1942016142916398,
-       "returnerConcedeRate": 0.056080803564411086,
-       "expectedAces": 5.728581402685417,
-       "actualExpectedRatio": 2.6184493063096514,
-       "serverProfileSource": "career-history-surface-shrunk",
-       "returnerProfileSource": "career-history-surface-shrunk"
-      },
-      {
-       "matchId": "m001",
-       "server": "Reilly Opelka",
-       "returner": "Alexei Popyrin",
-       "actualAces": 22,
-       "servicePoints": 64,
-       "serveRate": 0.1942016142916398,
-       "returnerConcedeRate": 0.07469577847812271,
-       "expectedAces": 8.73103030817274,
-       "actualExpectedRatio": 2.51974844015909,
        "serverProfileSource": "career-history-surface-shrunk",
        "returnerProfileSource": "career-history-surface-shrunk"
       },
@@ -486948,32 +486948,6 @@
        "actualExpectedRatio": 0.0,
        "serverProfileSource": "career-history-surface-shrunk",
        "returnerProfileSource": "career-history-surface-shrunk"
-      },
-      {
-       "matchId": "m023",
-       "server": "Aleksandr Shevchenko",
-       "returner": "Ugo Humbert",
-       "actualAces": 1,
-       "servicePoints": 41,
-       "serveRate": 0.10965133906013137,
-       "returnerConcedeRate": 0.07310081349860754,
-       "expectedAces": 2.9971333534429094,
-       "actualExpectedRatio": 0.33365215426643124,
-       "serverProfileSource": "tour-average-prior-only",
-       "returnerProfileSource": "career-history-surface-shrunk"
-      },
-      {
-       "matchId": "m009",
-       "server": "Damir Dzumhur",
-       "returner": "Aleksandr Shevchenko",
-       "actualAces": 1,
-       "servicePoints": 100,
-       "serveRate": 0.02814305281072384,
-       "returnerConcedeRate": 0.10965133906013137,
-       "expectedAces": 2.8143052810723836,
-       "actualExpectedRatio": 0.35532747876554194,
-       "serverProfileSource": "career-history-surface-shrunk",
-       "returnerProfileSource": "tour-average-prior-only"
       },
       {
        "matchId": "m022",
@@ -487002,6 +486976,19 @@
        "returnerProfileSource": "career-history-surface-shrunk"
       },
       {
+       "matchId": "m009",
+       "server": "Damir Dzumhur",
+       "returner": "Alexander Shevchenko",
+       "actualAces": 1,
+       "servicePoints": 100,
+       "serveRate": 0.02814305281072384,
+       "returnerConcedeRate": 0.07439086033543613,
+       "expectedAces": 1.854711796119048,
+       "actualExpectedRatio": 0.53916732620803,
+       "serverProfileSource": "career-history-surface-shrunk",
+       "returnerProfileSource": "career-history-surface-shrunk"
+      },
+      {
        "matchId": "m016",
        "server": "Tallon Griekspoor",
        "returner": "Ugo Humbert",
@@ -487011,6 +486998,19 @@
        "returnerConcedeRate": 0.07310081349860754,
        "expectedAces": 3.547557453270376,
        "actualExpectedRatio": 0.5637681774980884,
+       "serverProfileSource": "career-history-surface-shrunk",
+       "returnerProfileSource": "career-history-surface-shrunk"
+      },
+      {
+       "matchId": "m023",
+       "server": "Alexander Shevchenko",
+       "returner": "Ugo Humbert",
+       "actualAces": 1,
+       "servicePoints": 41,
+       "serveRate": 0.06411129142251484,
+       "returnerConcedeRate": 0.07310081349860754,
+       "expectedAces": 1.7229970662542646,
+       "actualExpectedRatio": 0.5803840410326205,
        "serverProfileSource": "career-history-surface-shrunk",
        "returnerProfileSource": "career-history-surface-shrunk"
       },
@@ -487072,15 +487072,15 @@
    "ausopen": {
     "ace": 9.5,
     "matches": 126,
-    "tourPriorSides": 14,
-    "careerHistoryServerSides": 172,
-    "careerHistoryReturnerSides": 172,
-    "tourPriorServerSides": 4,
-    "tourPriorReturnerSides": 4,
-    "speed": 1.302,
+    "tourPriorSides": 10,
+    "careerHistoryServerSides": 174,
+    "careerHistoryReturnerSides": 174,
+    "tourPriorServerSides": 3,
+    "tourPriorReturnerSides": 3,
+    "speed": 1.309,
     "adjustedServerSides": 252,
-    "speedCiLow": 1.199,
-    "speedCiHigh": 1.408,
+    "speedCiLow": 1.206,
+    "speedCiHigh": 1.413,
     "speedCiMethod": "match-cluster-conditional-v1",
     "calculationDiagnostics": {
      "chronologicalCutoff": "2026-01-17T13:00:00Z",
@@ -487113,12 +487113,12 @@
      "aces": 2676,
      "totalServicePoints": 28040,
      "tourAverageAceRate": 0.10817578565168398,
-     "rawAdjustedEventScore": 1.5818312206623515,
+     "rawAdjustedEventScore": 1.5909497732679,
      "seasonNormalisation": 1.2150923959099376,
-     "serverProfilesMatched": 245,
-     "returnerProfilesMatched": 245,
-     "serverProfilesFallback": 7,
-     "returnerProfilesFallback": 7,
+     "serverProfilesMatched": 247,
+     "returnerProfilesMatched": 247,
+     "serverProfilesFallback": 5,
+     "returnerProfilesFallback": 5,
      "sideDiagnostics": [
       {
        "matchId": "m062",
@@ -487316,19 +487316,6 @@
        "returnerProfileSource": "career-history-surface-shrunk"
       },
       {
-       "matchId": "m023",
-       "server": "Elias Ymer",
-       "returner": "Aleksandr Shevchenko",
-       "actualAces": 1,
-       "servicePoints": 119,
-       "serveRate": 0.061851527508521784,
-       "returnerConcedeRate": 0.10817578565168398,
-       "expectedAces": 7.3603317735140905,
-       "actualExpectedRatio": 0.13586344077565454,
-       "serverProfileSource": "career-history-surface-shrunk",
-       "returnerProfileSource": "tour-average-prior-only"
-      },
-      {
        "matchId": "m048",
        "server": "Pablo Carreno Busta",
        "returner": "Jakub Mensik",
@@ -487340,6 +487327,19 @@
        "actualExpectedRatio": 0.1878308514903158,
        "serverProfileSource": "career-history-surface-shrunk",
        "returnerProfileSource": "surface-qualified"
+      },
+      {
+       "matchId": "m023",
+       "server": "Elias Ymer",
+       "returner": "Alexander Shevchenko",
+       "actualAces": 1,
+       "servicePoints": 119,
+       "serveRate": 0.061851527508521784,
+       "returnerConcedeRate": 0.07439287901313155,
+       "expectedAces": 4.980927701288751,
+       "actualExpectedRatio": 0.20076581311173475,
+       "serverProfileSource": "career-history-surface-shrunk",
+       "returnerProfileSource": "career-history-surface-shrunk"
       },
       {
        "matchId": "m012",
@@ -490123,7 +490123,7 @@
       {
        "matchId": "m009",
        "server": "Karen Khachanov",
-       "returner": "Aleksandr Shevchenko",
+       "returner": "Alexander Shevchenko",
        "actualAces": 4,
        "servicePoints": 97,
        "serveRate": 0.10830287796779184,
@@ -491210,7 +491210,7 @@
       {
        "matchId": "m076",
        "server": "Ugo Humbert",
-       "returner": "Aleksandr Shevchenko",
+       "returner": "Alexander Shevchenko",
        "actualAces": 14,
        "servicePoints": 54,
        "serveRate": 0.10030430746487944,
@@ -492204,7 +492204,7 @@
       {
        "matchId": "m016",
        "server": "Botic van de Zandschulp",
-       "returner": "Aleksandr Shevchenko",
+       "returner": "Alexander Shevchenko",
        "actualAces": 6,
        "servicePoints": 60,
        "serveRate": 0.10432169841196103,
@@ -493616,7 +493616,7 @@
       {
        "matchId": "m024",
        "server": "Jaume Munar",
-       "returner": "Aleksandr Shevchenko",
+       "returner": "Alexander Shevchenko",
        "actualAces": 0,
        "servicePoints": 54,
        "serveRate": 0.09670358746217185,
@@ -498157,7 +498157,7 @@
       {
        "matchId": "m006",
        "server": "Jan-Lennard Struff",
-       "returner": "Aleksandr Shevchenko",
+       "returner": "Alexander Shevchenko",
        "actualAces": 15,
        "servicePoints": 88,
        "serveRate": 0.11045347897001033,
@@ -500668,7 +500668,7 @@
       },
       {
        "matchId": "m011",
-       "server": "Aleksandr Shevchenko",
+       "server": "Alexander Shevchenko",
        "returner": "Hubert Hurkacz",
        "actualAces": 12,
        "servicePoints": 67,
