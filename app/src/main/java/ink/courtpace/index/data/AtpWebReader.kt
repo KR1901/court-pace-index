@@ -37,6 +37,7 @@ class AtpWebReader(
      * match links. That empty snapshot triggered the old 96-ID guess. We now wait for the full DOM
      * to stop changing, scrolling as we do so to trigger any lazy-loaded result sections.
      */
+    @Suppress("CyclomaticComplexMethod")
     @SuppressLint("SetJavaScriptEnabled")
     override suspend fun readPageSource(
         url: String,
@@ -93,7 +94,9 @@ class AtpWebReader(
                                         }
                                     }
 
-                                    is PagePollDecision.Release -> releaseOnce.release(decision.source)
+                                    is PagePollDecision.Release -> {
+                                        releaseOnce.release(decision.source)
+                                    }
                                 }
                             }
                         }.onFailure { releaseOnce.release(null) }
