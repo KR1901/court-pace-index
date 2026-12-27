@@ -37,24 +37,27 @@ internal class PagePollTracker(
         elapsedMs: Long,
     ): PagePollDecision {
         if (source == null) return PagePollDecision.Continue
-        if (source.contains(blockedMarker, ignoreCase = true)) {
-            return PagePollDecision.Release(source)
-        }
 
-        stablePolls =
-            if (hasSnapshot && source == lastSnapshot) {
-                stablePolls + 1
+        val decision =
+            if (source.contains(blockedMarker, ignoreCase = true)) {
+                PagePollDecision.Release(source)
             } else {
-                0
-            }
-        lastSnapshot = source
-        hasSnapshot = true
+                stablePolls =
+                    if (hasSnapshot && source == lastSnapshot) {
+                        stablePolls + 1
+                    } else {
+                        0
+                    }
+                lastSnapshot = source
+                hasSnapshot = true
 
-        return if (stablePolls >= stablePollsRequired && elapsedMs >= minimumWaitMs) {
-            PagePollDecision.Release(source)
-        } else {
-            PagePollDecision.Continue
-        }
+                if (stablePolls >= stablePollsRequired && elapsedMs >= minimumWaitMs) {
+                    PagePollDecision.Release(source)
+                } else {
+                    PagePollDecision.Continue
+                }
+            }
+        return decision
     }
 }
 
