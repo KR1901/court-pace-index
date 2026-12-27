@@ -107,11 +107,12 @@ class DatasetUpdater(
         }
 
     private fun download(): String {
-        val sourceUrls = if (BuildConfig.DEBUG) {
-            listOf(DEBUG_SOURCE_URL)
-        } else {
-            listOf(SOURCE_URL, LEGACY_SOURCE_URL)
-        }
+        val sourceUrls =
+            if (BuildConfig.DEBUG) {
+                listOf(DEBUG_SOURCE_URL)
+            } else {
+                listOf(SOURCE_URL, LEGACY_SOURCE_URL)
+            }
         var lastFailure: Exception? = null
         for (sourceUrl in sourceUrls) {
             try {
