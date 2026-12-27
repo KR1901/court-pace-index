@@ -33,3 +33,7 @@ hs_err_pid*.log
 
 # Player Stats is read only from the bundled Android asset
 data/player_stats.json
+
+# Generated calculation inputs live on the single-snapshot generated-data-snapshot branch.
+data/speed_history.json
+data/live_speed_baseline.json
