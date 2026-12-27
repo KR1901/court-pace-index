@@ -238,7 +238,8 @@ def restore_snapshot(seed_ref: str | None = None) -> str:
                     f"origin/{SNAPSHOT_BRANCH} does not exist and no migration seed ref was supplied"
                 )
             _ensure_commit_available(seed_ref)
-            for relative_path in SNAPSHOT_FILES:
+            snapshot_files = SNAPSHOT_FILES
+            for relative_path in snapshot_files:
                 _write_git_blob(snapshot_dir, seed_ref, relative_path)
             manifest = create_manifest(snapshot_dir)
             verify_manifest(snapshot_dir, manifest)
