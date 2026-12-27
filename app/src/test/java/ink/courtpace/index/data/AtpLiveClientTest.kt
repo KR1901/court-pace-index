@@ -44,14 +44,14 @@ class AtpLiveClientTest {
                 """.trimIndent()
             val reader = FixturePageReader(page)
             val client = AtpLiveClient(reader)
-    
+
             val result =
                 client.discoverEvents(
                     tournaments = tournaments,
                     fallback = emptyList(),
                     year = 2026,
                 )
-    
+
             assertEquals(listOf("paris", "stockholm"), result.events.map { it.tournamentId })
             assertTrue(result.hubReadable)
             assertEquals(page.toByteArray(Charsets.UTF_8).size, result.pageBytes)
@@ -76,14 +76,14 @@ class AtpLiveClientTest {
                     atpId = 352,
                     slug = "paris",
                 )
-    
+
             val result =
                 client.discoverEvents(
                     tournaments = tournaments,
                     fallback = listOf(active),
                     year = 2026,
                 )
-    
+
             assertFalse(result.hubReadable)
             assertEquals(listOf("paris"), result.events.map { it.tournamentId })
             assertTrue(result.pageBytes > 0)
