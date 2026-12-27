@@ -12,7 +12,7 @@ class PagePollTrackerTest {
     ) = PagePollTracker(stablePolls, minimumWaitMs, "have been blocked")
 
     @Test
-    fun \`settles after four unchanged comparisons following the first snapshot\`() {
+    fun `settles after four unchanged comparisons following the first snapshot`() {
         val tracker = tracker()
         assertEquals(PagePollDecision.Continue, tracker.onSnapshot("<html>ready</html>", 8_000L))
 
@@ -27,7 +27,7 @@ class PagePollTrackerTest {
     }
 
     @Test
-    fun \`minimum wait gate remains active after the page becomes stable\`() {
+    fun `minimum wait gate remains active after the page becomes stable`() {
         val tracker = tracker()
         repeat(5) {
             assertEquals(PagePollDecision.Continue, tracker.onSnapshot("same DOM", 7_999L))
@@ -40,7 +40,7 @@ class PagePollTrackerTest {
     }
 
     @Test
-    fun \`changed snapshots reset the consecutive stability count\`() {
+    fun `changed snapshots reset the consecutive stability count`() {
         val tracker = tracker()
         tracker.onSnapshot("A", 8_000L)
         tracker.onSnapshot("A", 8_000L)
@@ -54,7 +54,7 @@ class PagePollTrackerTest {
     }
 
     @Test
-    fun \`blocked marker releases immediately regardless of minimum wait\`() {
+    fun `blocked marker releases immediately regardless of minimum wait`() {
         val tracker = tracker()
         assertEquals(
             PagePollDecision.Release("You have been BLOCKED"),
@@ -63,12 +63,12 @@ class PagePollTrackerTest {
     }
 
     @Test
-    fun \`missing JavaScript snapshots keep polling\`() {
+    fun `missing JavaScript snapshots keep polling`() {
         assertEquals(PagePollDecision.Continue, tracker().onSnapshot(null, 20_000L))
     }
 
     @Test
-    fun \`cancellation claims release and later callbacks cannot clean up twice\`() {
+    fun `cancellation claims release and later callbacks cannot clean up twice`() {
         var cleanupCalls = 0
         var releasedSource: String? = "not released"
         val release =
@@ -86,7 +86,7 @@ class PagePollTrackerTest {
     }
 
     @Test
-    fun \`release is not marked complete before the first release call\`() {
+    fun `release is not marked complete before the first release call`() {
         val release = ReleaseOnce { }
         assertFalse(release.isReleased)
         release.release("complete")
