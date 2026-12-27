@@ -35,6 +35,8 @@ jobs:
 
       - name: Restore verified generated calculation inputs
         run: python3 tools/generated_data_snapshot.py restore --seed-ref HEAD^
+      - name: Ensure the generated snapshot branch is bootstrapped
+        run: python3 tools/generated_data_snapshot.py publish
 
       - name: Probe ATP results-page reachability (diagnostic only)
         run: python tools/probe_sofascore.py
