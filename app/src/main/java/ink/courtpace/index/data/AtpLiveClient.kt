@@ -25,12 +25,15 @@ import java.util.concurrent.atomic.AtomicInteger
  * completed singles match IDs. Per-match statistics are read from ATP's Infosys Stats Plus JSON
  * feed; no per-match HTML scraping, guessed match-ID range or third-party API key is required.
  */
-class AtpLiveClient(
-    context: Context,
+class AtpLiveClient private constructor(
+    private val web: PageSourceReader,
+    private val infosys: AtpInfosysStatsClient,
+    private val store: MatchStatsStore?,
 ) {
-    private val web = AtpWebReader(context)
-    private val infosys = AtpInfosysStatsClient()
-    private val store = MatchStatsStore(context)
+    constructor(context: Context) : this(AtpWebReader(context), AtpInfosysStatsClient(), MatchStatsStore(context))
+
+    /** Test-only construction keeps event discovery independent of Android storage. */
+    internal constructor(web: PageSourceReader) : this(web, AtpInfosysStatsClient(), null)
 
     /** Discover standard tour events and the explicit Next Gen format-specific target. */
     suspend fun discoverEvents(
@@ -110,8 +113,9 @@ class AtpLiveClient(
         onProgress: (found: Int, tried: Int) -> Unit,
         onDiscovery: ((ids: Int, pageBytes: Int) -> Unit)?,
     ): AceRating.Result {
+        val matchStatsStore = requireNotNull(store) { "match stats storage is unavailable" }
         val eventKey = "${event.atpId}-${event.year}"
-        val cached = store.readAll(eventKey)
+        val cached = matchStatsStore.readAll(eventKey)
         val collected = ConcurrentHashMap(cached)
         val tried = AtomicInteger(0)
         val payloads = AtomicInteger(0)
@@ -142,7 +146,7 @@ class AtpLiveClient(
         // marker on the ATP card is authoritative; cached Infosys metadata can also identify
         // a completed result with zero sets and no played-set data.
         val noPlayIds = ConcurrentHashMap.newKeySet<String>()
-        noPlayIds.addAll(store.readNoPlayIds(eventKey).intersect(archiveIds))
+        noPlayIds.addAll(matchStatsStore.readNoPlayIds(eventKey).intersect(archiveIds))
         archiveLinks
             .filter { it.resultStatus == AtpMatchLinks.ResultStatus.WALKOVER }
             .forEach { noPlayIds.add(it.id) }
@@ -255,8 +259,8 @@ class AtpLiveClient(
 
         // Persist good match stats and generic no-play outcomes independently. A known walkover
         // is not re-requested every five minutes; a retirement stays eligible for stats fetching.
-        store.writeAll(eventKey, collected)
-        store.writeNoPlayIds(eventKey, noPlayIds.toSet())
+        matchStatsStore.writeAll(eventKey, collected)
+        matchStatsStore.writeNoPlayIds(eventKey, noPlayIds.toSet())
 
         val inProgressMatches = inProgressRouteIds.size + inProgressPayloadIds.size
         val walkoversExcluded = noPlayIds.count { it in archiveIds }
