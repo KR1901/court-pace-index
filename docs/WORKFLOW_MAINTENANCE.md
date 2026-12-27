@@ -66,6 +66,25 @@ The initial retirement allowlist contains the 17 stale refs recorded in `docs/BR
 The release asset name, signing secret names, job name and calculation implementation are unchanged. Production releases are handed off after successful push-triggered production data refreshes. When both `Refresh dataset` and `Refresh Player Stats` are triggered by the same main-branch push, the release job waits for the sibling run with the same head SHA to succeed before packaging. The release also verifies the bundled Player Stats Davis Cup ledger and matching published asset. Manual dispatch remains available for an explicit recovery run, and the same asset verification applies.
 
 
+## Generated data snapshot retention
+
+The generated calculation inputs are stored on the dedicated \`generated-data-snapshot\` branch as a single-root snapshot, not as a sequence of commits on \`main\`. The publishing helper replaces the branch only after the dataset refresh passes its existing validation gates. The branch contains \`data/speed_history.json\`, \`data/live_speed_baseline.json\` and a \`manifest.json\` with byte counts, SHA-256 hashes, season and generation metadata. Each restore verifies the manifest and both files before placing them in the working tree.
+
+| Data file | Storage policy | Runtime/build contract |
+|---|---|---|
+| \`data/latest.json\` | Tracked on \`main\` as an ordinary JSON blob | Canonical raw URL for app updates and Gradle input for \`pace_dataset.json\`; never Git LFS |
+| \`data/speed_history.json\` | \`generated-data-snapshot\` branch only | Restored for calculation rebuilds, dataset assembly and research tools |
+| \`data/live_speed_baseline.json\` | \`generated-data-snapshot\` branch only | Restored with the matching history; embedded byte-for-byte as \`speedBaseline\` in \`data/latest.json\` |
+| \`app/src/main/assets/player_stats.json\` | Tracked and bundled in the APK | Independently built and validated by the Player Stats workflow; not moved by this policy |
+| \`data/atp_event_periods.json\` | Tracked on \`main\` | Versioned calculation input and chronology audit registry |
+| \`data/tennis_abstract_history.json\` | Tracked on \`main\` | Source reference input used by the dataset builder |
+
+\`tools/generated_data_snapshot.py\` is the only supported restore/publish path. \`refresh-data.yml\` restores the previous validated snapshot before calculating (so historical Davis Cup preservation still has its prior source records), validates the rebuilt dataset, and then publishes the new snapshot. \`refresh-live.yml\` restores the matching snapshot before running \`build_dataset.py\`, verifies that the output embeds the exact same live baseline, and leaves the snapshot unchanged when its checksums are unchanged. The Next Gen sensitivity workflow restores the same history snapshot before producing its historical comparison.
+
+The one-time migration can seed the snapshot from the first parent of the migration commit, where both generated files still exist. If the branch is missing and that seed is unavailable, the restore fails closed; it must not build a TA-only dataset or publish an app dataset with a null live baseline. The builder itself also rejects missing, empty or invalid generated inputs. Both refresh workflows require \`contents: write\` for the dedicated snapshot branch, while read-only research workflows only fetch it.
+
+The snapshot branch is deliberately force-updated as a single-root commit. Do not add a parent history or store unrelated files on it. It is not the app's public dataset endpoint. Do not remove or move \`data/latest.json\`, rewrite \`main\` history, alter Player Stats packaging, or enable LFS for the raw dataset URL.
+
 ## Actions history and artifact retention
 
 The scheduled `.github/workflows/actions-history-cleanup.yml` runs daily at 03:15 UTC and can also be dispatched manually. It uses the GitHub Actions API with the repository's existing Actions write permission. It inventories all workflow runs using pagination and deletes completed history and artifacts only; active runs are never cancelled or deleted.
