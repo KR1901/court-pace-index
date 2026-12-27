@@ -34,6 +34,9 @@ hs_err_pid*.log
 # Player Stats is read only from the bundled Android asset
 data/player_stats.json
 
-# Generated calculation inputs live on the single-snapshot generated-data-snapshot branch.
+# Generated calculation inputs and the canonical app dataset live on the single-snapshot branch.
+# data/latest.json remains tracked during the legacy-URL compatibility window; this ignore rule
+# prevents snapshot restores from re-adding it after the compatibility mirror is retired.
+data/latest.json
 data/speed_history.json
 data/live_speed_baseline.json
