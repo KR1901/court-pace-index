@@ -4,6 +4,6 @@ package ink.courtpace.index.data
 internal fun interface PageSourceReader {
     suspend fun readPageSource(
         url: String,
-        timeoutMs: Long = 45_000L,
+        timeoutMs: Long,
     ): String?
 }
