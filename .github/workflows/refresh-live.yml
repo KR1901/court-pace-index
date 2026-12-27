@@ -6,6 +6,7 @@ on:
     paths:
       - 'data/live.json'
       - 'tools/build_dataset.py'
+      - 'tools/generated_data_snapshot.py'
       - '.github/workflows/refresh-live.yml'
   schedule:
     - cron: '0 */3 * * *'
@@ -30,6 +31,8 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Restore verified generated calculation inputs
+        run: python3 tools/generated_data_snapshot.py restore --seed-ref d2949f955c1806da9754d4840da652258978a85d
       - name: Probe ATP results-page reachability (diagnostic only)
         run: python tools/probe_sofascore.py
 
@@ -119,6 +122,23 @@ jobs:
               raise SystemExit("Future Next Gen ATP Finals must not appear in Live now before its start date.")
           print("Paris/Stockholm/ATP Finals/Next Gen live-schedule checks passed.")
           PY
+
+      - name: Verify the canonical dataset retains its exact live baseline
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          baseline = json.loads(Path("data/live_speed_baseline.json").read_text(encoding="utf-8"))
+          dataset = json.loads(Path("data/latest.json").read_text(encoding="utf-8"))
+          assert dataset.get("speedBaseline") == baseline, "refreshed dataset dropped or changed the live baseline"
+          assert dataset.get("meta", {}).get("season") == baseline.get("season"), "dataset season and baseline season differ"
+          assert len(dataset["speedBaseline"].get("profiles", [])) >= 20, "refreshed live baseline has insufficient profiles"
+          print("The refreshed app dataset retains the exact validated live baseline.")
+          PY
+
+      - name: Keep the generated calculation snapshot branch current
+        run: python3 tools/generated_data_snapshot.py publish
 
       - name: Commit if anything changed
         run: |

@@ -2495,6 +2495,29 @@ def exclude_live_event_rows(rows, event_ids):
     return [row for row in rows if _row_tournament_id(row) not in excluded]
 
 
+def load_previous_history(path, required=False):
+    """Load prior generated CALC records, failing closed when a write would lose provenance."""
+    try:
+        with open(path, encoding="utf-8") as history_file:
+            payload = json.load(history_file)
+    except (OSError, json.JSONDecodeError, TypeError) as error:
+        if required:
+            raise RuntimeError(
+                f"previous generated history is unavailable at {path}; "
+                "restore tools/generated_data_snapshot.py before a production --write"
+            ) from error
+        return {}
+
+    if not isinstance(payload, dict) or not isinstance(payload.get("seasons"), dict):
+        if required:
+            raise RuntimeError(
+                f"previous generated history at {path} is malformed; "
+                "restore a verified generated-data snapshot before a production --write"
+            )
+        return {}
+    return payload
+
+
 def preserve_validated_davis_cup_history(
     year,
     ratings,
@@ -2632,10 +2655,7 @@ def main():
     prior_history_path = os.path.join(
         os.path.dirname(__file__), "..", "data", "speed_history.json",
     )
-    try:
-        previous_history = json.load(open(prior_history_path, encoding="utf-8"))
-    except (OSError, json.JSONDecodeError, TypeError):
-        previous_history = {}
+    previous_history = load_previous_history(prior_history_path, required=write_mode)
     previous_source_metadata = previous_history.get("source_metadata", {})
     retained_source_metadata = {}
     for year in YEARS:

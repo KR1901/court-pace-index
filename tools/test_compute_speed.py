@@ -2602,6 +2602,24 @@ class NextGenSourceRowTests(unittest.TestCase):
                 self.assertEqual(expected, len(nextgen))
                 self.assertEqual(expected == 15, nextgen_complete)
 
+    def test_previous_history_is_required_for_production_writes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            missing = Path(temporary) / "missing-speed-history.json"
+            with self.assertRaisesRegex(RuntimeError, "restore tools.generated_data_snapshot.py"):
+                compute_speed.load_previous_history(missing, required=True)
+
+    def test_previous_history_can_be_optional_for_non_write_usage(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            missing = Path(temporary) / "missing-speed-history.json"
+            self.assertEqual({}, compute_speed.load_previous_history(missing, required=False))
+
+    def test_production_write_rejects_malformed_previous_history(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            malformed = Path(temporary) / "speed-history.json"
+            malformed.write_text(json.dumps({"notSeasons": {}}), encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "malformed"):
+                compute_speed.load_previous_history(malformed, required=True)
+
     def test_nextgen_rows_remain_target_only_and_never_train_standard_profiles(self):
         nextgen = self.rows()
         standard = {
