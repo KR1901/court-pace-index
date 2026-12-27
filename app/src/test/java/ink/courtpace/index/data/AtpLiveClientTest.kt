@@ -33,7 +33,7 @@ class AtpLiveClientTest {
         )
 
     @Test
-    fun \`discoverEvents uses the ATP hub fixture and reports its readable snapshot\`() = runBlocking {
+    fun `discoverEvents uses the ATP hub fixture and reports its readable snapshot`() = runBlocking {
         val page =
             """
             <html><body>
@@ -61,7 +61,7 @@ class AtpLiveClientTest {
     }
 
     @Test
-    fun \`blocked ATP hub uses the explicit bundled fallback events\`() = runBlocking {
+    fun `blocked ATP hub uses the explicit bundled fallback events`() = runBlocking {
         val reader = FixturePageReader("You have been blocked")
         val client = AtpLiveClient(reader)
         val active =
