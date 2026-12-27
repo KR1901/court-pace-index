@@ -19,6 +19,8 @@ on:
       - 'tools/davis_cup_policy.py'
       - 'tools/test_compute_speed.py'
       - 'tools/test_atp_event_periods.py'
+      - 'tools/generated_data_snapshot.py'
+      - 'tools/test_generated_data_snapshot.py'
       - 'app/src/main/java/ink/courtpace/index/core/data/PaceData.kt'
       - 'app/src/main/java/ink/courtpace/index/data/TmlDavisCupClient.kt'
       - 'app/src/main/java/ink/courtpace/index/core/live/LiveRatingCache.kt'
@@ -65,6 +67,9 @@ jobs:
           java-version: '21'
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Restore verified generated calculation inputs
+        run: python3 tools/generated_data_snapshot.py restore --seed-ref HEAD^
 
       - name: Test live player profile fallback
         run: python3 -m unittest discover -s tools -p 'test_*.py' -v
@@ -626,6 +631,24 @@ jobs:
           print(f"concede_sources={dict((source, sum(p.get('concedeRateSource') == source for p in profiles)) for source in sorted(concede_sources))}")
           print(f"2026_CALC={[(row['t'], row['matches'], row['speed']) for row in computed if row.get('s') == 2026]}")
           PY
+
+      - name: Verify the canonical dataset embeds the exact live baseline
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          baseline = json.loads(Path("data/live_speed_baseline.json").read_text(encoding="utf-8"))
+          dataset = json.loads(Path("data/latest.json").read_text(encoding="utf-8"))
+          assert dataset.get("speedBaseline") == baseline, "published app dataset changed or dropped the live baseline"
+          assert dataset.get("meta", {}).get("season") == baseline.get("season"), "dataset season and live baseline season differ"
+          assert isinstance(dataset.get("speedBaseline", {}).get("profiles"), list)
+          assert len(dataset["speedBaseline"]["profiles"]) >= 20
+          print("The canonical dataset contains the exact validated live baseline.")
+          PY
+
+      - name: Publish the validated generated calculation snapshot
+        run: python3 tools/generated_data_snapshot.py publish
 
       - name: Upload generated dataset and Android test reports for diagnosis
         if: always()
