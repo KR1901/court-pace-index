@@ -1,3 +1,6 @@
+import groovy.json.JsonSlurper
+import java.net.URI
+import java.security.MessageDigest
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
@@ -9,9 +12,6 @@ import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
-import groovy.json.JsonSlurper
-import java.net.URL
-import java.security.MessageDigest
 
 plugins {
     alias(libs.plugins.android.application)
@@ -40,11 +40,12 @@ abstract class GeneratePaceDatasetAsset : DefaultTask() {
     fun generate() {
         val destination = outputDirectory.get().file("pace_dataset.json").asFile
         val localSource = sourceFile.orNull?.asFile?.takeIf { it.isFile && it.length() > 0L }
-        val payload = if (localSource != null) {
-            localSource.readBytes()
-        } else {
-            downloadVerifiedSnapshot()
-        }
+        val payload =
+            if (localSource != null) {
+                localSource.readBytes()
+            } else {
+                downloadVerifiedSnapshot()
+            }
         check(payload.isNotEmpty()) { "Canonical pace dataset source is missing or empty." }
 
         destination.parentFile.mkdirs()
@@ -53,25 +54,32 @@ abstract class GeneratePaceDatasetAsset : DefaultTask() {
 
     private fun downloadVerifiedSnapshot(): ByteArray {
         fun readUrl(url: String): ByteArray {
-            val connection = URL(url).openConnection().apply {
-                connectTimeout = 15_000
-                readTimeout = 30_000
-                useCaches = false
-            }
+            val connection =
+                URI(url).toURL().openConnection().apply {
+                    connectTimeout = 15_000
+                    readTimeout = 30_000
+                    useCaches = false
+                }
             return connection.getInputStream().use { it.readBytes() }
         }
 
         val manifestBytes = readUrl(snapshotManifestUrl.get())
-        val manifest = JsonSlurper().parseText(manifestBytes.toString(Charsets.UTF_8)) as? Map<*, *>
-            ?: error("Generated-data snapshot manifest is not a JSON object.")
-        val files = manifest["files"] as? Map<*, *>
-            ?: error("Generated-data snapshot manifest has no files map.")
-        val record = files["data/latest.json"] as? Map<*, *>
-            ?: error("Generated-data snapshot does not publish data/latest.json.")
-        val expectedBytes = (record["bytes"] as? Number)?.toLong()
-            ?: error("Generated-data snapshot has no valid dataset byte count.")
-        val expectedHash = record["sha256"] as? String
-            ?: error("Generated-data snapshot has no dataset SHA-256.")
+        val manifest =
+            JsonSlurper()
+                .parseText(manifestBytes.toString(Charsets.UTF_8)) as? Map<*, *>
+                ?: error("Generated-data snapshot manifest is not a JSON object.")
+        val files =
+            manifest["files"] as? Map<*, *>
+                ?: error("Generated-data snapshot manifest has no files map.")
+        val record =
+            files["data/latest.json"] as? Map<*, *>
+                ?: error("Generated-data snapshot does not publish data/latest.json.")
+        val expectedBytes =
+            (record["bytes"] as? Number)?.toLong()
+                ?: error("Generated-data snapshot has no valid dataset byte count.")
+        val expectedHash =
+            record["sha256"] as? String
+                ?: error("Generated-data snapshot has no dataset SHA-256.")
         check(expectedBytes in 1..(64L * 1024 * 1024)) {
             "Generated-data snapshot dataset size is outside the supported range."
         }
@@ -80,9 +88,11 @@ abstract class GeneratePaceDatasetAsset : DefaultTask() {
         check(payload.size.toLong() == expectedBytes) {
             "Generated-data snapshot dataset byte count does not match its manifest."
         }
-        val actualHash = MessageDigest.getInstance("SHA-256")
-            .digest(payload)
-            .joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
+        val actualHash =
+            MessageDigest
+                .getInstance("SHA-256")
+                .digest(payload)
+                .joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
         check(actualHash.equals(expectedHash, ignoreCase = true)) {
             "Generated-data snapshot dataset SHA-256 does not match its manifest."
         }
