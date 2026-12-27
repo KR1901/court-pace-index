@@ -15,6 +15,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,10 +29,10 @@ MANIFEST_PATH = "manifest.json"
 SCHEMA_VERSION = 1
 
 
-def _run_git(args: list[str], *, cwd: Path = ROOT, capture: bool = False) -> bytes:
+def _run_git(args: list[str], *, cwd: Path | None = None, capture: bool = False) -> bytes:
     result = subprocess.run(
         ["git", *args],
-        cwd=cwd,
+        cwd=ROOT if cwd is None else cwd,
         check=True,
         stdout=subprocess.PIPE if capture else None,
         stderr=subprocess.PIPE,
@@ -230,7 +231,7 @@ def publish_snapshot() -> bool:
     worktree_path.rmdir()
     try:
         _run_git(["worktree", "add", "--detach", str(worktree_path), "HEAD"])
-        branch_name = f"snapshot-publish-{os.getpid()}"
+        branch_name = f"snapshot-publish-{uuid.uuid4().hex}"
         _run_git(["switch", "--orphan", branch_name], cwd=worktree_path)
         _run_git(["rm", "-r", "--force", "--ignore-unmatch", "."], cwd=worktree_path)
 
