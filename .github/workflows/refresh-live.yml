@@ -26,6 +26,9 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -141,13 +144,31 @@ jobs:
         run: python3 tools/generated_data_snapshot.py publish
 
       - name: Commit if anything changed
+        shell: bash
         run: |
+          set -euo pipefail
           git config user.name "court-pace-bot"
           git config user.email "actions@users.noreply.github.com"
           git add data
           if git diff --quiet --cached; then
             echo "No change."
-          else
-            git commit -m "chore: publish refreshed app dataset snapshot"
-            git push
+            exit 0
           fi
+
+          git commit -m "chore: publish refreshed app dataset snapshot"
+          for attempt in 1 2 3; do
+            git fetch origin refs/heads/main:refs/remotes/origin/main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "Could not safely rebase the refreshed app dataset onto latest main."
+              exit 1
+            fi
+            if git push origin HEAD:refs/heads/main; then
+              echo "Published refreshed app dataset to main."
+              exit 0
+            fi
+            echo "Push raced with another main update (attempt $attempt/3)."
+            sleep $((attempt * 2))
+          done
+          echo "Could not publish refreshed app dataset after three attempts."
+          exit 1

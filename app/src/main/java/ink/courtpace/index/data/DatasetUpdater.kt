@@ -107,8 +107,28 @@ class DatasetUpdater(
         }
 
     private fun download(): String {
+        val sourceUrls =
+            if (BuildConfig.DEBUG) {
+                listOf(DEBUG_SOURCE_URL)
+            } else {
+                listOf(SOURCE_URL, LEGACY_SOURCE_URL)
+            }
+        var lastFailure: Exception? = null
+        for (sourceUrl in sourceUrls) {
+            try {
+                return downloadFrom(sourceUrl)
+            } catch (failure: IOException) {
+                lastFailure = failure
+            } catch (failure: IllegalStateException) {
+                lastFailure = failure
+            }
+        }
+        throw lastFailure ?: IOException("No dataset source URL is configured.")
+    }
+
+    private fun downloadFrom(sourceUrl: String): String {
         val connection =
-            (URL(if (BuildConfig.DEBUG) DEBUG_SOURCE_URL else SOURCE_URL).openConnection() as HttpURLConnection).apply {
+            (URL(sourceUrl).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 15_000
                 readTimeout = 20_000
@@ -143,6 +163,8 @@ class DatasetUpdater(
         private const val CACHE_NAME = "dataset_cache.json"
         internal const val MAX_DATASET_BYTES = 64 * 1024 * 1024
         const val SOURCE_URL =
+            "https://raw.githubusercontent.com/KR1901/court-pace-index/generated-data-snapshot/data/latest.json"
+        const val LEGACY_SOURCE_URL =
             "https://raw.githubusercontent.com/KR1901/court-pace-index/main/data/latest.json"
         const val DEBUG_SOURCE_URL =
             "https://raw.githubusercontent.com/KR1901/court-pace-index/analysis/expected-aces-formula-comparison/data/latest.json"

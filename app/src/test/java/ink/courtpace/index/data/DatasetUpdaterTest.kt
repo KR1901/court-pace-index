@@ -17,6 +17,12 @@ import java.io.IOException
 @Config(sdk = [35])
 class DatasetUpdaterTest {
     @Test
+    fun productionDatasetUsesSnapshotEndpointAndKeepsLegacyFallback() {
+        assertTrue(DatasetUpdater.SOURCE_URL.contains("/generated-data-snapshot/data/latest.json"))
+        assertTrue(DatasetUpdater.LEGACY_SOURCE_URL.endsWith("/main/data/latest.json"))
+    }
+
+    @Test
     fun boundedReaderAcceptsPayloadExactlyAtLimit() {
         val payload = "court-pace".toByteArray(Charsets.UTF_8)
 

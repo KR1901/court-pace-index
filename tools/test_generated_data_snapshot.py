@@ -27,9 +27,16 @@ class GeneratedDataSnapshotTests(unittest.TestCase):
                 for index in range(20)
             ],
         }
+        latest = {
+            "meta": {"season": 2026, "generated": "2026-12-27T05:00:00Z"},
+            "tournaments": [],
+            "readings": [],
+            "speedBaseline": baseline,
+        }
         for relative_path, payload in (
             (generated_data_snapshot.SNAPSHOT_FILES[0], history),
             (generated_data_snapshot.SNAPSHOT_FILES[1], baseline),
+            (generated_data_snapshot.SNAPSHOT_FILES[2], latest),
         ):
             path = root / relative_path
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -115,9 +122,35 @@ class GeneratedDataSnapshotTests(unittest.TestCase):
             manifest = generated_data_snapshot.create_manifest(root)
 
             generated_data_snapshot.verify_manifest(root, manifest)
-            self.assertEqual(1, manifest["schemaVersion"])
+            self.assertEqual(2, manifest["schemaVersion"])
             self.assertEqual(2026, manifest["baselineSeason"])
             self.assertEqual(set(generated_data_snapshot.SNAPSHOT_FILES), set(manifest["files"]))
+
+    def test_manifest_accepts_legacy_schema_v1_during_migration(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.make_snapshot(root)
+            history, baseline, _ = generated_data_snapshot._load_inputs(root, require_latest=False)
+            files = {}
+            for relative_path in generated_data_snapshot.LEGACY_SNAPSHOT_FILES:
+                path = root / relative_path
+                files[relative_path] = {
+                    "bytes": path.stat().st_size,
+                    "sha256": generated_data_snapshot._file_sha256(path),
+                }
+            legacy_manifest = {
+                "schemaVersion": 1,
+                "historyGenerated": history.get("generated"),
+                "baselineSeason": baseline["season"],
+                "baselineGenerated": baseline["generated"],
+                "files": files,
+            }
+
+            generated_data_snapshot.verify_manifest(root, legacy_manifest)
+            self.assertEqual(
+                generated_data_snapshot.LEGACY_SNAPSHOT_FILES,
+                generated_data_snapshot._manifest_snapshot_files(legacy_manifest),
+            )
 
     def test_manifest_rejects_modified_file_bytes(self):
         with tempfile.TemporaryDirectory() as temporary:

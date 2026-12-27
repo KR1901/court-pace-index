@@ -77,13 +77,14 @@ jobs:
           from pathlib import Path
 
           apk = Path("app/build/outputs/apk/release/app-release.apk")
-          source = Path("data/latest.json")
+          source = Path("app/build/generated/paceDatasetAssets/main/pace_dataset.json")
           assert apk.is_file() and apk.stat().st_size > 0, "Release APK is missing or empty"
+          assert source.is_file() and source.stat().st_size > 0, "Verified generated pace dataset is missing"
           expected = source.read_bytes()
           with zipfile.ZipFile(apk) as archive:
               asset = "assets/pace_dataset.json"
               assert asset in archive.namelist(), "Release APK is missing assets/pace_dataset.json"
-              assert archive.read(asset) == expected, "Release APK dataset differs from data/latest.json"
+              assert archive.read(asset) == expected, "Release APK dataset differs from the generated canonical source"
           print("Release APK contains the canonical pace dataset byte-for-byte.")
           PY
 
