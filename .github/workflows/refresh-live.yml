@@ -34,10 +34,7 @@ jobs:
           python-version: '3.12'
 
       - name: Restore verified generated calculation inputs
-        run: python3 tools/generated_data_snapshot.py restore --seed-ref HEAD^
-      - name: Ensure the generated snapshot branch is bootstrapped
-        run: python3 tools/generated_data_snapshot.py publish
-
+        run: python3 tools/generated_data_snapshot.py restore --seed-ref d2949f955c1806da9754d4840da652258978a85d
       - name: Probe ATP results-page reachability (diagnostic only)
         run: python tools/probe_sofascore.py
 
