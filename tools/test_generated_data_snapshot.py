@@ -1,8 +1,10 @@
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import generated_data_snapshot  # noqa: E402
@@ -32,6 +34,78 @@ class GeneratedDataSnapshotTests(unittest.TestCase):
             path = root / relative_path
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(payload), encoding="utf-8")
+
+
+    @staticmethod
+    def run_git(repository: Path, *args: str) -> str:
+        result = subprocess.run(
+            ["git", *args],
+            cwd=repository,
+            check=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        return result.stdout.strip()
+
+    def test_publish_creates_a_single_root_snapshot_and_restore_recovers_it(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "repo"
+            remote = Path(temporary) / "remote.git"
+            root.mkdir()
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            self.run_git(root, "config", "user.name", "Snapshot Test")
+            self.run_git(root, "config", "user.email", "snapshot-test@example.invalid")
+            (root / "README.md").write_text("fixture\\n", encoding="utf-8")
+            self.run_git(root, "add", "README.md")
+            self.run_git(root, "commit", "-m", "fixture base")
+            subprocess.run(["git", "init", "--bare", "-q", str(remote)], check=True)
+            self.run_git(root, "remote", "add", "origin", str(remote))
+            self.make_snapshot(root)
+
+            with patch.object(generated_data_snapshot, "ROOT", root):
+                self.assertTrue(generated_data_snapshot.publish_snapshot())
+
+                tip = self.run_git(
+                    root,
+                    "--git-dir",
+                    str(remote),
+                    "rev-parse",
+                    "refs/heads/generated-data-snapshot",
+                )
+                parents = self.run_git(
+                    root,
+                    "--git-dir",
+                    str(remote),
+                    "rev-list",
+                    "--parents",
+                    "-n",
+                    "1",
+                    tip,
+                ).split()
+                self.assertEqual(1, len(parents), "snapshot tip must have no parent history")
+
+                tracked = self.run_git(
+                    root,
+                    "--git-dir",
+                    str(remote),
+                    "ls-tree",
+                    "-r",
+                    "--name-only",
+                    "refs/heads/generated-data-snapshot",
+                ).splitlines()
+                self.assertEqual(
+                    sorted([*generated_data_snapshot.SNAPSHOT_FILES, generated_data_snapshot.MANIFEST_PATH]),
+                    sorted(tracked),
+                )
+
+                for relative_path in generated_data_snapshot.SNAPSHOT_FILES:
+                    (root / relative_path).unlink()
+                generated_data_snapshot.restore_snapshot()
+
+                for relative_path in generated_data_snapshot.SNAPSHOT_FILES:
+                    self.assertTrue((root / relative_path).is_file())
+                self.assertFalse(generated_data_snapshot.publish_snapshot(), "unchanged snapshots must not create commits")
 
     def test_manifest_verifies_exact_snapshot_files_and_metadata(self):
         with tempfile.TemporaryDirectory() as temporary:
