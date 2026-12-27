@@ -87,15 +87,16 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Verify bundled Davis Cup schedule and no provisional live rating
+      - name: Generate and verify the canonical bundled pace dataset
         shell: bash
         run: |
           set -euo pipefail
+          ./gradlew :app:generatePaceDatasetAsset --stacktrace
           python3 - <<'PY'
           import json
           from pathlib import Path
 
-          path = Path("data/latest.json")
+          path = Path("app/build/generated/paceDatasetAssets/main/pace_dataset.json")
           if not path.is_file() or path.stat().st_size == 0:
               raise SystemExit("Bundled pace dataset is missing or empty.")
           dataset = json.loads(path.read_text(encoding="utf-8"))
