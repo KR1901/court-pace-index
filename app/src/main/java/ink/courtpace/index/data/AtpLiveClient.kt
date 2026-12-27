@@ -42,7 +42,7 @@ class AtpLiveClient private constructor(
         year: Int,
         liveSchedule: List<LiveEvent> = emptyList(),
     ): AtpEvents.Discovery {
-        val source = web.readPageSource(CURRENT_SCORES_URL)
+        val source = web.readPageSource(CURRENT_SCORES_URL, AtpWebReader.PAGE_SOURCE_TIMEOUT_MS)
         val html = source.orEmpty()
         val discovered =
             AtpEvents.fromCurrentScoresPage(
