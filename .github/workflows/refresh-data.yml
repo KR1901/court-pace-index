@@ -69,10 +69,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Restore verified generated calculation inputs
-        run: python3 tools/generated_data_snapshot.py restore --seed-ref HEAD^
-      - name: Ensure the generated snapshot branch is bootstrapped
-        run: python3 tools/generated_data_snapshot.py publish
-
+        run: python3 tools/generated_data_snapshot.py restore --seed-ref d2949f955c1806da9754d4840da652258978a85d
       - name: Test live player profile fallback
         run: python3 -m unittest discover -s tools -p 'test_*.py' -v
 
