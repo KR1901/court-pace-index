@@ -11,6 +11,9 @@ The Android app bundles `app/src/main/assets/pace_dataset.json`, generated at bu
 
 Where CALC and TA overlap, CALC is primary and the TA value is preserved as `publishedSpeed`. Where no eligible CALC exists, TA remains a labelled fallback. TA is a comparison series, not physical ground truth.
 
+
+The historical calculation archive and live player baseline are stored together on the single-snapshot \`generated-data-snapshot\` branch rather than committed to \`main\` on each refresh. Refresh workflows verify their SHA-256 manifest before using either file. The canonical \`data/latest.json\` remains a normal tracked JSON file and continues to embed the live baseline used by the Android app; the Player Stats asset remains bundled separately.
+
 ## CPI
 
 CPI combines coefficient of friction and coefficient of restitution:
