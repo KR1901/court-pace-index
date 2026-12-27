@@ -232,7 +232,7 @@ def publish_snapshot() -> bool:
         _run_git(["worktree", "add", "--detach", str(worktree_path), "HEAD"])
         branch_name = f"snapshot-publish-{os.getpid()}"
         _run_git(["switch", "--orphan", branch_name], cwd=worktree_path)
-        _run_git(["rm", "-r", "--force", "."], cwd=worktree_path)
+        _run_git(["rm", "-r", "--force", "--ignore-unmatch", "."], cwd=worktree_path)
 
         for relative_path in SNAPSHOT_FILES:
             destination = worktree_path / relative_path
