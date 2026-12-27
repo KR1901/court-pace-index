@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Restore and publish the versioned generated-data snapshot outside main history.
 
-The snapshot branch is deliberately rewritten as a single-root commit. It contains only the
-validated historical CALC archive, the live player baseline and a checksum manifest. It is
-not an application download endpoint: data/latest.json remains the app's canonical raw URL.
+The snapshot branch is deliberately rewritten as a single-root commit. It contains the canonical
+app dataset, validated historical CALC archive, live player baseline and checksum manifest.
+The legacy main/data/latest.json copy remains a compatibility endpoint during the APK cutover.
 """
 from __future__ import annotations
 
@@ -21,12 +21,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOT_BRANCH = "generated-data-snapshot"
 SNAPSHOT_REF = f"refs/remotes/origin/{SNAPSHOT_BRANCH}"
-SNAPSHOT_FILES = (
+LEGACY_SNAPSHOT_FILES = (
     "data/speed_history.json",
     "data/live_speed_baseline.json",
 )
+SNAPSHOT_FILES = (*LEGACY_SNAPSHOT_FILES, "data/latest.json")
 MANIFEST_PATH = "manifest.json"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def _run_git(args: list[str], *, cwd: Path | None = None, capture: bool = False) -> bytes:
@@ -48,14 +49,21 @@ def _file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _load_inputs(snapshot_dir: Path) -> tuple[dict, dict]:
-    history_path = snapshot_dir / SNAPSHOT_FILES[0]
-    baseline_path = snapshot_dir / SNAPSHOT_FILES[1]
+def _load_inputs(snapshot_dir: Path, *, require_latest: bool = True) -> tuple[dict, dict, dict | None]:
+    history_path = snapshot_dir / LEGACY_SNAPSHOT_FILES[0]
+    baseline_path = snapshot_dir / LEGACY_SNAPSHOT_FILES[1]
     try:
         history = json.loads(history_path.read_text(encoding="utf-8"))
         baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         raise ValueError(f"generated snapshot contains unreadable JSON: {error}") from error
+
+    latest = None
+    if require_latest:
+        try:
+            latest = json.loads((snapshot_dir / "data/latest.json").read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise ValueError(f"generated snapshot contains unreadable data/latest.json: {error}") from error
 
     if not isinstance(history, dict) or not isinstance(history.get("seasons"), dict):
         raise ValueError("speed_history.json has no seasons object")
@@ -89,11 +97,38 @@ def _load_inputs(snapshot_dir: Path) -> tuple[dict, dict]:
         raise ValueError("live baseline has an invalid tourAceRate")
     if any(not isinstance(item, dict) or not item.get("name") for item in profiles):
         raise ValueError("live baseline contains an unnamed or malformed player profile")
-    return history, baseline
+
+    if latest is not None:
+        if (
+            not isinstance(latest, dict)
+            or not isinstance(latest.get("meta"), dict)
+            or not isinstance(latest.get("tournaments"), list)
+            or not isinstance(latest.get("readings"), list)
+        ):
+            raise ValueError("data/latest.json has an invalid dataset structure")
+        if latest.get("speedBaseline") != baseline:
+            raise ValueError("data/latest.json does not embed the exact live baseline")
+        if latest["meta"].get("season") != season:
+            raise ValueError("data/latest.json and the live baseline belong to different seasons")
+    return history, baseline, latest
+
+
+def _manifest_snapshot_files(manifest: dict) -> tuple[str, ...]:
+    if not isinstance(manifest, dict):
+        raise ValueError("generated snapshot manifest must be a JSON object")
+    version = manifest.get("schemaVersion")
+    files = manifest.get("files")
+    if not isinstance(files, dict):
+        raise ValueError("generated snapshot manifest has no files map")
+    if version == 1 and set(files) == set(LEGACY_SNAPSHOT_FILES):
+        return LEGACY_SNAPSHOT_FILES
+    if version == SCHEMA_VERSION and set(files) == set(SNAPSHOT_FILES):
+        return SNAPSHOT_FILES
+    raise ValueError("generated snapshot manifest has an unsupported schema or file set")
 
 
 def create_manifest(snapshot_dir: Path) -> dict:
-    history, baseline = _load_inputs(snapshot_dir)
+    history, baseline, _ = _load_inputs(snapshot_dir)
     files = {}
     for relative_path in SNAPSHOT_FILES:
         path = snapshot_dir / relative_path
@@ -113,12 +148,9 @@ def create_manifest(snapshot_dir: Path) -> dict:
 
 
 def verify_manifest(snapshot_dir: Path, manifest: dict) -> None:
-    if not isinstance(manifest, dict) or manifest.get("schemaVersion") != SCHEMA_VERSION:
-        raise ValueError("generated snapshot manifest has an unsupported schema version")
-    files = manifest.get("files")
-    if not isinstance(files, dict) or set(files) != set(SNAPSHOT_FILES):
-        raise ValueError("generated snapshot manifest does not describe the exact required files")
-    for relative_path in SNAPSHOT_FILES:
+    expected_files = _manifest_snapshot_files(manifest)
+    files = manifest["files"]
+    for relative_path in expected_files:
         path = snapshot_dir / relative_path
         record = files.get(relative_path)
         if not isinstance(record, dict):
@@ -130,7 +162,10 @@ def verify_manifest(snapshot_dir: Path, manifest: dict) -> None:
         if _file_sha256(path) != record.get("sha256"):
             raise ValueError(f"generated snapshot SHA-256 mismatch: {relative_path}")
 
-    history, baseline = _load_inputs(snapshot_dir)
+    history, baseline, _ = _load_inputs(
+        snapshot_dir,
+        require_latest="data/latest.json" in expected_files,
+    )
     if manifest.get("baselineSeason") != baseline["season"]:
         raise ValueError("generated snapshot manifest baseline season does not match its file")
     if manifest.get("baselineGenerated") != baseline["generated"]:
@@ -187,13 +222,14 @@ def restore_snapshot(seed_ref: str | None = None) -> str:
         snapshot_dir = Path(temporary)
         if _remote_snapshot_exists():
             _fetch_snapshot_branch()
-            for relative_path in SNAPSHOT_FILES:
-                _write_git_blob(snapshot_dir, SNAPSHOT_REF, relative_path)
             manifest_bytes = _run_git(
                 ["show", f"{SNAPSHOT_REF}:{MANIFEST_PATH}"],
                 capture=True,
             )
             manifest = json.loads(manifest_bytes.decode("utf-8"))
+            snapshot_files = _manifest_snapshot_files(manifest)
+            for relative_path in snapshot_files:
+                _write_git_blob(snapshot_dir, SNAPSHOT_REF, relative_path)
             verify_manifest(snapshot_dir, manifest)
             source = f"origin/{SNAPSHOT_BRANCH}"
         else:
@@ -208,7 +244,7 @@ def restore_snapshot(seed_ref: str | None = None) -> str:
             verify_manifest(snapshot_dir, manifest)
             source = f"migration seed {seed_ref}"
 
-        for relative_path in SNAPSHOT_FILES:
+        for relative_path in snapshot_files:
             destination = ROOT / relative_path
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(snapshot_dir / relative_path, destination)
@@ -288,7 +324,8 @@ def publish_snapshot() -> bool:
     print(
         f"Published {SNAPSHOT_BRANCH}: "
         f"history={manifest['files'][SNAPSHOT_FILES[0]]['bytes']} bytes, "
-        f"baseline={manifest['files'][SNAPSHOT_FILES[1]]['bytes']} bytes"
+        f"baseline={manifest['files'][SNAPSHOT_FILES[1]]['bytes']} bytes, "
+        f"dataset={manifest['files'][SNAPSHOT_FILES[2]]['bytes']} bytes"
     )
     return True
 
