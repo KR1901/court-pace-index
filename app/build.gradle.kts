@@ -62,7 +62,7 @@ abstract class GeneratePaceDatasetAsset : DefaultTask() {
         }
 
         val manifestBytes = readUrl(snapshotManifestUrl.get())
-        val manifest = JsonSlurper().parseText(manifestBytes.toString(Charsets.UTF_8.name())) as? Map<*, *>
+        val manifest = JsonSlurper().parseText(manifestBytes.toString(Charsets.UTF_8)) as? Map<*, *>
             ?: error("Generated-data snapshot manifest is not a JSON object.")
         val files = manifest["files"] as? Map<*, *>
             ?: error("Generated-data snapshot manifest has no files map.")
