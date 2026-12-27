@@ -168,6 +168,19 @@ def _write_git_blob(snapshot_dir: Path, ref: str, relative_path: str) -> None:
     target.write_bytes(content)
 
 
+def _ensure_commit_available(ref: str) -> None:
+    """Fetch a pinned migration seed shallowly when a workflow checkout lacks the object."""
+    check = subprocess.run(
+        ["git", "cat-file", "-e", f"{ref}^{{commit}}"],
+        cwd=ROOT,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    if check.returncode == 0:
+        return
+    _run_git(["fetch", "--no-tags", "--depth=1", "origin", ref])
+
+
 def restore_snapshot(seed_ref: str | None = None) -> str:
     """Restore a verified snapshot; seed from the pre-migration commit exactly once if needed."""
     with tempfile.TemporaryDirectory(prefix="court-pace-snapshot-restore-") as temporary:
@@ -188,6 +201,7 @@ def restore_snapshot(seed_ref: str | None = None) -> str:
                 raise RuntimeError(
                     f"origin/{SNAPSHOT_BRANCH} does not exist and no migration seed ref was supplied"
                 )
+            _ensure_commit_available(seed_ref)
             for relative_path in SNAPSHOT_FILES:
                 _write_git_blob(snapshot_dir, seed_ref, relative_path)
             manifest = create_manifest(snapshot_dir)
