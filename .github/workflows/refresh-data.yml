@@ -647,8 +647,6 @@ jobs:
           print("The canonical dataset contains the exact validated live baseline.")
           PY
 
-      - name: Publish the validated generated calculation snapshot
-        run: python3 tools/generated_data_snapshot.py publish
 
       - name: Upload generated dataset and Android test reports for diagnosis
         if: always()
@@ -691,3 +689,6 @@ jobs:
           done
           echo "Could not publish the refreshed dataset after three attempts."
           exit 1
+
+      - name: Publish the validated generated calculation snapshot
+        run: python3 tools/generated_data_snapshot.py publish
