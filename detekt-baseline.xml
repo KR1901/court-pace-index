@@ -24,8 +24,6 @@
     <ID>CyclomaticComplexMethod:AtpInfosysStatsClient.kt:AtpInfosysStatsClient$internal fun aggregateSetStatsRows: AtpMatchStats?</ID>
     <ID>CyclomaticComplexMethod:AtpLiveClient.kt:AtpLiveClient$private suspend fun fetchAceRatingInternal: AceRating.Result</ID>
     <ID>CyclomaticComplexMethod:AtpStatsParser.kt:AceRating$private fun evaluate: Evaluation</ID>
-    <ID>CyclomaticComplexMethod:AtpWebReader.kt:AtpWebReader$@SuppressLint("SetJavaScriptEnabled") suspend fun read: String?</ID>
-    <ID>CyclomaticComplexMethod:AtpWebReader.kt:AtpWebReader$@SuppressLint("SetJavaScriptEnabled") suspend fun readPageSource: String?</ID>
     <ID>CyclomaticComplexMethod:BoardScreen.kt:@Composable fun BoardScreen</ID>
     <ID>CyclomaticComplexMethod:BoardScreen.kt:@Composable private fun LivePendingRow</ID>
     <ID>CyclomaticComplexMethod:Charts.kt:@Composable fun LineChart</ID>

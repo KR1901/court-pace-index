@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONTokener
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 
 /**
@@ -26,105 +27,8 @@ import kotlin.coroutines.resume
  */
 class AtpWebReader(
     private val context: Context,
-) {
+) : PageSourceReader {
     private val main = Handler(Looper.getMainLooper())
-
-    @SuppressLint("SetJavaScriptEnabled")
-    suspend fun read(
-        url: String,
-        timeoutMs: Long = 25_000,
-        /** Called with each render; return true once the page holds what was asked for. */
-        isReady: (String) -> Boolean = { it.isNotBlank() },
-        /** Wait for the page to stop growing instead of returning at the first sign of content. */
-        settle: Boolean = false,
-        /** Return the latest DOM text if the expected stats marker never appears before timeout. */
-        returnLastOnTimeout: Boolean = false,
-    ): String? {
-        var latestText: String? = null
-        if (!isAllowedAtpUrl(url)) return null
-        val result =
-            withTimeoutOrNull(timeoutMs) {
-                withContext(Dispatchers.Main) {
-                    suspendCancellableCoroutine { continuation ->
-                        val web = WebView(context.applicationContext)
-                        var finished = false
-                        var polling = false
-                        var lastLength = 0
-                        var stablePolls = 0
-
-                        fun release(text: String?) {
-                            if (finished) return
-                            finished = true
-                            polling = false
-                            runCatching {
-                                web.stopLoading()
-                                web.destroy()
-                            }
-                            if (continuation.isActive) continuation.resume(text)
-                        }
-
-                        fun poll() {
-                            if (finished || !polling) return
-                            runCatching {
-                                web.evaluateJavascript(
-                                    "(function(){var b=document.body;return (b?b.innerText:'')+" +
-                                        "'\\n[ATP_WEBVIEW] url='+location.href+' title='+document.title+" +
-                                        "' ready='+document.readyState})()",
-                                ) { raw ->
-                                    val text = decode(raw)
-                                    if (text != null) latestText = text
-                                    if (text == null) {
-                                        if (!finished) main.postDelayed({ poll() }, POLL_MS)
-                                    } else if (text.contains(BLOCKED, true)) {
-                                        release(text)
-                                    } else if (settle) {
-                                        runCatching {
-                                            web.evaluateJavascript(
-                                                "(function(){window.scrollTo(0," +
-                                                    " document.body.scrollHeight);})()",
-                                                null,
-                                            )
-                                        }
-                                        val grew = text.length > lastLength
-                                        lastLength = text.length
-                                        stablePolls = if (grew) 0 else stablePolls + 1
-                                        if (stablePolls >= STABLE_POLLS) {
-                                            release(text)
-                                        } else if (!finished) {
-                                            main.postDelayed({ poll() }, POLL_MS)
-                                        }
-                                    } else if (isReady(text)) {
-                                        release(text)
-                                    } else if (!finished) {
-                                        main.postDelayed({ poll() }, POLL_MS)
-                                    }
-                                }
-                            }.onFailure { release(null) }
-                        }
-
-                        configureSettings(web)
-                        web.webViewClient =
-                            createWebViewClient {
-                                if (!polling && !finished) {
-                                    polling = true
-                                    main.postDelayed({ poll() }, POLL_MS)
-                                }
-                            }
-                        continuation.invokeOnCancellation { release(null) }
-                        runCatching { web.loadUrl(url) }.onFailure { release(null) }
-
-                        // Some detached WebViews do not report onPageFinished; still start polling.
-                        main.postDelayed({
-                            if (!finished && !polling) {
-                                polling = true
-                                poll()
-                            }
-                        }, POLL_MS * 2)
-                    }
-                }
-            }
-        return result ?: if (returnLastOnTimeout) latestText else null
-    }
 
     /**
      * Returns the live DOM snapshot, including href/data-href attributes, after it settles.
@@ -133,81 +37,89 @@ class AtpWebReader(
      * match links. That empty snapshot triggered the old 96-ID guess. We now wait for the full DOM
      * to stop changing, scrolling as we do so to trigger any lazy-loaded result sections.
      */
+    @Suppress("CyclomaticComplexMethod")
     @SuppressLint("SetJavaScriptEnabled")
-    suspend fun readPageSource(
+    override suspend fun readPageSource(
         url: String,
-        timeoutMs: Long = PAGE_SOURCE_TIMEOUT_MS,
+        timeoutMs: Long,
     ): String? {
         if (!isAllowedAtpUrl(url)) return null
         return withTimeoutOrNull(timeoutMs) {
             withContext(Dispatchers.Main) {
                 suspendCancellableCoroutine { continuation ->
                     val web = WebView(context.applicationContext)
-                    var finished = false
                     var polling = false
-                    var lastSnapshot: String? = null
-                    var stablePolls = 0
                     val startedAt = SystemClock.elapsedRealtime()
+                    val tracker =
+                        PagePollTracker(
+                            stablePollsRequired = STABLE_POLLS,
+                            minimumWaitMs = PAGE_SOURCE_MIN_WAIT_MS,
+                            blockedMarker = BLOCKED,
+                        )
 
-                    fun release(source: String?) {
-                        if (finished) return
-                        finished = true
-                        polling = false
-                        runCatching {
-                            web.stopLoading()
-                            web.destroy()
+                    // Cancellation can arrive from a non-main dispatcher. Claim release
+                    // immediately, then serialize all WebView operations on the main thread.
+                    val releaseOnce =
+                        ReleaseOnce { source ->
+                            val cleanup =
+                                Runnable {
+                                    polling = false
+                                    runCatching { web.stopLoading() }
+                                    runCatching { web.destroy() }
+                                    if (continuation.isActive) continuation.resume(source)
+                                }
+                            if (Looper.myLooper() == main.looper) {
+                                cleanup.run()
+                            } else {
+                                main.post(cleanup)
+                            }
                         }
-                        if (continuation.isActive) continuation.resume(source)
-                    }
 
                     fun poll() {
-                        if (finished || !polling) return
+                        if (releaseOnce.isReleased || !polling) return
                         runCatching {
                             web.evaluateJavascript(PAGE_SOURCE_SCRIPT) { raw ->
+                                if (releaseOnce.isReleased) return@evaluateJavascript
                                 val source = decode(raw)
-                                when {
-                                    source == null -> {
-                                        if (!finished) main.postDelayed({ poll() }, POLL_MS)
-                                    }
-
-                                    source.contains(BLOCKED, ignoreCase = true) -> {
-                                        release(source)
-                                    }
-
-                                    else -> {
-                                        stablePolls =
-                                            if (source == lastSnapshot) {
-                                                stablePolls + 1
-                                            } else {
-                                                0
-                                            }
-                                        lastSnapshot = source
-                                        val minimumWaitElapsed =
-                                            SystemClock.elapsedRealtime() - startedAt >= PAGE_SOURCE_MIN_WAIT_MS
-                                        if (stablePolls >= STABLE_POLLS && minimumWaitElapsed) {
-                                            release(source)
-                                        } else if (!finished) {
+                                when (
+                                    val decision =
+                                        tracker.onSnapshot(
+                                            source = source,
+                                            elapsedMs = SystemClock.elapsedRealtime() - startedAt,
+                                        )
+                                ) {
+                                    PagePollDecision.Continue -> {
+                                        if (!releaseOnce.isReleased) {
                                             main.postDelayed({ poll() }, POLL_MS)
                                         }
                                     }
+
+                                    is PagePollDecision.Release -> {
+                                        releaseOnce.release(decision.source)
+                                    }
                                 }
                             }
-                        }.onFailure { release(null) }
+                        }.onFailure { releaseOnce.release(null) }
+                    }
+
+                    fun startPolling() {
+                        if (!polling && !releaseOnce.isReleased) {
+                            polling = true
+                            main.postDelayed({ poll() }, POLL_MS)
+                        }
                     }
 
                     configureSettings(web)
                     web.webViewClient =
                         createWebViewClient {
-                            if (!polling && !finished) {
-                                polling = true
-                                main.postDelayed({ poll() }, POLL_MS)
-                            }
+                            startPolling()
                         }
-                    continuation.invokeOnCancellation { release(null) }
-                    runCatching { web.loadUrl(url) }.onFailure { release(null) }
+                    continuation.invokeOnCancellation { releaseOnce.release(null) }
+                    runCatching { web.loadUrl(url) }.onFailure { releaseOnce.release(null) }
 
+                    // Some detached WebViews do not report onPageFinished; still start polling.
                     main.postDelayed({
-                        if (!finished && !polling) {
+                        if (!releaseOnce.isReleased && !polling) {
                             polling = true
                             poll()
                         }
