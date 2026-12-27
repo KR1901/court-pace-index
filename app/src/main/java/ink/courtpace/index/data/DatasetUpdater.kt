@@ -116,7 +116,9 @@ class DatasetUpdater(
         for (sourceUrl in sourceUrls) {
             try {
                 return downloadFrom(sourceUrl)
-            } catch (failure: Exception) {
+            } catch (failure: IOException) {
+                lastFailure = failure
+            } catch (failure: IllegalStateException) {
                 lastFailure = failure
             }
         }
