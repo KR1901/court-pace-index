@@ -1,0 +1,28 @@
+name: Legacy dataset compatibility guard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Run shortly after the exact expiry time each day.
+    - cron: '5 15 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: legacy-dataset-compatibility-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compatibility-window:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Enforce legacy dataset compatibility window
+        run: python3 tools/check_legacy_dataset_compatibility.py
