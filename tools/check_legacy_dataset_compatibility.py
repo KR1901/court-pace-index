@@ -39,6 +39,10 @@ def evaluate_compatibility_state(
         return False, "The current time must be timezone-aware."
     now_utc = now.astimezone(timezone.utc)
 
+    migration_release = config.get("migration_release")
+    if not isinstance(migration_release, str) or not migration_release.strip():
+        return False, "The migration release tag must be a non-empty string."
+
     window_days = config.get("compatibility_window_days")
     if not isinstance(window_days, int) or isinstance(window_days, bool) or window_days <= 0:
         return False, "The compatibility window length must be a positive whole number of days."
