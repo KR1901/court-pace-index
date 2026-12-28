@@ -1,10 +1,10 @@
 # GitHub Actions maintenance policy
 
-**Reviewed: 16 December 2026**
+**Reviewed: 28 December 2026**
 
 ## Workflow execution limits
 
-Every workflow job has a timeout of at least 120 minutes. Longer, workload-specific limits are preserved rather than shortened:
+Long-running workflow jobs retain a timeout of at least 120 minutes. Lightweight guard jobs may use a shorter, explicitly documented timeout; a timeout is a maximum execution boundary, not a target runtime:
 
 | Workflow | Job timeout |
 |---|---:|
@@ -13,6 +13,7 @@ Every workflow job has a timeout of at least 120 minutes. Longer, workload-speci
 | Refresh live snapshot | 120 minutes |
 | Refresh Player Stats | 120 minutes |
 | Release | 120 minutes |
+| Legacy dataset compatibility guard | 120 minutes |
 | ACE probability calibration | 120 minutes |
 | Calculation research audit | 180 minutes |
 | Deep calculation audit | 120 minutes |
@@ -36,8 +37,8 @@ All third-party actions are pinned to immutable full commit SHAs. The inline ver
 | `actions/cache` | v6.1.0 |
 | `actions/upload-artifact` | v7.0.2 |
 | `actions/github-script` | v9.0.0 |
-| `gradle/actions/setup-gradle` | v6.4.1 |
-| `softprops/action-gh-release` | v3.0.5 |
+| `gradle/actions/setup-gradle` | v6.5.0 |
+| `softprops/action-gh-release` | v3.1.0 |
 
 Review Dependabot changes before merging, including action inputs, Node runtime requirements, artifact behaviour and permissions.
 
@@ -72,7 +73,7 @@ The generated datasets and calculation inputs are stored on the dedicated \`gene
 
 | Data file | Storage policy | Runtime/build contract |
 |---|---|---|
-| \`data/latest.json\` | Snapshot branch; temporarily dual-published on \`main\` | New APKs use the snapshot raw URL; the old \`main\` raw URL remains a compatibility mirror for 30 days after the migration APK release; Gradle verifies the snapshot manifest when the compatibility copy is retired |
+| \`data/latest.json\` | Snapshot branch; temporarily dual-published on \`main\` through 2027-01-26T15:00:40Z | v4.2.21 and later use the snapshot raw URL first; the old \`main\` raw URL is the pinned 30-day compatibility mirror; Gradle verifies the snapshot manifest after the local copy is retired |
 | \`data/speed_history.json\` | \`generated-data-snapshot\` branch only | Restored for calculation rebuilds, dataset assembly and research tools |
 | \`data/live_speed_baseline.json\` | \`generated-data-snapshot\` branch only | Restored with the matching history; embedded byte-for-byte as \`speedBaseline\` in \`data/latest.json\` |
 | \`app/src/main/assets/player_stats.json\` | Tracked and bundled in the APK | Independently built and validated by the Player Stats workflow; not moved by this policy |
@@ -81,9 +82,9 @@ The generated datasets and calculation inputs are stored on the dedicated \`gene
 
 \`tools/generated_data_snapshot.py\` is the only supported restore/publish path. \`refresh-data.yml\` restores the previous validated snapshot before calculating (so historical Davis Cup preservation still has its prior source records), validates the rebuilt dataset, and then publishes the new snapshot. \`refresh-live.yml\` restores the matching snapshot before running \`build_dataset.py\`, verifies that the output embeds the exact same live baseline, and leaves the snapshot unchanged when its checksums are unchanged. The Next Gen sensitivity workflow restores the same history snapshot before producing its historical comparison.
 
-The one-time migration uses the pinned pre-migration seed commit `d2949f955c1806da9754d4840da652258978a85d`, where both generated calculation files and the canonical dataset exist. Existing APKs continue fetching the legacy `main/data/latest.json` raw URL while the new APK uses the snapshot URL. The old endpoint remains updated for 30 days after the migration APK release; do not end compatibility before that window has elapsed and the new APK has been verified in production. Both refresh workflows require \`contents: write\` for the dedicated snapshot branch, while read-only research workflows only fetch it.
+The one-time migration uses the pinned pre-migration seed commit `d2949f955c1806da9754d4840da652258978a85d`, where both generated calculation files and the canonical dataset exist. The migration APK is `v4.2.21`, published at `2026-12-27T15:00:40Z`; its 30-day legacy-URL compatibility window expires at `2027-01-26T15:00:40Z` (UTC). These timestamps and the window length are recorded once in `config/legacy_dataset_compatibility.json`. The `Legacy dataset compatibility guard` workflow checks that `data/latest.json` remains tracked before expiry and is no longer tracked at or after expiry; it runs on pushes, pull requests, daily at 15:05 UTC, and manual dispatch. Both refresh workflows require \`contents: write\` for the dedicated snapshot branch, while read-only research workflows only fetch it.
 
-The snapshot branch is deliberately force-updated as a single-root commit. Do not add a parent history or store unrelated files on it. The new app endpoint is `https://raw.githubusercontent.com/KR1901/court-pace-index/generated-data-snapshot/data/latest.json`; the app retains a fallback to the old `main/data/latest.json` endpoint during cutover. Both refresh workflows continue publishing the compatibility copy to `main` for 30 days after the migration APK release. Only after that window and a successful production release should a separate cleanup change stop compatibility publication and remove the tracked `data/latest.json` copy. Player Stats remains bundled at `app/src/main/assets/player_stats.json`; do not move it in this migration. A history rewrite is a separate controlled operation after compatibility publication stops and all generated files have stopped changing on `main`; preserve a Git bundle archive outside this repository before force-pushing rewritten refs.
+The snapshot branch is deliberately force-updated as a single-root commit. Do not add a parent history or store unrelated files on it. The new app endpoint is `https://raw.githubusercontent.com/KR1901/court-pace-index/generated-data-snapshot/data/latest.json`; v4.2.21 uses that endpoint first and retains a fallback to the old `main/data/latest.json` URL. After `2027-01-26T15:00:40Z`, a separate retirement PR may stop compatibility publication and remove the tracked `data/latest.json` copy, but only after the window has elapsed and a successful production release has been verified. Devices running pre-v4.2.21 APKs only know the legacy URL; retiring the mirror means those older builds will no longer receive remote dataset updates, although their bundled and already-cached datasets remain available. A fallback added to newer app versions does not update the behaviour of already-installed older APKs. Keep the fallback in the next production release after v4.2.21, then reassess removing it in a later change. Player Stats remains bundled at `app/src/main/assets/player_stats.json`; do not move it in this migration. A history rewrite is a separate controlled operation after compatibility publication stops and all generated files have stopped changing on `main`; preserve a Git bundle archive outside this repository before force-pushing rewritten refs.
 
 ## Actions history and artifact retention
 
