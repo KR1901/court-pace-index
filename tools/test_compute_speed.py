@@ -110,7 +110,30 @@ class ArchiveDownloadRetryTests(unittest.TestCase):
 
         self.assertEqual(payload, result)
         self.assertEqual(2, urlopen.call_count)
-        sleep.assert_called_once_with(0.0)
+        sleep.assert_called_once_with(1.0)
+
+    def test_zero_retry_after_keeps_exponential_backoff_when_repeated(self):
+        errors = [
+            HTTPError(
+                compute_speed.MIRROR.format(1991),
+                503,
+                "Backend.max_conn reached",
+                {"Retry-After": "0"},
+                None,
+            )
+            for _ in range(3)
+        ]
+        payload = b"tourney_id,tourney_level\\n1991-1,G\\n"
+        with patch.object(
+            compute_speed.urllib.request,
+            "urlopen",
+            side_effect=[*errors, io.BytesIO(payload)],
+        ) as urlopen, patch.object(compute_speed.time, "sleep") as sleep:
+            result = compute_speed.download_archive_csv(1991)
+
+        self.assertEqual(payload, result)
+        self.assertEqual(4, urlopen.call_count)
+        self.assertEqual([1.0, 2.0, 4.0], [call.args[0] for call in sleep.call_args_list])
 
     def test_does_not_retry_permanent_404(self):
         error = HTTPError(

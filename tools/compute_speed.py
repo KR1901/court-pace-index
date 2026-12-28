@@ -479,10 +479,15 @@ def download_archive_csv(year, attempts=ARCHIVE_DOWNLOAD_ATTEMPTS, timeout=90):
             failure = error
             retry_after = None
 
+        # Treat Retry-After as a minimum, not permission to retry immediately.
+        # Some upstream overload responses send Retry-After: 0; retain exponential
+        # backoff in that case so repeated 503s do not hammer the archive endpoint.
+        fallback_delay = 2.0 ** attempt
         try:
-            delay = min(60.0, max(0.0, float(retry_after))) if retry_after is not None else 2.0 ** attempt
+            upstream_delay = float(retry_after) if retry_after is not None else fallback_delay
         except (TypeError, ValueError):
-            delay = 2.0 ** attempt
+            upstream_delay = fallback_delay
+        delay = min(60.0, max(fallback_delay, upstream_delay))
         print(
             f"warning: historical ATP archive download failed for {year} ({failure}); "
             f"retrying in {delay:g}s (attempt {attempt + 2}/{attempts})",
