@@ -1,10 +1,10 @@
 # GitHub Actions maintenance policy
 
-**Reviewed: 16 December 2026**
+**Reviewed: 28 December 2026**
 
 ## Workflow execution limits
 
-Every workflow job has a timeout of at least 120 minutes. Longer, workload-specific limits are preserved rather than shortened:
+Long-running workflow jobs retain a timeout of at least 120 minutes. Lightweight guard jobs may use a shorter, explicitly documented timeout; a timeout is a maximum execution boundary, not a target runtime:
 
 | Workflow | Job timeout |
 |---|---:|
@@ -13,6 +13,7 @@ Every workflow job has a timeout of at least 120 minutes. Longer, workload-speci
 | Refresh live snapshot | 120 minutes |
 | Refresh Player Stats | 120 minutes |
 | Release | 120 minutes |
+| Legacy dataset compatibility guard | 120 minutes |
 | ACE probability calibration | 120 minutes |
 | Calculation research audit | 180 minutes |
 | Deep calculation audit | 120 minutes |
@@ -36,8 +37,8 @@ All third-party actions are pinned to immutable full commit SHAs. The inline ver
 | `actions/cache` | v6.1.0 |
 | `actions/upload-artifact` | v7.0.2 |
 | `actions/github-script` | v9.0.0 |
-| `gradle/actions/setup-gradle` | v6.4.1 |
-| `softprops/action-gh-release` | v3.0.5 |
+| `gradle/actions/setup-gradle` | v6.5.0 |
+| `softprops/action-gh-release` | v3.1.0 |
 
 Review Dependabot changes before merging, including action inputs, Node runtime requirements, artifact behaviour and permissions.
 
