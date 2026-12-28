@@ -103,6 +103,17 @@ class LegacyDatasetCompatibilityTests(unittest.TestCase):
         self.assertFalse(valid)
         self.assertIn("timezone-aware", message)
 
+    def test_migration_release_tag_must_be_present(self):
+        invalid_config = {**CONFIG, "migration_release": ""}
+        valid, message = evaluate_compatibility_state(
+            timestamp("2027-01-01T00:00:00Z"),
+            True,
+            invalid_config,
+        )
+
+        self.assertFalse(valid)
+        self.assertIn("release tag", message)
+
 
 if __name__ == "__main__":
     unittest.main()
