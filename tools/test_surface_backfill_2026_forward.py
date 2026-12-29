@@ -55,8 +55,8 @@ class TmlCsvParsingTests(unittest.TestCase):
     def test_validates_all_required_atp_match_header_names(self):
         payload = (
             "loser_name,tourney_id,w_svpt,tourney_name,tourney_level,tourney_date,match_num,"
-            "winner_id,winner_name,loser_id,loser_name,score,w_ace,l_ace,l_svpt\\n"
-            "P1,Player One,P2,Player Two,6-4 6-4,5,3,65\\n"
+            "winner_id,winner_name,loser_id,score,w_ace,l_ace,l_svpt\\n"
+            "Player Two,2026-339,70,Brisbane,250,20260104,1,P1,Player One,P2,6-4 6-4,5,3,65\\n"
         ).encode("utf-8")
 
         rows = forward.parse_csv_payload(payload, forward.TML_MATCH_REQUIRED_HEADER)
