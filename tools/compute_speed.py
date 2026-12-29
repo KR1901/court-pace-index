@@ -161,47 +161,48 @@ def tml_cache_is_fresh(metadata_path, now=None, max_age_days=TML_CACHE_MAX_AGE_D
         return False
 
 
-def parse_tml_current_csv(payload):
-    """Parse a TML ATP CSV by its decoded header, accepting UTF-8 BOM and column reordering."""
+def parse_tml_atp_csv(payload, required_fields, source_name, allow_empty=False):
+    """Parse a TML ATP CSV from its decoded header rather than assuming byte/header order."""
     if not payload:
-        raise ValueError("TennisMyLife returned an empty ATP CSV")
+        raise ValueError(f"{source_name} returned an empty CSV")
 
     try:
         decoded = payload.decode("utf-8-sig")
     except UnicodeDecodeError as error:
-        raise ValueError("TennisMyLife ATP CSV is not valid UTF-8") from error
+        raise ValueError(f"{source_name} is not valid UTF-8") from error
 
     reader = csv.DictReader(io.StringIO(decoded))
     if not reader.fieldnames:
-        raise ValueError("TennisMyLife ATP CSV has no header row")
+        raise ValueError(f"{source_name} has no header row")
 
     headers = [str(name or "").strip() for name in reader.fieldnames]
     if not all(headers) or len(headers) != len(set(headers)):
-        raise ValueError("TennisMyLife ATP CSV has empty or duplicate header fields")
+        raise ValueError(f"{source_name} has empty or duplicate header fields")
     reader.fieldnames = headers
 
-    required_fields = {
-        "tourney_id", "tourney_name", "tourney_level", "tourney_date", "match_num",
-        "winner_id", "loser_id", "score", "w_ace", "w_svpt", "l_ace", "l_svpt",
-    }
-    missing = sorted(required_fields - set(headers))
+    missing = sorted(set(required_fields) - set(headers))
     if missing:
         raise ValueError(
-            "TennisMyLife ATP CSV is missing required header fields: " + ", ".join(missing)
+            f"{source_name} is missing required header fields: " + ", ".join(missing)
         )
 
     rows = []
     for row in reader:
-        normalized = {
-            key: value for key, value in row.items()
-            if key is not None
-        }
+        normalized = {key: value for key, value in row.items() if key is not None}
         if any(value is not None and str(value).strip() for value in normalized.values()):
             rows.append(normalized)
-    if not rows:
-        raise ValueError("TennisMyLife returned an ATP CSV with a header but no match rows")
+    if not rows and not allow_empty:
+        raise ValueError(f"{source_name} has a header but no match rows")
     return rows
 
+
+def parse_tml_current_csv(payload):
+    """Parse current-season TML ATP match rows with all fields needed for CALC."""
+    required_fields = {
+        "tourney_id", "tourney_name", "tourney_level", "tourney_date", "match_num",
+        "winner_id", "loser_id", "score", "w_ace", "w_svpt", "l_ace", "l_svpt",
+    }
+    return parse_tml_atp_csv(payload, required_fields, "TennisMyLife ATP CSV")
 
 def download_tml_current_csv(year, attempts=TML_CURRENT_DOWNLOAD_ATTEMPTS, timeout=90):
     """Fetch and validate the current-season CSV, retrying transient and malformed responses."""
@@ -264,19 +265,17 @@ def load_tml_ongoing_matches(year):
         )
         with urllib.request.urlopen(request, timeout=45) as response:
             payload = response.read()
-        if not payload.startswith(b"tourney_id,") or b"w_svpt" not in payload[:4096]:
-            raise ValueError("TML ongoing feed returned an unexpected CSV schema")
-        parsed = list(csv.DictReader(io.StringIO(payload.decode("utf-8-sig"))))
         required = {
             "tourney_id", "tourney_level", "tourney_name", "tourney_date", "match_num",
             "winner_id", "winner_name", "loser_id", "loser_name", "score",
             "w_ace", "l_ace", "w_svpt", "l_svpt",
         }
-        header = set((payload.decode("utf-8-sig").splitlines() or [""])[0].split(","))
-        if not required.issubset(header):
-            raise ValueError("TML ongoing feed is missing required fields")
-        if parsed and not required.issubset(parsed[0]):
-            raise ValueError("TML ongoing feed is missing required fields")
+        parsed = parse_tml_atp_csv(
+            payload,
+            required,
+            "TML ongoing feed",
+            allow_empty=True,
+        )
         with open(path, "wb") as cached:
             cached.write(payload)
         metadata = {
