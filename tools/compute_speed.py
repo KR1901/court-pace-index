@@ -200,7 +200,8 @@ def parse_tml_current_csv(payload):
     """Parse current-season TML ATP match rows with all fields needed for CALC."""
     required_fields = {
         "tourney_id", "tourney_name", "tourney_level", "tourney_date", "match_num",
-        "winner_id", "loser_id", "score", "w_ace", "w_svpt", "l_ace", "l_svpt",
+        "winner_id", "winner_name", "loser_id", "loser_name", "score",
+        "w_ace", "w_svpt", "l_ace", "l_svpt",
     }
     return parse_tml_atp_csv(payload, required_fields, "TennisMyLife ATP CSV")
 
