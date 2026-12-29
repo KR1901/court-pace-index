@@ -100,7 +100,7 @@ class ArchiveDownloadRetryTests(unittest.TestCase):
             {"Retry-After": "0"},
             None,
         )
-        payload = b"tourney_id,tourney_level\\n1991-1,G\\n"
+        payload = b"tourney_id,tourney_level\n1991-1,G\n"
         with patch.object(
             compute_speed.urllib.request,
             "urlopen",
@@ -123,7 +123,7 @@ class ArchiveDownloadRetryTests(unittest.TestCase):
             )
             for _ in range(3)
         ]
-        payload = b"tourney_id,tourney_level\\n1991-1,G\\n"
+        payload = b"tourney_id,tourney_level\n1991-1,G\n"
         with patch.object(
             compute_speed.urllib.request,
             "urlopen",
@@ -152,15 +152,15 @@ class TmlCurrentSeasonFeedTests(unittest.TestCase):
     def valid_payload(self):
         return (
             "tourney_id,tourney_name,tourney_level,tourney_date,match_num,"
-            "winner_id,loser_id,score,w_ace,w_svpt,l_ace,l_svpt\\n"
-            "2026-339,Brisbane,250,20260104,1,P1,P2,6-4 6-4,5,70,3,65\\n"
+            "winner_id,loser_id,score,w_ace,w_svpt,l_ace,l_svpt\n"
+            "2026-339,Brisbane,250,20260104,1,P1,P2,6-4 6-4,5,70,3,65\n"
         ).encode("utf-8")
 
     def test_parser_accepts_utf8_bom_leading_header_space_and_reordered_columns(self):
         payload = (
-            "\\ufeff w_svpt , tourney_date , tourney_id , tourney_name , tourney_level , "
-            "match_num , winner_id , loser_id , score , w_ace , l_ace , l_svpt \\n"
-            "70,20260104,2026-339,Brisbane,250,1,P1,P2,6-4 6-4,5,3,65\\n"
+            "\ufeff w_svpt , tourney_date , tourney_id , tourney_name , tourney_level , "
+            "match_num , winner_id , loser_id , score , w_ace , l_ace , l_svpt \n"
+            "70,20260104,2026-339,Brisbane,250,1,P1,P2,6-4 6-4,5,3,65\n"
         ).encode("utf-8")
 
         rows = compute_speed.parse_tml_current_csv(payload)
@@ -559,7 +559,7 @@ class BuildLiveProfilesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             csv_path = Path(directory) / "tml.csv"
             metadata_path = Path(str(csv_path) + ".meta.json")
-            payload = b"tourney_id,w_svpt\\n123,75\\n"
+            payload = b"tourney_id,w_svpt\n123,75\n"
             csv_path.write_bytes(payload)
             manifest = {
                 "fetchedAtUtc": (now - timedelta(days=3)).isoformat(),
