@@ -13,6 +13,7 @@ written to the report directory.
 import argparse
 import csv
 import hashlib
+import io
 import json
 import math
 import random
