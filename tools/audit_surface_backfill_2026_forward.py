@@ -37,6 +37,10 @@ TML_REQUIRED_FILES = (
     "atp_quali/2026_atp_quali.csv",
     "ATP_Database.csv",
 )
+TML_MATCH_REQUIRED_HEADER = (
+    "tourney_id,tourney_name,tourney_level,tourney_date,match_num,"
+    "winner_id,winner_name,loser_id,loser_name,score,w_ace,w_svpt,l_ace,l_svpt"
+)
 POST_MAY_17 = "20260518"
 TARGET_SEASON = 2026
 DEVELOPMENT_YEARS = tuple(range(2012, 2019))
@@ -176,19 +180,19 @@ def source_row_summary(rows, valid_rows, manifest, classification=None):
 def load_current_tml_sources(temporary_dir):
     file_index = fetch_tml_manifest()
     main_rows, main_meta = fetch_tml_file(
-        "2026.csv", file_index, temporary_dir, "tourney_id,"
+        "2026.csv", file_index, temporary_dir, TML_MATCH_REQUIRED_HEADER
     )
     ongoing_rows, ongoing_meta = fetch_tml_file(
-        "ongoing_tourneys.csv", file_index, temporary_dir, "tourney_id,"
+        "ongoing_tourneys.csv", file_index, temporary_dir, TML_MATCH_REQUIRED_HEADER
     )
     challenger_rows, challenger_meta = fetch_tml_file(
-        "2026_challenger.csv", file_index, temporary_dir, "tourney_id,"
+        "2026_challenger.csv", file_index, temporary_dir, TML_MATCH_REQUIRED_HEADER
     )
     challenger_ongoing_rows, challenger_ongoing_meta = fetch_tml_file(
-        "challenger_ongoing_tourneys.csv", file_index, temporary_dir, "tourney_id,"
+        "challenger_ongoing_tourneys.csv", file_index, temporary_dir, TML_MATCH_REQUIRED_HEADER
     )
     qualifying_rows, qualifying_meta = fetch_tml_file(
-        "atp_quali/2026_atp_quali.csv", file_index, temporary_dir, "tourney_id,"
+        "atp_quali/2026_atp_quali.csv", file_index, temporary_dir, TML_MATCH_REQUIRED_HEADER
     )
     database_rows, database_meta = fetch_tml_file(
         "ATP_Database.csv", file_index, temporary_dir, "id,player,atpname,"
