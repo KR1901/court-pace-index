@@ -152,15 +152,15 @@ class TmlCurrentSeasonFeedTests(unittest.TestCase):
     def valid_payload(self):
         return (
             "tourney_id,tourney_name,tourney_level,tourney_date,match_num,"
-            "winner_id,loser_id,score,w_ace,w_svpt,l_ace,l_svpt\n"
-            "2026-339,Brisbane,250,20260104,1,P1,P2,6-4 6-4,5,70,3,65\n"
+            "winner_id,winner_name,loser_id,loser_name,score,w_ace,w_svpt,l_ace,l_svpt\n"
+            "P1,Player One,P2,Player Two,6-4 6-4,5,70,3,65\n"
         ).encode("utf-8")
 
     def test_parser_accepts_utf8_bom_leading_header_space_and_reordered_columns(self):
         payload = (
             "\ufeff w_svpt , tourney_date , tourney_id , tourney_name , tourney_level , "
-            "match_num , winner_id , loser_id , score , w_ace , l_ace , l_svpt \n"
-            "70,20260104,2026-339,Brisbane,250,1,P1,P2,6-4 6-4,5,3,65\n"
+            "match_num , winner_id , winner_name , loser_id , loser_name , score , w_ace , l_ace , l_svpt \n"
+            "70,20260104,2026-339,Brisbane,250,1,P1,Player One,P2,Player Two,6-4 6-4,5,3,65\n"
         ).encode("utf-8")
 
         rows = compute_speed.parse_tml_current_csv(payload)
