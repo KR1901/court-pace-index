@@ -42,8 +42,8 @@ def row(
 class TmlCsvParsingTests(unittest.TestCase):
     def test_accepts_utf8_bom_whitespace_and_reordered_columns(self):
         payload = (
-            "\\ufeff score , tourney_id , tourney_date , w_svpt , l_svpt \\n"
-            "6-4 6-4,2026-339,20260104,70,65\\n"
+            "\ufeff score , tourney_id , tourney_date , w_svpt , l_svpt \n"
+            "6-4 6-4,2026-339,20260104,70,65\n"
         ).encode("utf-8")
 
         rows = forward.parse_csv_payload(payload, "tourney_id,")
@@ -54,8 +54,8 @@ class TmlCsvParsingTests(unittest.TestCase):
 
     def test_validates_all_expected_database_header_names(self):
         payload = (
-            "atpname,id,player,ranking\\n"
-            "Carlos Alcaraz,A0E2,Carlos Alcaraz,1\\n"
+            "atpname,id,player,ranking\n"
+            "Carlos Alcaraz,A0E2,Carlos Alcaraz,1\n"
         ).encode("utf-8")
 
         rows = forward.parse_csv_payload(payload, "id,player,atpname,")
