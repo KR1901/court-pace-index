@@ -45,9 +45,26 @@ DEFAULT_BOOTSTRAP = 2000
 
 
 def parse_csv_payload(payload, expected_header):
-    if not payload.startswith(expected_header.encode("utf-8")):
-        raise ValueError(f"Unexpected CSV schema; expected header {expected_header!r}")
-    return list(csv.DictReader(payload.decode("utf-8-sig").splitlines()))
+    """Parse a TML CSV after BOM decoding and validate required header names."""
+    try:
+        decoded = payload.decode("utf-8-sig")
+    except UnicodeDecodeError as error:
+        raise ValueError("TennisMyLife CSV is not valid UTF-8") from error
+    reader = csv.DictReader(io.StringIO(decoded))
+    if not reader.fieldnames:
+        raise ValueError("TennisMyLife CSV has no header row")
+    headers = [str(name or "").strip() for name in reader.fieldnames]
+    if not all(headers) or len(headers) != len(set(headers)):
+        raise ValueError("TennisMyLife CSV has empty or duplicate header fields")
+    reader.fieldnames = headers
+    required = {name.strip() for name in expected_header.rstrip(",").split(",") if name.strip()}
+    missing = sorted(required - set(headers))
+    if missing:
+        raise ValueError(
+            f"TennisMyLife CSV is missing required header fields for {expected_header!r}: "
+            + ", ".join(missing)
+        )
+    return list(reader)
 
 
 def fetch_tml_manifest():
