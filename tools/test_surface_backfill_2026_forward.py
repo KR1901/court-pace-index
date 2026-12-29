@@ -39,6 +39,37 @@ def row(
         "l_ace": str(loser_aces),
     }
 
+class TmlCsvParsingTests(unittest.TestCase):
+    def test_accepts_utf8_bom_whitespace_and_reordered_columns(self):
+        payload = (
+            "\\ufeff score , tourney_id , tourney_date , w_svpt , l_svpt \\n"
+            "6-4 6-4,2026-339,20260104,70,65\\n"
+        ).encode("utf-8")
+
+        rows = forward.parse_csv_payload(payload, "tourney_id,")
+
+        self.assertEqual(1, len(rows))
+        self.assertEqual("2026-339", rows[0]["tourney_id"])
+        self.assertEqual("70", rows[0]["w_svpt"])
+
+    def test_validates_all_expected_database_header_names(self):
+        payload = (
+            "atpname,id,player,ranking\\n"
+            "Carlos Alcaraz,A0E2,Carlos Alcaraz,1\\n"
+        ).encode("utf-8")
+
+        rows = forward.parse_csv_payload(payload, "id,player,atpname,")
+
+        self.assertEqual("A0E2", rows[0]["id"])
+
+    def test_rejects_html_or_a_csv_missing_expected_header_fields(self):
+        with self.assertRaisesRegex(ValueError, "missing required header fields"):
+            forward.parse_csv_payload(
+                b"<!doctype html><html><body>Temporary maintenance</body></html>",
+                "tourney_id,",
+            )
+
+
 
 class SourceMergeTests(unittest.TestCase):
     def test_static_and_ongoing_rows_are_deduplicated_by_event_date_match(self):
