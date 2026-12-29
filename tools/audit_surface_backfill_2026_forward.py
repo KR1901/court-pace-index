@@ -13,6 +13,7 @@ written to the report directory.
 import argparse
 import csv
 import hashlib
+import io
 import json
 import math
 import random
@@ -36,6 +37,10 @@ TML_REQUIRED_FILES = (
     "atp_quali/2026_atp_quali.csv",
     "ATP_Database.csv",
 )
+TML_MATCH_REQUIRED_HEADER = (
+    "tourney_id,tourney_name,tourney_level,tourney_date,match_num,"
+    "winner_id,winner_name,loser_id,loser_name,score,w_ace,w_svpt,l_ace,l_svpt"
+)
 POST_MAY_17 = "20260518"
 TARGET_SEASON = 2026
 DEVELOPMENT_YEARS = tuple(range(2012, 2019))
@@ -45,9 +50,26 @@ DEFAULT_BOOTSTRAP = 2000
 
 
 def parse_csv_payload(payload, expected_header):
-    if not payload.startswith(expected_header.encode("utf-8")):
-        raise ValueError(f"Unexpected CSV schema; expected header {expected_header!r}")
-    return list(csv.DictReader(payload.decode("utf-8-sig").splitlines()))
+    """Parse a TML CSV after BOM decoding and validate required header names."""
+    try:
+        decoded = payload.decode("utf-8-sig")
+    except UnicodeDecodeError as error:
+        raise ValueError("TennisMyLife CSV is not valid UTF-8") from error
+    reader = csv.DictReader(io.StringIO(decoded))
+    if not reader.fieldnames:
+        raise ValueError("TennisMyLife CSV has no header row")
+    headers = [str(name or "").strip() for name in reader.fieldnames]
+    if not all(headers) or len(headers) != len(set(headers)):
+        raise ValueError("TennisMyLife CSV has empty or duplicate header fields")
+    reader.fieldnames = headers
+    required = {name.strip() for name in expected_header.rstrip(",").split(",") if name.strip()}
+    missing = sorted(required - set(headers))
+    if missing:
+        raise ValueError(
+            f"TennisMyLife CSV is missing required header fields for {expected_header!r}: "
+            + ", ".join(missing)
+        )
+    return list(reader)
 
 
 def fetch_tml_manifest():
@@ -158,19 +180,19 @@ def source_row_summary(rows, valid_rows, manifest, classification=None):
 def load_current_tml_sources(temporary_dir):
     file_index = fetch_tml_manifest()
     main_rows, main_meta = fetch_tml_file(
-        "2026.csv", file_index, temporary_dir, "tourney_id,"
+        "2026.csv", file_index, temporary_dir, TML_MATCH_REQUIRED_HEADER
     )
     ongoing_rows, ongoing_meta = fetch_tml_file(
-        "ongoing_tourneys.csv", file_index, temporary_dir, "tourney_id,"
+        "ongoing_tourneys.csv", file_index, temporary_dir, TML_MATCH_REQUIRED_HEADER
     )
     challenger_rows, challenger_meta = fetch_tml_file(
-        "2026_challenger.csv", file_index, temporary_dir, "tourney_id,"
+        "2026_challenger.csv", file_index, temporary_dir, TML_MATCH_REQUIRED_HEADER
     )
     challenger_ongoing_rows, challenger_ongoing_meta = fetch_tml_file(
-        "challenger_ongoing_tourneys.csv", file_index, temporary_dir, "tourney_id,"
+        "challenger_ongoing_tourneys.csv", file_index, temporary_dir, TML_MATCH_REQUIRED_HEADER
     )
     qualifying_rows, qualifying_meta = fetch_tml_file(
-        "atp_quali/2026_atp_quali.csv", file_index, temporary_dir, "tourney_id,"
+        "atp_quali/2026_atp_quali.csv", file_index, temporary_dir, TML_MATCH_REQUIRED_HEADER
     )
     database_rows, database_meta = fetch_tml_file(
         "ATP_Database.csv", file_index, temporary_dir, "id,player,atpname,"

@@ -29,6 +29,8 @@ ARCHIVE_DOWNLOAD_ATTEMPTS = 4
 ARCHIVE_RETRYABLE_HTTP_CODES = {408, 429, 500, 502, 503, 504}
 TML_CURRENT_URL = "https://stats.tennismylife.org/data/{}.csv"
 TML_ONGOING_URL = "https://stats.tennismylife.org/data/ongoing_tourneys.csv"
+TML_CURRENT_DOWNLOAD_ATTEMPTS = 4
+TML_RETRYABLE_HTTP_CODES = {408, 429, 500, 502, 503, 504}
 PROFILE_HISTORY_START_YEAR = 1991
 YEARS = range(PROFILE_HISTORY_START_YEAR, date.today().year + 1)
 LEVELS = {"G", "M", "A", "F", "250", "500"}  # Standard ATP tour events
@@ -159,6 +161,92 @@ def tml_cache_is_fresh(metadata_path, now=None, max_age_days=TML_CACHE_MAX_AGE_D
         return False
 
 
+def parse_tml_atp_csv(payload, required_fields, source_name, allow_empty=False):
+    """Parse a TML ATP CSV from its decoded header rather than assuming byte/header order."""
+    if not payload:
+        raise ValueError(f"{source_name} returned an empty CSV")
+
+    try:
+        decoded = payload.decode("utf-8-sig")
+    except UnicodeDecodeError as error:
+        raise ValueError(f"{source_name} is not valid UTF-8") from error
+
+    reader = csv.DictReader(io.StringIO(decoded))
+    if not reader.fieldnames:
+        raise ValueError(f"{source_name} has no header row")
+
+    headers = [str(name or "").strip() for name in reader.fieldnames]
+    if not all(headers) or len(headers) != len(set(headers)):
+        raise ValueError(f"{source_name} has empty or duplicate header fields")
+    reader.fieldnames = headers
+
+    missing = sorted(set(required_fields) - set(headers))
+    if missing:
+        raise ValueError(
+            f"{source_name} is missing required header fields: " + ", ".join(missing)
+        )
+
+    rows = []
+    for row in reader:
+        normalized = {key: value for key, value in row.items() if key is not None}
+        if any(value is not None and str(value).strip() for value in normalized.values()):
+            rows.append(normalized)
+    if not rows and not allow_empty:
+        raise ValueError(f"{source_name} has a header but no match rows")
+    return rows
+
+
+def parse_tml_current_csv(payload):
+    """Parse current-season TML ATP match rows with all fields needed for CALC."""
+    required_fields = {
+        "tourney_id", "tourney_name", "tourney_level", "tourney_date", "match_num",
+        "winner_id", "winner_name", "loser_id", "loser_name", "score",
+        "w_ace", "w_svpt", "l_ace", "l_svpt",
+    }
+    return parse_tml_atp_csv(payload, required_fields, "TennisMyLife ATP CSV")
+
+def download_tml_current_csv(year, attempts=TML_CURRENT_DOWNLOAD_ATTEMPTS, timeout=90):
+    """Fetch and validate the current-season CSV, retrying transient and malformed responses."""
+    if attempts < 1:
+        raise ValueError("TML download attempts must be at least one")
+
+    url = TML_CURRENT_URL.format(year)
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "CourtPaceIndex/1.0", "Accept": "text/csv"},
+    )
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                payload = response.read()
+            rows = parse_tml_current_csv(payload)
+            return payload, rows
+        except HTTPError as error:
+            if error.code not in TML_RETRYABLE_HTTP_CODES or attempt + 1 >= attempts:
+                raise
+            failure = error
+            retry_after = error.headers.get("Retry-After") if error.headers else None
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as error:
+            if attempt + 1 >= attempts:
+                raise
+            failure = error
+            retry_after = None
+
+        fallback_delay = 2.0 ** attempt
+        try:
+            upstream_delay = float(retry_after) if retry_after is not None else fallback_delay
+        except (TypeError, ValueError):
+            upstream_delay = fallback_delay
+        delay = min(60.0, max(fallback_delay, upstream_delay))
+        print(
+            f"warning: TML current-season CSV fetch failed for {year} ({failure}); "
+            f"retrying in {delay:g}s (attempt {attempt + 2}/{attempts})",
+            flush=True,
+        )
+        time.sleep(delay)
+
+    raise RuntimeError(f"TennisMyLife current-season CSV download failed for {year}")
+
 
 def load_tml_ongoing_matches(year):
     """Load current-year rows from TML's live supplement for separately validated targets.
@@ -178,19 +266,17 @@ def load_tml_ongoing_matches(year):
         )
         with urllib.request.urlopen(request, timeout=45) as response:
             payload = response.read()
-        if not payload.startswith(b"tourney_id,") or b"w_svpt" not in payload[:4096]:
-            raise ValueError("TML ongoing feed returned an unexpected CSV schema")
-        parsed = list(csv.DictReader(io.StringIO(payload.decode("utf-8-sig"))))
         required = {
             "tourney_id", "tourney_level", "tourney_name", "tourney_date", "match_num",
             "winner_id", "winner_name", "loser_id", "loser_name", "score",
             "w_ace", "l_ace", "w_svpt", "l_svpt",
         }
-        header = set((payload.decode("utf-8-sig").splitlines() or [""])[0].split(","))
-        if not required.issubset(header):
-            raise ValueError("TML ongoing feed is missing required fields")
-        if parsed and not required.issubset(parsed[0]):
-            raise ValueError("TML ongoing feed is missing required fields")
+        parsed = parse_tml_atp_csv(
+            payload,
+            required,
+            "TML ongoing feed",
+            allow_empty=True,
+        )
         with open(path, "wb") as cached:
             cached.write(payload)
         metadata = {
@@ -526,21 +612,8 @@ def load(year):
         SOURCE_METADATA_BY_YEAR.pop(year, None)
         tml_path = os.path.join(CACHE, f"tml_atp_matches_{year}.csv")
         metadata_path = tml_path + ".meta.json"
-        request = urllib.request.Request(
-            TML_CURRENT_URL.format(year),
-            headers={"User-Agent": "CourtPaceIndex/1.0", "Accept": "text/csv"},
-        )
         try:
-            with urllib.request.urlopen(request, timeout=90) as response:
-                payload = response.read()
-            if not payload.startswith(b"tourney_id,") or b"w_svpt" not in payload[:4096]:
-                raise ValueError("TennisMyLife returned an unexpected ATP CSV schema")
-            decoded = payload.decode("utf-8-sig")
-            parsed_rows = list(csv.DictReader(decoded.splitlines()))
-            if not parsed_rows:
-                raise ValueError("TennisMyLife returned an empty ATP match table")
-            if not {"tourney_date", "w_svpt", "l_svpt", "w_ace", "l_ace"}.issubset(parsed_rows[0]):
-                raise ValueError("TennisMyLife ATP CSV is missing required serve-stat fields")
+            payload, parsed_rows = download_tml_current_csv(year)
             match_dates = [
                 row.get("tourney_date", "")
                 for row in parsed_rows
