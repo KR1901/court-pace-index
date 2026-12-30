@@ -170,6 +170,48 @@ class TmlCurrentSeasonFeedTests(unittest.TestCase):
         self.assertEqual("70", rows[0]["w_svpt"])
         self.assertEqual("65", rows[0]["l_svpt"])
 
+    def test_load_preserves_tourney_id_when_fresh_tml_payload_has_utf8_bom(self):
+        year = compute_speed.date.today().year
+        payload = bytes.fromhex("efbbbf") + self.valid_payload()
+        parsed = compute_speed.parse_tml_current_csv(payload)
+
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(compute_speed, "CACHE", directory):
+                with patch.object(compute_speed, "download_tml_current_csv", return_value=(payload, parsed)):
+                    with patch.object(compute_speed, "load_tml_ongoing_matches", return_value=([], None)):
+                        rows = compute_speed.load(year)
+
+        self.assertEqual(1, len(rows))
+        self.assertEqual("2026-339", rows[0]["tourney_id"])
+        self.assertEqual("Brisbane", rows[0]["tourney_name"])
+
+    def test_load_preserves_tourney_id_when_using_fresh_bom_cache(self):
+        year = compute_speed.date.today().year
+        payload = bytes.fromhex("efbbbf") + self.valid_payload()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / f"tml_atp_matches_{year}.csv"
+            metadata_path = Path(str(path) + ".meta.json")
+            path.write_bytes(payload)
+            metadata = {
+                "source": "TennisMyLife ATP Match Database",
+                "url": compute_speed.TML_CURRENT_URL.format(year),
+                "fetchedAtUtc": datetime.now(timezone.utc).isoformat(),
+                "latestMatchDate": "20260104",
+                "matchRows": 1,
+                "bytes": len(payload),
+                "sha256": hashlib.sha256(payload).hexdigest(),
+            }
+            metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+
+            with patch.object(compute_speed, "CACHE", directory):
+                with patch.object(compute_speed, "download_tml_current_csv", side_effect=OSError("temporary outage")):
+                    with patch.object(compute_speed, "load_tml_ongoing_matches", return_value=([], None)):
+                        rows = compute_speed.load(year)
+
+        self.assertEqual(1, len(rows))
+        self.assertEqual("2026-339", rows[0]["tourney_id"])
+        self.assertEqual("Brisbane", rows[0]["tourney_name"])
+
     def test_parser_rejects_non_csv_or_missing_required_columns(self):
         with self.assertRaisesRegex(ValueError, "missing required header fields"):
             compute_speed.parse_tml_current_csv(
