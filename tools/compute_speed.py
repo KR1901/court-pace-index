@@ -643,6 +643,11 @@ def load(year):
                     f"warning: TML refresh failed ({error}); using cached snapshot "
                     f"fetched {metadata['fetchedAtUtc']}"
                 )
+                # Parse the cached raw bytes through the same UTF-8-SIG/header-normalizing
+                # path as a fresh download. Do not reopen with a plain DictReader: a BOM
+                # would become part of the first field name and erase every tourney_id.
+                with open(tml_path, "rb") as cached:
+                    parsed_rows = parse_tml_current_csv(cached.read())
                 SOURCE_BY_YEAR[year] = "TennisMyLife ATP Match Database (fresh cache)"
                 SOURCE_METADATA_BY_YEAR[year] = metadata
             else:
@@ -656,8 +661,9 @@ def load(year):
                 SOURCE_BY_YEAR[year] = "Jeff Sackmann ATP archive (current-year fallback)"
                 fallback_rows = load_archive_rows(year)
                 return retain_complete_nextgen_source_rows(fallback_rows, year)
-        with open(tml_path, newline="") as f:
-            annual_rows = list(csv.DictReader(f))
+        # parsed_rows are already normalized by parse_tml_current_csv. Reusing them
+        # avoids reintroducing a UTF-8 BOM into the tourney_id header on a second parse.
+        annual_rows = parsed_rows
         ongoing_rows, ongoing_metadata = load_tml_ongoing_matches(year)
         if ongoing_metadata is not None:
             ongoing_davis_rows = [
