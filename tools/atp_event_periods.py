@@ -275,15 +275,21 @@ def audit_source_coverage(
             missing_ids.append(source_id)
         else:
             if tournament_id_resolver is not None:
+                # Unrecognized labels do not create a second event identity. This is
+                # important when one row in an otherwise consistently identified source
+                # edition has a blank or new TML label: the official source ID still ties
+                # that row to the same registered event. Conflicting *known* app IDs fail.
                 expected = {
-                    tournament_id_resolver(row)
+                    resolved_id
                     for row in rows
                     if str(row.get("tourney_id") or "").strip() == source_id
+                    for resolved_id in [tournament_id_resolver(row)]
+                    if resolved_id is not None
                 }
-                if len(expected) != 1:
+                if len(expected) > 1:
                     missing_ids.append(f"{source_id} (multiple app event identities)")
                     continue
-                expected_id = next(iter(expected))
+                expected_id = next(iter(expected), None)
                 # An untracked ATP edition can still train player profiles if its exact
                 # source ID and official dates are registered; only known app IDs need
                 # to match the registry's tournamentId value.
