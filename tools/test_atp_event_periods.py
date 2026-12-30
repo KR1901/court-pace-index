@@ -106,6 +106,51 @@ class OfficialEventPeriodRegistryTests(unittest.TestCase):
         self.assertEqual(["missing"], audit["missingSourceEventIds"])
 
 
+    def test_source_coverage_ignores_unresolved_labels_when_known_identity_agrees(self):
+        registry = self.registry([record()])
+        rows = [
+            {
+                "tourney_id": "2026-1536", "tourney_level": "M",
+                "winner_name": "A", "loser_name": "B", "app_event_id": "madrid",
+            },
+            {
+                "tourney_id": "2026-1536", "tourney_level": "M",
+                "winner_name": "C", "loser_name": "D", "app_event_id": None,
+            },
+        ]
+
+        audit = audit_source_coverage(
+            rows, 2026, registry, tournament_id_resolver=lambda row: row["app_event_id"],
+        )
+
+        self.assertTrue(audit["dateCoverageComplete"])
+        self.assertEqual(1, audit["coveredSourceEvents"])
+        self.assertEqual([], audit["missingSourceEventIds"])
+
+    def test_source_coverage_rejects_conflicting_known_app_identities(self):
+        registry = self.registry([record()])
+        rows = [
+            {
+                "tourney_id": "2026-1536", "tourney_level": "M",
+                "winner_name": "A", "loser_name": "B", "app_event_id": "madrid",
+            },
+            {
+                "tourney_id": "2026-1536", "tourney_level": "M",
+                "winner_name": "C", "loser_name": "D", "app_event_id": "rome",
+            },
+        ]
+
+        audit = audit_source_coverage(
+            rows, 2026, registry, tournament_id_resolver=lambda row: row["app_event_id"],
+        )
+
+        self.assertFalse(audit["dateCoverageComplete"])
+        self.assertEqual(
+            ["2026-1536 (multiple app event identities)"],
+            audit["missingSourceEventIds"],
+        )
+
+
     def test_multi_location_period_uses_conservative_worldwide_utc_envelope(self):
         registry = self.registry([record(
             timeZone="MULTI_LOCATION",
