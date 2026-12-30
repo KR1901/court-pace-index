@@ -212,6 +212,53 @@ class TmlCurrentSeasonFeedTests(unittest.TestCase):
         self.assertEqual("2026-339", rows[0]["tourney_id"])
         self.assertEqual("Brisbane", rows[0]["tourney_name"])
 
+    def test_parser_remaps_munich_before_rome_source_id_collision_reaches_coverage(self):
+        payload = (
+            "tourney_id,tourney_name,tourney_level,tourney_date,match_num,"
+            "winner_id,winner_name,loser_id,loser_name,score,w_ace,w_svpt,l_ace,l_svpt\\n"
+            "2026-416,Munich,500,20260413,1,P1,Player One,P2,Player Two,6-4 6-4,5,70,3,65\\n"
+            "2026-416,Rome Masters,M,20260506,1,P3,Player Three,P4,Player Four,6-3 6-4,4,68,2,64\\n"
+        ).encode("utf-8")
+
+        rows = compute_speed.parse_tml_current_csv(payload)
+
+        self.assertEqual(["2026-308", "2026-416"], [row["tourney_id"] for row in rows])
+        self.assertEqual(["munich", "rome"], [compute_speed._row_tournament_id(row) for row in rows])
+        self.assertNotEqual(
+            compute_speed.source_match_key(rows[0]),
+            compute_speed.source_match_key(rows[1]),
+        )
+
+        coverage = compute_speed.audit_source_coverage(
+            rows,
+            2026,
+            load_event_periods(),
+            tournament_id_resolver=compute_speed._row_tournament_id,
+            require_actual=True,
+        )
+        self.assertTrue(coverage["dateCoverageComplete"])
+        self.assertEqual(2, coverage["coveredSourceEvents"])
+        self.assertEqual([], coverage["missingSourceEventIds"])
+
+    def test_ongoing_feed_remaps_the_same_munich_rome_source_id_collision(self):
+        payload = (
+            "tourney_id,tourney_name,tourney_level,tourney_date,match_num,"
+            "winner_id,winner_name,loser_id,loser_name,score,w_ace,w_svpt,l_ace,l_svpt\\n"
+            "2026-416,Munich,500,20260414,2,P1,Player One,P2,Player Two,6-4 6-4,5,70,3,65\\n"
+        ).encode("utf-8")
+
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(compute_speed, "CACHE", directory):
+                with patch.object(
+                    compute_speed.urllib.request, "urlopen", return_value=io.BytesIO(payload)
+                ):
+                    rows, metadata = compute_speed.load_tml_ongoing_matches(2026)
+
+        self.assertIsNotNone(metadata)
+        self.assertEqual(1, len(rows))
+        self.assertEqual("2026-308", rows[0]["tourney_id"])
+        self.assertEqual("munich", compute_speed._row_tournament_id(rows[0]))
+
     def test_parser_rejects_non_csv_or_missing_required_columns(self):
         with self.assertRaisesRegex(ValueError, "missing required header fields"):
             compute_speed.parse_tml_current_csv(
