@@ -128,6 +128,30 @@ def _row_tournament_id(row):
     return tournament_id(row.get("tourney_name"), row.get("tourney_id"))
 
 
+# TML accidentally reused the Rome ATP source ID for the 2026 Munich event.
+# The official ATP Results Archive registry identifies Munich as 2026-308 and
+# Rome as 2026-416. Correct the source identifier before match-keying/coverage.
+TML_SOURCE_EVENT_ID_OVERRIDES = {
+    ("2026-416", "munich"): "2026-308",
+}
+
+
+def normalize_tml_source_event_ids(rows):
+    """Repair the documented TML 2026 Munich/Rome source-ID collision."""
+    normalized_rows = []
+    for source_row in rows:
+        row = dict(source_row)
+        source_key = (
+            str(row.get("tourney_id") or "").strip(),
+            _normalise_event_name(row.get("tourney_name")),
+        )
+        corrected_id = TML_SOURCE_EVENT_ID_OVERRIDES.get(source_key)
+        if corrected_id:
+            row["tourney_id"] = corrected_id
+        normalized_rows.append(row)
+    return normalized_rows
+
+
 def tml_cache_is_fresh(metadata_path, now=None, max_age_days=TML_CACHE_MAX_AGE_DAYS):
     """A cached current-season CSV needs a recent manifest and a matching content hash."""
     try:
@@ -203,7 +227,8 @@ def parse_tml_current_csv(payload):
         "winner_id", "winner_name", "loser_id", "loser_name", "score",
         "w_ace", "w_svpt", "l_ace", "l_svpt",
     }
-    return parse_tml_atp_csv(payload, required_fields, "TennisMyLife ATP CSV")
+    rows = parse_tml_atp_csv(payload, required_fields, "TennisMyLife ATP CSV")
+    return normalize_tml_source_event_ids(rows)
 
 def download_tml_current_csv(year, attempts=TML_CURRENT_DOWNLOAD_ATTEMPTS, timeout=90):
     """Fetch and validate the current-season CSV, retrying transient and malformed responses."""
@@ -308,7 +333,7 @@ def load_tml_ongoing_matches(year):
         current_year_rows.append(row)
     metadata = dict(metadata or {})
     metadata["currentYearRows"] = len(current_year_rows)
-    return current_year_rows, metadata
+    return normalize_tml_source_event_ids(current_year_rows), metadata
 
 
 def source_match_key(row):
