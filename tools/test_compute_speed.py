@@ -215,9 +215,9 @@ class TmlCurrentSeasonFeedTests(unittest.TestCase):
     def test_parser_remaps_munich_before_rome_source_id_collision_reaches_coverage(self):
         payload = (
             "tourney_id,tourney_name,tourney_level,tourney_date,match_num,"
-            "winner_id,winner_name,loser_id,loser_name,score,w_ace,w_svpt,l_ace,l_svpt\\n"
-            "2026-416,Munich,500,20260413,1,P1,Player One,P2,Player Two,6-4 6-4,5,70,3,65\\n"
-            "2026-416,Rome Masters,M,20260506,1,P3,Player Three,P4,Player Four,6-3 6-4,4,68,2,64\\n"
+            "winner_id,winner_name,loser_id,loser_name,score,w_ace,w_svpt,l_ace,l_svpt\n"
+            "2026-416,Munich,500,20260413,1,P1,Player One,P2,Player Two,6-4 6-4,5,70,3,65\n"
+            "2026-416,Rome Masters,M,20260506,1,P3,Player Three,P4,Player Four,6-3 6-4,4,68,2,64\n"
         ).encode("utf-8")
 
         rows = compute_speed.parse_tml_current_csv(payload)
@@ -243,8 +243,8 @@ class TmlCurrentSeasonFeedTests(unittest.TestCase):
     def test_ongoing_feed_remaps_the_same_munich_rome_source_id_collision(self):
         payload = (
             "tourney_id,tourney_name,tourney_level,tourney_date,match_num,"
-            "winner_id,winner_name,loser_id,loser_name,score,w_ace,w_svpt,l_ace,l_svpt\\n"
-            "2026-416,Munich,500,20260414,2,P1,Player One,P2,Player Two,6-4 6-4,5,70,3,65\\n"
+            "winner_id,winner_name,loser_id,loser_name,score,w_ace,w_svpt,l_ace,l_svpt\n"
+            "2026-416,Munich,500,20260414,2,P1,Player One,P2,Player Two,6-4 6-4,5,70,3,65\n"
         ).encode("utf-8")
 
         with tempfile.TemporaryDirectory() as directory:
