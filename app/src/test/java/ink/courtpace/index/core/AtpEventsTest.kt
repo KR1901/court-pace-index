@@ -137,10 +137,11 @@ class AtpEventsTest {
     @Test
     fun `2027 Adelaide and Auckland ATP score routes resolve to their catalogue tournaments`() {
         val expandedTournaments =
-            tournaments + listOf(
-                Tournament("adelaide", "Adelaide International", "Adelaide", "AUS", Surface.HARD, false, Level.ATP250),
-                Tournament("auckland", "ASB Classic", "Auckland", "NZL", Surface.HARD, false, Level.ATP250),
-            )
+            tournaments +
+                listOf(
+                    Tournament("adelaide", "Adelaide International", "Adelaide", "AUS", Surface.HARD, false, Level.ATP250),
+                    Tournament("auckland", "ASB Classic", "Auckland", "NZL", Surface.HARD, false, Level.ATP250),
+                )
         val page =
             """
             <a href="/en/scores/current/adelaida/8998/results">Adelaide</a>
