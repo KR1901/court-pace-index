@@ -37,9 +37,11 @@ def is_supported_davis_cup_calculation_year(
 
     if event_id == "daviscup" and year in VALIDATED_HISTORICAL_DAVIS_CUP_YEARS:
         return True
-    if year in VALIDATED_TML_DAVIS_CUP_YEARS:
+    # Preserve any previously validated TML current-season snapshot after rollover.
+    # Do not permit future seasons or unvalidated fallback archive sources.
+    if min(VALIDATED_TML_DAVIS_CUP_YEARS) <= year <= active_year:
         return source == TML_DAVIS_CUP_SOURCE
-    return year == active_year and source == TML_DAVIS_CUP_SOURCE
+    return False
 
 
 def validate_current_season_davis_cup(

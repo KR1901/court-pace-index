@@ -332,6 +332,16 @@ class HistoricalCalculationDiagnosticsTests(unittest.TestCase):
         self.assertTrue(is_supported_davis_cup_calculation_year(
             "daviscupfinal8", 2026, source=tml, current_year=2027,
         ))
+        # Both 2027 phases remain preservable when 2028 becomes the active season.
+        self.assertTrue(is_supported_davis_cup_calculation_year(
+            "daviscup", 2027, source=tml, current_year=2028,
+        ))
+        self.assertTrue(is_supported_davis_cup_calculation_year(
+            "daviscupfinal8", 2027, source=tml, current_year=2028,
+        ))
+        self.assertFalse(is_supported_davis_cup_calculation_year(
+            "daviscup", 2028, source="Jeff Sackmann ATP archive", current_year=2028,
+        ))
 
     def test_early_2027_empty_validated_davis_cup_audit_does_not_require_phase_ratings(self):
         tml = "TennisMyLife ATP Match Database + ongoing_tourneys.csv"
