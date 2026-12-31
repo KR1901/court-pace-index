@@ -212,7 +212,11 @@ object AtpEvents {
         // Keep ATP's original hyphen boundaries: normalise() removes punctuation,
         // so splitting canonicalSlug would collapse multi-part aliases such as
         // "nitto-atp-finals" before the "atp-finals" suffix can be matched.
-        val parts = slug.lowercase().split('-').filter { it.isNotBlank() }.map(::normalise)
+        val parts =
+            slug.lowercase()
+                .split('-')
+                .filter { it.isNotBlank() }
+                .map(::normalise)
         val suffixes = parts.indices.map { parts.drop(it).joinToString("") }
         val keys =
             buildList {
