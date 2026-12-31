@@ -201,13 +201,21 @@ object AtpEvents {
         slug: String,
         candidates: List<Tournament>,
     ): Tournament? {
-        val parts = slug.lowercase().split('-').filter { it.isNotBlank() }
+        // ATP's current/results routes retain these legacy event slugs even though the
+        // app's tournament catalogue uses the modern city names.
+        val canonicalSlug =
+            when (normalise(slug)) {
+                "adelaida" -> "adelaide"
+                "stadt" -> "auckland"
+                else -> normalise(slug)
+            }
+        val parts = canonicalSlug.split('-').filter { it.isNotBlank() }
         val suffixes = parts.indices.map { parts.drop(it).joinToString("") }
         val keys =
             buildList {
-                add(normalise(slug))
+                add(canonicalSlug)
                 addAll(suffixes)
-                when (normalise(slug)) {
+                when (canonicalSlug) {
                     "toronto", "montreal" -> add("canada")
                     "nextgenatpfinals", "nextgenfinals", "nextgenerationatpfinals" -> add("nextgen")
                 }

@@ -529,9 +529,9 @@ doc = {
                 "metric": "Speed",
                 "detail": "Historical seasons use the Jeff Sackmann ATP archive (CC BY-NC-SA 4.0); " +
                           "the current season prefers the TennisMyLife ATP Match Database; " +
-                          ("The 2026 Davis Cup qualifiers/group ties and separately identified Final 8 target use the validated source " + TML_DAVIS_CUP_SOURCE + " and remain separate from ATP training/normalisation. "
-                           if season_sources.get("2026") == TML_DAVIS_CUP_SOURCE else
-                           "The 2026 Davis Cup CALC is withheld unless the validated TML annual and ongoing feeds are both available. ") +
+                          ("The " + str(speed_baseline["season"]) + " Davis Cup qualifiers/group ties and separately identified Final 8 target use the validated source " + TML_DAVIS_CUP_SOURCE + " and remain separate from ATP training/normalisation. "
+                           if season_sources.get(str(speed_baseline["season"])) == TML_DAVIS_CUP_SOURCE else
+                           "The " + str(speed_baseline["season"]) + " Davis Cup CALC is withheld unless the validated TML annual and ongoing feeds are both available. ") +
                           "Historical production ratings use strict as-of-event chronology: only completed " +
                           "source editions with verified actual ATP Results Archive periods ending no later than " +
                           "the target start can train the target player profiles or season-normalisation anchor. " +
@@ -567,6 +567,9 @@ speed_n = len([r for r in readings if "speed" in r])
 print(f"{len(tournaments)} tournaments, {cpi_n} CPI readings, {speed_n} primary speed readings, "
       f"{computed_n} calibrated calculations ({published_overlap_n} with TA comparisons)")
 print("seasons with CPI:", sorted({r['s'] for r in readings if 'cpi' in r}))
-both = {r['t'] for r in readings if 'cpi' in r and r['s'] == 2026} & {r['t'] for r in readings if 'speed' in r}
-print("2026 events with both metrics:", len(both), sorted(both))
+current_season = int(speed_baseline["season"])
+both = {r['t'] for r in readings if 'cpi' in r and r['s'] == current_season} & {
+    r['t'] for r in readings if 'speed' in r and r['s'] == current_season
+}
+print(f"{current_season} events with both metrics:", len(both), sorted(both))
 

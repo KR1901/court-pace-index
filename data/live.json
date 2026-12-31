@@ -60,6 +60,54 @@
       "matches": null,
       "asOf": "2026-11-25T00:00:00Z",
       "slug": "davis-cup-final-8-2026"
+    },
+    {
+      "t": "brisbane",
+      "s": 2027,
+      "status": "scheduled",
+      "start": "2027-01-04",
+      "end": "2027-01-10",
+      "round": null,
+      "matches": null,
+      "asOf": "2026-12-31T05:33:49Z",
+      "atpId": 339,
+      "slug": "brisbane"
+    },
+    {
+      "t": "hongkong",
+      "s": 2027,
+      "status": "scheduled",
+      "start": "2027-01-04",
+      "end": "2027-01-10",
+      "round": null,
+      "matches": null,
+      "asOf": "2026-12-31T05:33:49Z",
+      "atpId": 336,
+      "slug": "hong-kong"
+    },
+    {
+      "t": "adelaide",
+      "s": 2027,
+      "status": "scheduled",
+      "start": "2027-01-11",
+      "end": "2027-01-16",
+      "round": null,
+      "matches": null,
+      "asOf": "2026-12-31T05:33:49Z",
+      "atpId": 8998,
+      "slug": "adelaida"
+    },
+    {
+      "t": "auckland",
+      "s": 2027,
+      "status": "scheduled",
+      "start": "2027-01-11",
+      "end": "2027-01-16",
+      "round": null,
+      "matches": null,
+      "asOf": "2026-12-31T05:33:49Z",
+      "atpId": 301,
+      "slug": "stadt"
     }
   ]
 }
