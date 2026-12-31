@@ -12,7 +12,10 @@ from urllib.error import HTTPError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import compute_speed
-from davis_cup_policy import is_supported_davis_cup_calculation_year
+from davis_cup_policy import (
+    is_supported_davis_cup_calculation_year,
+    validate_current_season_davis_cup,
+)
 from atp_event_periods import load_event_periods, period_for_rows
 
 
@@ -309,6 +312,66 @@ class HistoricalCalculationDiagnosticsTests(unittest.TestCase):
         self.assertFalse(is_supported_davis_cup_calculation_year("daviscupfinal8", 2026))
         self.assertFalse(is_supported_davis_cup_calculation_year("daviscup", 2026))
 
+    def test_davis_cup_policy_rolls_forward_to_2027_without_releasing_unvalidated_sources(self):
+        tml = "TennisMyLife ATP Match Database + ongoing_tourneys.csv"
+        self.assertTrue(is_supported_davis_cup_calculation_year(
+            "daviscup", 2027, source=tml, current_year=2027,
+        ))
+        self.assertTrue(is_supported_davis_cup_calculation_year(
+            "daviscupfinal8", 2027, source=tml, current_year=2027,
+        ))
+        self.assertFalse(is_supported_davis_cup_calculation_year(
+            "daviscup", 2027, source="Jeff Sackmann ATP archive", current_year=2027,
+        ))
+        self.assertFalse(is_supported_davis_cup_calculation_year(
+            "daviscupfinal8", 2027, source=None, current_year=2027,
+        ))
+        self.assertTrue(is_supported_davis_cup_calculation_year(
+            "daviscup", 2026, source=tml, current_year=2027,
+        ))
+        self.assertTrue(is_supported_davis_cup_calculation_year(
+            "daviscupfinal8", 2026, source=tml, current_year=2027,
+        ))
+        # Both 2027 phases remain preservable when 2028 becomes the active season.
+        self.assertTrue(is_supported_davis_cup_calculation_year(
+            "daviscup", 2027, source=tml, current_year=2028,
+        ))
+        self.assertTrue(is_supported_davis_cup_calculation_year(
+            "daviscupfinal8", 2027, source=tml, current_year=2028,
+        ))
+        self.assertFalse(is_supported_davis_cup_calculation_year(
+            "daviscup", 2028, source="Jeff Sackmann ATP archive", current_year=2028,
+        ))
+
+    def test_early_2027_empty_validated_davis_cup_audit_does_not_require_phase_ratings(self):
+        tml = "TennisMyLife ATP Match Database + ongoing_tourneys.csv"
+        zero_phase = {
+            "sourceRowsAfterMerge": 0, "excludedDoubles": 0, "rowsWithoutPlayerIds": 0,
+            "identifiedSingles": 0, "scorelessSingles": 0, "walkoverOrNoPlaySingles": 0,
+            "completedPlayedSingles": 0, "completedWithValidServeStats": 0,
+            "completedMissingServeStats": 0, "completedMalformedStats": 0,
+        }
+        audit = {
+            **zero_phase, "source": tml, "validatedSource": True,
+            "phases": {"restOfDavisCup": dict(zero_phase), "final8": dict(zero_phase)},
+        }
+        history = {"season_sources": {"2027": tml}, "seasons": {"2027": {}}}
+        result = validate_current_season_davis_cup(history, audit, 2027)
+        self.assertEqual("validated", result["status"])
+        self.assertIn("0 valid-stat matches", result["message"])
+
+    def test_missing_early_season_davis_cup_source_does_not_block_2027_refresh(self):
+        result = validate_current_season_davis_cup(
+            {"season_sources": {}, "seasons": {}}, None, 2027,
+        )
+        self.assertEqual("not_available", result["status"])
+
+    def test_missing_davis_cup_audit_is_rejected_when_the_validated_source_is_selected(self):
+        tml = "TennisMyLife ATP Match Database + ongoing_tourneys.csv"
+        with self.assertRaisesRegex(RuntimeError, "has no coverage audit"):
+            validate_current_season_davis_cup(
+                {"season_sources": {"2027": tml}}, None, 2027,
+            )
 
 
     def test_validated_davis_cup_phase_ratings_survive_when_their_season_becomes_historical(self):

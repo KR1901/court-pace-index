@@ -135,6 +135,27 @@ class AtpEventsTest {
     }
 
     @Test
+    fun `2027 Adelaide and Auckland ATP score routes resolve to their catalogue tournaments`() {
+        val expandedTournaments =
+            tournaments +
+                listOf(
+                    Tournament("adelaide", "Adelaide International", "Adelaide", "AUS", Surface.HARD, false, Level.ATP250),
+                    Tournament("auckland", "ASB Classic", "Auckland", "NZL", Surface.HARD, false, Level.ATP250),
+                )
+        val page =
+            """
+            <a href="/en/scores/current/adelaida/8998/results">Adelaide</a>
+            <a href="/en/scores/current/stadt/301/results">Auckland</a>
+            """.trimIndent()
+
+        val found = AtpEvents.fromCurrentScoresPage(page, expandedTournaments, 2027)
+
+        assertEquals(listOf("adelaide", "auckland"), found.map { it.tournamentId })
+        assertEquals(listOf(8998, 301), found.map { it.atpId })
+        assertTrue(found.all { it.year == 2027 })
+    }
+
+    @Test
     fun `active ATP Finals uses the current results route`() {
         val finals =
             AtpEvents.Ref(

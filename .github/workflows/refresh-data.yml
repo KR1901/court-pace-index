@@ -228,81 +228,17 @@ jobs:
           history = json.loads(Path("data/speed_history.json").read_text())
           initial = json.loads(Path("data/latest.json").read_text())
           current_season = str(baseline.get("season"))
+          import sys
+          sys.path.insert(0, "tools")
+          from davis_cup_policy import validate_current_season_davis_cup
+
           dc_audit = (history.get("davis_cup_coverage") or {}).get(current_season)
-          assert isinstance(dc_audit, dict), "current season Davis Cup source reconciliation is missing"
-          assert dc_audit.get("sourceRowsAfterMerge") == (
-              dc_audit.get("excludedDoubles", 0) +
-              dc_audit.get("rowsWithoutPlayerIds", 0) +
-              dc_audit.get("identifiedSingles", 0)
-          ), "Davis Cup post-merge source rows do not reconcile to excluded doubles, unidentified rows and unique singles"
-          assert dc_audit.get("identifiedSingles") == (
-              dc_audit.get("completedPlayedSingles", 0) +
-              dc_audit.get("scorelessSingles", 0) +
-              dc_audit.get("walkoverOrNoPlaySingles", 0)
-          ), "Davis Cup identified singles do not reconcile to played, scoreless and no-play buckets"
-          assert dc_audit.get("completedPlayedSingles") == (
-              dc_audit.get("completedWithValidServeStats", 0) +
-              dc_audit.get("completedMissingServeStats", 0) +
-              dc_audit.get("completedMalformedStats", 0)
-          ), "Davis Cup completed singles do not reconcile to valid, missing and malformed stats"
-          assert dc_audit.get("validatedSource") is True, (
-              "2026 Davis Cup source has not passed TML annual + ongoing-feed validation"
-          )
-          phases = dc_audit.get("phases") or {}
-          rest_audit = phases.get("restOfDavisCup")
-          final8_audit = phases.get("final8")
-          assert isinstance(rest_audit, dict) and isinstance(final8_audit, dict), (
-              "2026 Davis Cup source reconciliation must report separate earlier-competition and Final 8 populations"
-          )
-          phase_count_keys = (
-              "sourceRowsAfterMerge", "excludedDoubles", "rowsWithoutPlayerIds",
-              "identifiedSingles", "scorelessSingles", "walkoverOrNoPlaySingles",
-              "completedPlayedSingles", "completedWithValidServeStats",
-              "completedMissingServeStats", "completedMalformedStats",
-          )
-          for key in phase_count_keys:
-              assert dc_audit.get(key, 0) == (
-                  rest_audit.get(key, 0) + final8_audit.get(key, 0)
-              ), f"Davis Cup phase counts do not reconcile for {key}"
-              for phase_name, phase_audit in (
-                  ("earlier Davis Cup", rest_audit), ("Final 8", final8_audit)
-              ):
-                  assert phase_audit.get("identifiedSingles", 0) == (
-                      phase_audit.get("completedPlayedSingles", 0)
-                      + phase_audit.get("scorelessSingles", 0)
-                      + phase_audit.get("walkoverOrNoPlaySingles", 0)
-                  ), f"{phase_name} identified singles do not reconcile"
-                  assert phase_audit.get("completedPlayedSingles", 0) == (
-                      phase_audit.get("completedWithValidServeStats", 0)
-                      + phase_audit.get("completedMissingServeStats", 0)
-                      + phase_audit.get("completedMalformedStats", 0)
-                  ), f"{phase_name} played singles do not reconcile"
-          history_season = history.get("seasons", {}).get(current_season, {})
-          dc_values = history_season.get("daviscup")
-          final8_values = history_season.get("daviscupfinal8")
-          assert dc_values and dc_values.get("speed") is not None, (
-              "validated 2026 earlier Davis Cup feed did not produce a historical CALC rating"
-          )
-          assert final8_values and final8_values.get("speed") is not None, (
-              "validated 2026 Final 8 feed did not produce a separate historical CALC rating"
-          )
-          assert dc_values.get("matches", 0) == rest_audit.get("completedWithValidServeStats"), (
-              "Earlier Davis Cup CALC match count differs from its valid-stat source population"
-          )
-          assert final8_values.get("matches", 0) == final8_audit.get("completedWithValidServeStats"), (
-              "Final 8 CALC match count differs from its valid-stat source population"
-          )
-          assert final8_audit.get("identifiedSingles", 0) > 0, (
-              "No Final 8 singles have been identified in the validated TML source"
+          dc_validation = validate_current_season_davis_cup(
+              history, dc_audit, int(current_season),
           )
           print(
-              "Davis Cup phase audit · earlier: "
-              f"{rest_audit.get('identifiedSingles')} identified / "
-              f"{rest_audit.get('completedWithValidServeStats')} valid stats / "
-              f"{rest_audit.get('completedMissingServeStats')} missing · Final 8: "
-              f"{final8_audit.get('identifiedSingles')} identified / "
-              f"{final8_audit.get('completedWithValidServeStats')} valid stats / "
-              f"{final8_audit.get('completedMissingServeStats')} missing"
+              f"Davis Cup rollover gate · season {current_season} · "
+              f"{dc_validation['status']} · {dc_validation['message']}"
           )
           known = {item["id"] for item in initial["tournaments"]}
 

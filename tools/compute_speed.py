@@ -9,7 +9,7 @@ tour-average event for the season reads 1.00.
 Data: Jeff Sackmann ATP archive for historical seasons; TennisMyLife ATP database for the
 current season. Only tour-level main-draw matches with serve stats are used.
 
-Run:  python3 tools/compute_speed.py            # compute and validate against 2026
+Run:  python3 tools/compute_speed.py            # compute and validate against the current season
       python3 tools/compute_speed.py --write    # write speed history + live player baseline
 """
 import csv, hashlib, io, json, math, os, random, re, sys, time, urllib.request, unicodedata
@@ -2754,7 +2754,7 @@ def main():
     published_path = os.path.join(os.path.dirname(__file__), "..", "data", "latest.json")
     published = json.load(open(published_path))
     published_speed = {r["t"]: r["speed"] for r in published["readings"]
-                       if r.get("speed") is not None and r["s"] == 2026}
+                       if r.get("speed") is not None and r["s"] == date.today().year}
 
     history = {}
     season_sources = {}
@@ -2882,7 +2882,8 @@ def main():
         season_source_notes[str(year)] = source_note
         print(f"{year}: {len(rows):5d} matches, {len(ratings):3d} events rated")
 
-    ours = history.get(2026, {})
+    current_season = date.today().year
+    ours = history.get(current_season, {})
     common = sorted(t for t in set(ours) & set(published_speed) if ours[t].get("speed") is not None)
     if len(common) >= 5:
         pairs = [(ours[t]["speed"], published_speed[t]) for t in common]
@@ -2893,7 +2894,7 @@ def main():
         sy = sum((p[1] - my) ** 2 for p in pairs) ** 0.5
         r = cov / (sx * sy) if sx and sy else float("nan")
         mae = sum(abs(p[0] - p[1]) for p in pairs) / n
-        print(f"\nvalidation on {n} events in 2026: correlation r = {r:.3f}, mean |diff| = {mae:.3f}")
+        print(f"\nvalidation on {n} events in {current_season}: correlation r = {r:.3f}, mean |diff| = {mae:.3f}")
 
     if "--write" in sys.argv:
         # Active events must not train their own live profiles, tour anchor or normaliser.
