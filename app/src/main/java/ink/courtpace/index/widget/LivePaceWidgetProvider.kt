@@ -123,7 +123,12 @@ internal fun buildWidgetSummary(
             secondary = "$band · ${activeLive.matches} matches completed",
         )
     }
-    val season = data.latestSeason
+    // The metadata season can advance before a new CPI source snapshot exists.
+    // Keep the widget useful by showing the newest season with actual CPI readings.
+    val season =
+        data.seasons.lastOrNull { candidate ->
+            data.entries(candidate, Metric.CPI).isNotEmpty()
+        } ?: data.latestSeason
     val ranking = PaceAnalytics.ranking(data, season, Metric.CPI)
     val fastest = ranking.firstOrNull() ?: return null
     val slowest = ranking.lastOrNull()
