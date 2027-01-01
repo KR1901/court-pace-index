@@ -17,7 +17,11 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from urllib.error import HTTPError
 
-from davis_cup_policy import TML_DAVIS_CUP_SOURCE, is_supported_davis_cup_calculation_year
+from davis_cup_policy import (
+    TML_DAVIS_CUP_SOURCE,
+    TML_HISTORICAL_DAVIS_CUP_SOURCE,
+    is_supported_davis_cup_calculation_year,
+)
 from atp_event_periods import (
     EventPeriodError, audit_source_coverage, completed_before,
     load_event_periods, period_for_rows,
@@ -37,6 +41,8 @@ LEVELS = {"G", "M", "A", "F", "250", "500"}  # Standard ATP tour events
 TARGET_LEVELS = LEVELS | {"D"}  # Davis Cup is a separate target, never ATP training
 SOURCE_BY_YEAR = {}
 SOURCE_METADATA_BY_YEAR = {}
+# Reuse the validated prior-year TML annual snapshot within a single refresh run.
+TML_HISTORICAL_ROWS_BY_YEAR = {}
 MIN_MATCHES_PER_SURFACE = 3
 MIN_EVENT_RATING_SERVER_SIDES = 1
 MIN_NORMALISER_SERVER_SIDES = 20
@@ -133,6 +139,7 @@ def _row_tournament_id(row):
 # Rome as 2026-416. Correct the source identifier before match-keying/coverage.
 TML_SOURCE_EVENT_ID_OVERRIDES = {
     ("2026-416", "munich"): "2026-308",
+    ("2026-0416", "munich"): "2026-0308",
 }
 
 
@@ -627,6 +634,71 @@ def load_archive_rows(year):
         return list(csv.DictReader(source))
 
 
+def load_tml_historical_rows(year):
+    """Load the completed prior-season TML annual CSV with a verified cache fallback."""
+    year = int(year)
+    if year in TML_HISTORICAL_ROWS_BY_YEAR:
+        SOURCE_BY_YEAR[year] = TML_HISTORICAL_DAVIS_CUP_SOURCE
+        return [dict(row) for row in TML_HISTORICAL_ROWS_BY_YEAR[year]]
+
+    path = os.path.join(CACHE, f"tml_atp_matches_{year}.csv")
+    metadata_path = path + ".meta.json"
+    try:
+        payload, rows = download_tml_current_csv(year)
+        metadata = {
+            "source": TML_HISTORICAL_DAVIS_CUP_SOURCE,
+            "url": TML_CURRENT_URL.format(year),
+            "fetchedAtUtc": datetime.now(timezone.utc).isoformat(),
+            "latestMatchDate": max(
+                (row.get("tourney_date", "") for row in rows
+                 if (row.get("tourney_date") or "").isdigit()),
+                default=None,
+            ),
+            "matchRows": len(rows),
+            "bytes": len(payload),
+            "sha256": hashlib.sha256(payload).hexdigest(),
+        }
+        temporary_path = path + ".tmp"
+        try:
+            with open(temporary_path, "wb") as output:
+                output.write(payload)
+            os.replace(temporary_path, path)
+        finally:
+            if os.path.exists(temporary_path):
+                os.remove(temporary_path)
+    except (HTTPError, urllib.error.URLError, TimeoutError, ValueError, OSError) as error:
+        if not os.path.exists(path) or not tml_cache_is_fresh(metadata_path):
+            raise
+        with open(metadata_path, encoding="utf-8") as source:
+            metadata = json.load(source)
+        payload = Path(path).read_bytes()
+        rows = parse_tml_current_csv(payload)
+        print(
+            f"warning: TML historical refresh failed for {year} ({error}); "
+            f"using verified cache fetched {metadata['fetchedAtUtc']}"
+        )
+        metadata = dict(metadata)
+        metadata.update({
+            "source": TML_HISTORICAL_DAVIS_CUP_SOURCE,
+            "url": TML_CURRENT_URL.format(year),
+        })
+
+    if not metadata.get("latestMatchDate"):
+        raise ValueError(f"TML historical ATP CSV for {year} has no dated match observations")
+    metadata["source"] = TML_HISTORICAL_DAVIS_CUP_SOURCE
+    metadata["url"] = TML_CURRENT_URL.format(year)
+    metadata["matchRows"] = len(rows)
+    metadata["bytes"] = len(payload)
+    metadata["sha256"] = hashlib.sha256(payload).hexdigest()
+    with open(metadata_path, "w", encoding="utf-8") as output:
+        json.dump(metadata, output, indent=2)
+
+    SOURCE_BY_YEAR[year] = TML_HISTORICAL_DAVIS_CUP_SOURCE
+    SOURCE_METADATA_BY_YEAR[year] = metadata
+    TML_HISTORICAL_ROWS_BY_YEAR[year] = [dict(row) for row in rows]
+    return [dict(row) for row in rows]
+
+
 def load(year):
     os.makedirs(CACHE, exist_ok=True)
 
@@ -741,6 +813,20 @@ def load(year):
         # remains withheld as before because its live source validation was unavailable.
         SOURCE_BY_YEAR[year] = "TennisMyLife ATP Match Database (Davis Cup supplement unavailable)"
         return retain_complete_nextgen_source_rows(annual_rows, year)
+
+    if year == date.today().year - 1:
+        SOURCE_BY_YEAR.pop(year, None)
+        try:
+            historical_rows = load_tml_historical_rows(year)
+        except (HTTPError, urllib.error.URLError, TimeoutError, ValueError, OSError) as error:
+            SOURCE_METADATA_BY_YEAR.pop(year, None)
+            print(
+                f"warning: TML historical annual CSV unavailable for {year} ({error}); "
+                "using Jeff Sackmann ATP archive fallback"
+            )
+            SOURCE_BY_YEAR[year] = "Jeff Sackmann ATP archive (historical TML fallback)"
+            return load_archive_rows(year)
+        return retain_complete_nextgen_source_rows(historical_rows, year)
 
     SOURCE_BY_YEAR[year] = "Jeff Sackmann ATP archive"
     return load_archive_rows(year)
