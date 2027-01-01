@@ -381,12 +381,14 @@ class LiveFeedTest {
             data.dataset.copy(
                 speedBaseline =
                     LiveSpeedBaseline(
-                        season = 2026,
+                        season = data.dataset.meta.season,
                         normalisation = 1.02,
                         profiles =
                             listOf(
                                 LiveSpeedPlayerProfile("Player One", serveRate = 0.12, concedeRate = 0.08),
                             ),
+                        generated = "2027-01-01T00:00:00Z",
+                        profileSeason = data.dataset.meta.season - 1,
                     ),
             )
         val chosen = DatasetPolicy.choose(bundled, data.dataset.copy(speedBaseline = null))
