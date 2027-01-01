@@ -24,9 +24,8 @@ def is_supported_davis_cup_calculation_year(
     """Return whether a tournament-phase/season may publish a source-supported CALC reading.
 
     Historical 2016–2024 overall Davis Cup snapshots retain their established policy.
-    The 2026 TML-validated overall and Final 8 readings remain supported after rollover.
-    For every later season, both phases are enabled only for the actual current year and
-    only when the annual TML feed plus ongoing Davis Cup supplement are the source.
+    Completed TML seasons may use the validated historical annual CSV after rollover;
+    the active season still requires the annual feed plus ongoing Davis Cup supplement.
     """
     event_id = str(tournament_id).casefold()
     if event_id not in {"daviscup", "daviscupfinal8"}:
