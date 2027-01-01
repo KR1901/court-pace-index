@@ -211,9 +211,15 @@ jobs:
                if source.get("id") == "computed"),
               {},
           )
-          tml_davis_source = (
-              "TennisMyLife ATP Match Database + ongoing_tourneys.csv"
-          )
+          tml_davis_sources = {
+              "TennisMyLife ATP Match Database + ongoing_tourneys.csv",
+              "TennisMyLife ATP Match Database (historical annual CSV)",
+          }
+          davis_metadata = dataset.get("meta", {}).get("davisCup") or {}
+          davis_season_sources = davis_metadata.get("seasonSources") or {}
+          davis_coverage_by_season = davis_metadata.get("coverage") or {}
+          davis_2026_source = davis_season_sources.get("2026")
+          davis_2026_coverage = davis_coverage_by_season.get("2026")
           davis_2026 = [
               row for row in dataset.get("readings", [])
               if row.get("t") == "daviscup" and row.get("s") == 2026
@@ -224,58 +230,97 @@ jobs:
               if row.get("t") == "daviscupfinal8" and row.get("s") == 2026
               and row.get("src") == "computed" and row.get("speed") is not None
           ]
-          if tml_davis_source in computed_source.get("detail", ""):
+
+          davis_2026_verified = False
+          if davis_2026_source in tml_davis_sources:
+              assert isinstance(davis_2026_coverage, dict), (
+                  "The dataset declares a validated 2026 TML Davis Cup source but omits its coverage audit."
+              )
+              assert davis_2026_coverage.get("source") == davis_2026_source, (
+                  "The 2026 Davis Cup season source and coverage-audit source disagree."
+              )
+              assert davis_2026_coverage.get("validatedSource") is True, (
+                  "The 2026 Davis Cup coverage audit is not marked as source-validated."
+              )
               assert davis_2026, (
-                  "The validated TML 2026 source is declared, but the earlier Davis Cup CALC is missing."
+                  "The validated 2026 source is declared, but the earlier Davis Cup CALC is missing."
               )
               assert final8_2026, (
-                  "The validated TML 2026 source is declared, but the separate Davis Cup Final 8 CALC is missing."
+                  "The validated 2026 source is declared, but the separate Davis Cup Final 8 CALC is missing."
               )
-              # Do not let a release workflow_run from an older, already queued dataset
-              # refresh publish a new app version with stale diagnostics. The current
-              # TML refresh must publish aggregate-only phase coverage alongside each CALC.
-              def require_phase_coverage(readings, event_id, expected_name):
-                  # Multiple historical seasons share an event ID; coverage belongs to 2026 only.
+
+              phases = davis_2026_coverage.get("phases") or {}
+              overall_fields = (
+                  "sourceRowsAfterMerge",
+                  "excludedDoubles",
+                  "rowsWithoutPlayerIds",
+                  "identifiedSingles",
+                  "scorelessSingles",
+                  "walkoverOrNoPlaySingles",
+                  "completedPlayedSingles",
+                  "completedWithValidServeStats",
+                  "completedMissingServeStats",
+                  "completedMalformedStats",
+              )
+              rest_phase = phases.get("restOfDavisCup")
+              final8_phase = phases.get("final8")
+              assert isinstance(rest_phase, dict) and isinstance(final8_phase, dict), (
+                  "The 2026 Davis Cup coverage audit must include both phases."
+              )
+              for field in overall_fields:
+                  total = davis_2026_coverage.get(field)
+                  rest_value = rest_phase.get(field)
+                  final8_value = final8_phase.get(field)
+                  assert all(type(value) is int and value >= 0 for value in (total, rest_value, final8_value)), (
+                      f"2026 Davis Cup coverage has an invalid count for {field}."
+                  )
+                  assert total == rest_value + final8_value, (
+                      f"2026 Davis Cup phase totals do not reconcile for {field}."
+                  )
+
+              def require_phase_coverage(readings, event_id, expected_name, phase):
                   row = next((
                       item for item in readings
                       if item.get("t") == event_id and item.get("s") == 2026
+                      and item.get("src") == "computed" and item.get("speed") is not None
                   ), None)
                   if row is None:
                       raise SystemExit(f"Missing {expected_name} Davis Cup reading.")
                   diagnostics = row.get("calculationDiagnostics")
-                  fields = (
-                      "sourceIdentifiedSingles", "sourceCompletedSingles",
-                      "sourceMatchesWithValidServeStats",
-                      "sourceMatchesMissingServeStats",
-                      "sourceMatchesMalformedServeStats",
-                  )
-                  if not isinstance(diagnostics, dict) or any(
-                      not isinstance(diagnostics.get(key), int) for key in fields
-                  ):
-                      raise SystemExit(
-                          f"{expected_name} Davis Cup source-coverage diagnostics are absent; "
-                          "wait for the matching Refresh dataset run before releasing."
+                  diagnostic_to_source = {
+                      "sourceIdentifiedSingles": "identifiedSingles",
+                      "sourceCompletedSingles": "completedPlayedSingles",
+                      "sourceMatchesWithValidServeStats": "completedWithValidServeStats",
+                      "sourceMatchesMissingServeStats": "completedMissingServeStats",
+                      "sourceMatchesMalformedServeStats": "completedMalformedStats",
+                  }
+                  if not isinstance(diagnostics, dict):
+                      raise SystemExit(f"{expected_name} Davis Cup calculation diagnostics are absent.")
+                  for diagnostic_key, source_key in diagnostic_to_source.items():
+                      diagnostic_value = diagnostics.get(diagnostic_key)
+                      source_value = phase.get(source_key)
+                      assert type(diagnostic_value) is int and diagnostic_value >= 0, (
+                          f"{expected_name} Davis Cup source diagnostic {diagnostic_key} is invalid."
                       )
-                  valid = diagnostics["sourceMatchesWithValidServeStats"]
-                  missing = diagnostics["sourceMatchesMissingServeStats"]
-                  malformed = diagnostics["sourceMatchesMalformedServeStats"]
-                  completed = diagnostics["sourceCompletedSingles"]
-                  identified = diagnostics["sourceIdentifiedSingles"]
-                  assert identified >= completed > 0, (
-                      f"{expected_name} Davis Cup source counts do not reconcile."
-                  )
-                  assert valid + missing + malformed == completed, (
-                      f"{expected_name} Davis Cup serve-stat buckets do not sum to completed singles."
-                  )
+                      assert diagnostic_value == source_value, (
+                          f"{expected_name} Davis Cup diagnostic {diagnostic_key} differs from its source audit."
+                      )
+                  valid = phase["completedWithValidServeStats"]
                   assert row.get("matches") == valid, (
                       f"{expected_name} Davis Cup CALC match count differs from source-valid match count."
                   )
-              require_phase_coverage(dataset.get("readings", []), "daviscup", "earlier-phase")
-              require_phase_coverage(dataset.get("readings", []), "daviscupfinal8", "Final 8")
+              require_phase_coverage(
+                  dataset.get("readings", []), "daviscup", "earlier-phase", rest_phase
+              )
+              require_phase_coverage(
+                  dataset.get("readings", []), "daviscupfinal8", "Final 8", final8_phase
+              )
+              davis_2026_verified = True
           else:
               assert not davis_2026 and not final8_2026, (
-                  "2026 Davis Cup phase CALC values cannot be packaged without validated TML annual + ongoing source provenance."
+                  "2026 Davis Cup phase CALC values cannot be packaged without an explicit validated season source and matching phase-coverage audit."
               )
+
           assert not any(
               row.get("t") in {"daviscup", "daviscupfinal8"} and row.get("s") == 2026
               and row.get("src") == "live" and row.get("speed") is not None
@@ -284,14 +329,13 @@ jobs:
           assert not any(
               row.get("t") in {"daviscup", "daviscupfinal8"} and row.get("speed") is not None
               and row.get("s") not in range(2016, 2025)
-              and not (row.get("s") == 2026 and row.get("src") == "computed"
-                       and tml_davis_source in computed_source.get("detail", ""))
+              and not (row.get("s") == 2026 and row.get("src") == "computed" and davis_2026_verified)
               for row in dataset.get("readings", [])
-          ), "Davis Cup phase CALC outside 2016–2024 requires the validated TML 2026 source."
+          ), "Davis Cup phase CALC outside 2016–2024 requires explicit matching source provenance and validated phase coverage."
           print(
               "Bundled Davis Cup historical CALC years=" + ",".join(map(str, historical_years))
-              + "; TML 2026 annual/Final 8 CALC="
-              + ("present" if davis_2026 and final8_2026 else "withheld")
+              + "; validated TML 2026 annual/Final 8 CALC="
+              + ("present" if davis_2026_verified else "withheld")
               + "; only Final 8 is live; no provisional rating is packaged."
           )
           PY
