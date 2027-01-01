@@ -152,11 +152,11 @@ class ArchiveDownloadRetryTests(unittest.TestCase):
         sleep.assert_not_called()
 
 class TmlCurrentSeasonFeedTests(unittest.TestCase):
-    def valid_payload(self):
+    def valid_payload(self, year=2026):
         return (
             "tourney_id,tourney_name,tourney_level,tourney_date,match_num,"
             "winner_id,winner_name,loser_id,loser_name,score,w_ace,w_svpt,l_ace,l_svpt\n"
-            "2026-339,Brisbane,250,20260104,1,P1,Player One,P2,Player Two,6-4 6-4,5,70,3,65\n"
+            f"{year}-339,Brisbane,250,{year}0104,1,P1,Player One,P2,Player Two,6-4 6-4,5,70,3,65\n"
         ).encode("utf-8")
 
     def test_parser_accepts_utf8_bom_leading_header_space_and_reordered_columns(self):
@@ -175,7 +175,7 @@ class TmlCurrentSeasonFeedTests(unittest.TestCase):
 
     def test_load_preserves_tourney_id_when_fresh_tml_payload_has_utf8_bom(self):
         year = compute_speed.date.today().year
-        payload = bytes.fromhex("efbbbf") + self.valid_payload()
+        payload = bytes.fromhex("efbbbf") + self.valid_payload(year)
         parsed = compute_speed.parse_tml_current_csv(payload)
 
         with tempfile.TemporaryDirectory() as directory:
@@ -190,7 +190,7 @@ class TmlCurrentSeasonFeedTests(unittest.TestCase):
 
     def test_load_preserves_tourney_id_when_using_fresh_bom_cache(self):
         year = compute_speed.date.today().year
-        payload = bytes.fromhex("efbbbf") + self.valid_payload()
+        payload = bytes.fromhex("efbbbf") + self.valid_payload(year)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / f"tml_atp_matches_{year}.csv"
             metadata_path = Path(str(path) + ".meta.json")
@@ -220,16 +220,23 @@ class TmlCurrentSeasonFeedTests(unittest.TestCase):
             "tourney_id,tourney_name,tourney_level,tourney_date,match_num,"
             "winner_id,winner_name,loser_id,loser_name,score,w_ace,w_svpt,l_ace,l_svpt\n"
             "2026-416,Munich,500,20260413,1,P1,Player One,P2,Player Two,6-4 6-4,5,70,3,65\n"
+            "2026-0416,Munich,500,20260414,2,P5,Player Five,P6,Player Six,6-3 6-4,4,68,2,64\n"
             "2026-416,Rome Masters,M,20260506,1,P3,Player Three,P4,Player Four,6-3 6-4,4,68,2,64\n"
         ).encode("utf-8")
 
         rows = compute_speed.parse_tml_current_csv(payload)
 
-        self.assertEqual(["2026-308", "2026-416"], [row["tourney_id"] for row in rows])
-        self.assertEqual(["munich", "rome"], [compute_speed._row_tournament_id(row) for row in rows])
+        self.assertEqual(
+            ["2026-308", "2026-0308", "2026-416"],
+            [row["tourney_id"] for row in rows],
+        )
+        self.assertEqual(
+            ["munich", "munich", "rome"],
+            [compute_speed._row_tournament_id(row) for row in rows],
+        )
         self.assertNotEqual(
             compute_speed.source_match_key(rows[0]),
-            compute_speed.source_match_key(rows[1]),
+            compute_speed.source_match_key(rows[2]),
         )
 
         coverage = compute_speed.audit_source_coverage(
@@ -240,7 +247,7 @@ class TmlCurrentSeasonFeedTests(unittest.TestCase):
             require_actual=True,
         )
         self.assertTrue(coverage["dateCoverageComplete"])
-        self.assertEqual(2, coverage["coveredSourceEvents"])
+        self.assertEqual(3, coverage["coveredSourceEvents"])
         self.assertEqual([], coverage["missingSourceEventIds"])
 
     def test_ongoing_feed_remaps_the_same_munich_rome_source_id_collision(self):
@@ -261,6 +268,82 @@ class TmlCurrentSeasonFeedTests(unittest.TestCase):
         self.assertEqual(1, len(rows))
         self.assertEqual("2026-308", rows[0]["tourney_id"])
         self.assertEqual("munich", compute_speed._row_tournament_id(rows[0]))
+
+    def test_load_uses_the_completed_previous_season_tml_annual_csv(self):
+        year = compute_speed.date.today().year - 1
+        payload = self.valid_payload(year)
+        parsed = compute_speed.parse_tml_current_csv(payload)
+        compute_speed.TML_HISTORICAL_ROWS_BY_YEAR.pop(year, None)
+        compute_speed.SOURCE_BY_YEAR.pop(year, None)
+        compute_speed.SOURCE_METADATA_BY_YEAR.pop(year, None)
+
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                with patch.object(compute_speed, "CACHE", directory):
+                    with patch.object(
+                        compute_speed, "download_tml_current_csv", return_value=(payload, parsed)
+                    ) as download:
+                        with patch.object(
+                            compute_speed, "load_archive_rows", side_effect=AssertionError("archive fallback used")
+                        ) as archive:
+                            with patch.object(
+                                compute_speed, "load_tml_ongoing_matches",
+                                side_effect=AssertionError("historical season must not use the live supplement"),
+                            ):
+                                rows = compute_speed.load(year)
+
+            self.assertEqual(1, len(rows))
+            self.assertEqual(f"{year}-339", rows[0]["tourney_id"])
+            self.assertEqual(compute_speed.TML_HISTORICAL_DAVIS_CUP_SOURCE,
+                             compute_speed.SOURCE_BY_YEAR[year])
+            self.assertEqual(len(parsed), compute_speed.SOURCE_METADATA_BY_YEAR[year]["matchRows"])
+            self.assertEqual(hashlib.sha256(payload).hexdigest(),
+                             compute_speed.SOURCE_METADATA_BY_YEAR[year]["sha256"])
+            download.assert_called_once_with(year)
+            archive.assert_not_called()
+        finally:
+            compute_speed.TML_HISTORICAL_ROWS_BY_YEAR.pop(year, None)
+            compute_speed.SOURCE_BY_YEAR.pop(year, None)
+            compute_speed.SOURCE_METADATA_BY_YEAR.pop(year, None)
+
+    def test_load_uses_a_fresh_verified_tml_cache_for_the_previous_season_on_outage(self):
+        year = compute_speed.date.today().year - 1
+        payload = self.valid_payload(year)
+        compute_speed.TML_HISTORICAL_ROWS_BY_YEAR.pop(year, None)
+        compute_speed.SOURCE_BY_YEAR.pop(year, None)
+        compute_speed.SOURCE_METADATA_BY_YEAR.pop(year, None)
+
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / f"tml_atp_matches_{year}.csv"
+                metadata_path = Path(str(path) + ".meta.json")
+                path.write_bytes(payload)
+                metadata_path.write_text(json.dumps({
+                    "source": "TennisMyLife ATP Match Database",
+                    "url": compute_speed.TML_CURRENT_URL.format(year),
+                    "fetchedAtUtc": datetime.now(timezone.utc).isoformat(),
+                    "latestMatchDate": f"{year}0104",
+                    "matchRows": 1,
+                    "bytes": len(payload),
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                }), encoding="utf-8")
+
+                with patch.object(compute_speed, "CACHE", directory):
+                    with patch.object(
+                        compute_speed, "download_tml_current_csv", side_effect=OSError("temporary outage")
+                    ):
+                        rows = compute_speed.load(year)
+
+            self.assertEqual(1, len(rows))
+            self.assertEqual(f"{year}-339", rows[0]["tourney_id"])
+            self.assertEqual(compute_speed.TML_HISTORICAL_DAVIS_CUP_SOURCE,
+                             compute_speed.SOURCE_BY_YEAR[year])
+            self.assertEqual(compute_speed.TML_HISTORICAL_DAVIS_CUP_SOURCE,
+                             compute_speed.SOURCE_METADATA_BY_YEAR[year]["source"])
+        finally:
+            compute_speed.TML_HISTORICAL_ROWS_BY_YEAR.pop(year, None)
+            compute_speed.SOURCE_BY_YEAR.pop(year, None)
+            compute_speed.SOURCE_METADATA_BY_YEAR.pop(year, None)
 
     def test_parser_rejects_non_csv_or_missing_required_columns(self):
         with self.assertRaisesRegex(ValueError, "missing required header fields"):
@@ -308,6 +391,14 @@ class HistoricalCalculationDiagnosticsTests(unittest.TestCase):
         self.assertTrue(is_supported_davis_cup_calculation_year("daviscup", 2024))
         self.assertTrue(is_supported_davis_cup_calculation_year("daviscup", 2026, source=tml))
         self.assertTrue(is_supported_davis_cup_calculation_year("daviscupfinal8", 2026, source=tml))
+        self.assertTrue(is_supported_davis_cup_calculation_year(
+            "daviscup", 2026, source=compute_speed.TML_HISTORICAL_DAVIS_CUP_SOURCE,
+            current_year=2027,
+        ))
+        self.assertTrue(is_supported_davis_cup_calculation_year(
+            "daviscupfinal8", 2026, source=compute_speed.TML_HISTORICAL_DAVIS_CUP_SOURCE,
+            current_year=2027,
+        ))
         self.assertFalse(is_supported_davis_cup_calculation_year("daviscupfinal8", 2025, source=tml))
         self.assertFalse(is_supported_davis_cup_calculation_year("daviscupfinal8", 2026))
         self.assertFalse(is_supported_davis_cup_calculation_year("daviscup", 2026))
@@ -332,7 +423,15 @@ class HistoricalCalculationDiagnosticsTests(unittest.TestCase):
         self.assertTrue(is_supported_davis_cup_calculation_year(
             "daviscupfinal8", 2026, source=tml, current_year=2027,
         ))
-        # Both 2027 phases remain preservable when 2028 becomes the active season.
+        # The completed 2027 annual CSV is the explicit historical source after rollover.
+        historical_tml = compute_speed.TML_HISTORICAL_DAVIS_CUP_SOURCE
+        self.assertTrue(is_supported_davis_cup_calculation_year(
+            "daviscup", 2027, source=historical_tml, current_year=2028,
+        ))
+        self.assertTrue(is_supported_davis_cup_calculation_year(
+            "daviscupfinal8", 2027, source=historical_tml, current_year=2028,
+        ))
+        # A just-completed source remains preservable under its earlier current-feed label.
         self.assertTrue(is_supported_davis_cup_calculation_year(
             "daviscup", 2027, source=tml, current_year=2028,
         ))
