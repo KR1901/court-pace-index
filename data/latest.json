@@ -7,7 +7,7 @@
     "id": "courtspeed",
     "name": "Court Pace Index database (courtspeed.com)",
     "metric": "CPI",
-    "detail": "Court Pace Index readings from the complete Court Speed table (107 readings; source snapshot 2026-12-31T23:16:35+00:00). Centre-court readings; no altitude adjustment.",
+    "detail": "Court Pace Index readings from the complete Court Speed table (107 last-known fallback readings; current source snapshot unavailable or incomplete). Centre-court readings; no altitude adjustment.",
     "url": "https://courtspeed.com/"
    },
    {
@@ -780,13 +780,7 @@
   {
    "t": "atpfinals",
    "s": 2025,
-   "cpi": 40.4,
-   "src": "courtspeed"
-  },
-  {
-   "t": "atpfinals",
-   "s": 2026,
-   "cpi": 47.0,
+   "cpi": 40.1,
    "src": "courtspeed"
   },
   {
@@ -1333,6 +1327,12 @@
    "t": "usopen",
    "s": 2020,
    "cpi": 43.0,
+   "src": "courtspeed"
+  },
+  {
+   "t": "usopen",
+   "s": 2024,
+   "cpi": 42.8,
    "src": "courtspeed"
   },
   {
