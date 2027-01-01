@@ -179,3 +179,27 @@ def validate_current_season_davis_cup(
         "season": int(current_year),
         "message": "; ".join(phase_summaries),
     }
+
+def public_davis_cup_provenance(history: dict | None) -> dict:
+    """Return the per-season Davis Cup source and audit carried by the app dataset.
+
+    The current-season source description is not sufficient to verify a completed
+    season after rollover. Preserve the exact season-level source and its coverage
+    audit so downstream release checks can validate historical phase readings.
+    """
+    history = history if isinstance(history, dict) else {}
+    season_sources = history.get("season_sources")
+    coverage = history.get("davis_cup_coverage")
+    return {
+        "seasonSources": {
+            str(season): source
+            for season, source in (season_sources.items() if isinstance(season_sources, dict) else [])
+            if isinstance(source, str) and source
+        },
+        "coverage": {
+            str(season): audit
+            for season, audit in (coverage.items() if isinstance(coverage, dict) else [])
+            if isinstance(audit, dict)
+        },
+    }
+
