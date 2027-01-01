@@ -7,7 +7,7 @@ returner on a neutral surface, then average the ratios across the event and norm
 tour-average event for the season reads 1.00.
 
 Data: Jeff Sackmann ATP archive for historical seasons; TennisMyLife ATP database for the
-current season. Only tour-level main-draw matches with serve stats are used.
+current and most recently completed seasons. Only tour-level main-draw matches with serve stats are used.
 
 Run:  python3 tools/compute_speed.py            # compute and validate against the current season
       python3 tools/compute_speed.py --write    # write speed history + live player baseline
@@ -238,7 +238,7 @@ def parse_tml_current_csv(payload):
     return normalize_tml_source_event_ids(rows)
 
 def download_tml_current_csv(year, attempts=TML_CURRENT_DOWNLOAD_ATTEMPTS, timeout=90):
-    """Fetch and validate the current-season CSV, retrying transient and malformed responses."""
+    """Fetch and validate an annual TML ATP CSV, retrying transient and malformed responses."""
     if attempts < 1:
         raise ValueError("TML download attempts must be at least one")
 
@@ -277,7 +277,7 @@ def download_tml_current_csv(year, attempts=TML_CURRENT_DOWNLOAD_ATTEMPTS, timeo
         )
         time.sleep(delay)
 
-    raise RuntimeError(f"TennisMyLife current-season CSV download failed for {year}")
+    raise RuntimeError(f"TennisMyLife annual ATP CSV download failed for {year}")
 
 
 def load_tml_ongoing_matches(year):
@@ -671,7 +671,8 @@ def load_tml_historical_rows(year):
             raise
         with open(metadata_path, encoding="utf-8") as source:
             metadata = json.load(source)
-        payload = Path(path).read_bytes()
+        with open(path, "rb") as cached:
+            payload = cached.read()
         rows = parse_tml_current_csv(payload)
         print(
             f"warning: TML historical refresh failed for {year} ({error}); "
