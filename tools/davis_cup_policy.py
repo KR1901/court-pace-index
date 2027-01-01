@@ -11,6 +11,8 @@ VALIDATED_TML_DAVIS_CUP_YEARS = frozenset({2026})
 
 # Current-season phases require the annual TML ATP CSV and ongoing supplement.
 TML_DAVIS_CUP_SOURCE = "TennisMyLife ATP Match Database + ongoing_tourneys.csv"
+# The completed prior-year export is published as a standalone historical annual CSV.
+TML_HISTORICAL_DAVIS_CUP_SOURCE = "TennisMyLife ATP Match Database (historical annual CSV)"
 
 
 def is_supported_davis_cup_calculation_year(
@@ -22,9 +24,8 @@ def is_supported_davis_cup_calculation_year(
     """Return whether a tournament-phase/season may publish a source-supported CALC reading.
 
     Historical 2016–2024 overall Davis Cup snapshots retain their established policy.
-    The 2026 TML-validated overall and Final 8 readings remain supported after rollover.
-    For every later season, both phases are enabled only for the actual current year and
-    only when the annual TML feed plus ongoing Davis Cup supplement are the source.
+    Completed TML seasons may use the validated historical annual CSV after rollover;
+    the active season still requires the annual feed plus ongoing Davis Cup supplement.
     """
     event_id = str(tournament_id).casefold()
     if event_id not in {"daviscup", "daviscupfinal8"}:
@@ -37,10 +38,12 @@ def is_supported_davis_cup_calculation_year(
 
     if event_id == "daviscup" and year in VALIDATED_HISTORICAL_DAVIS_CUP_YEARS:
         return True
-    # Preserve any previously validated TML current-season snapshot after rollover.
-    # Do not permit future seasons or unvalidated fallback archive sources.
+    # A completed annual TML snapshot is a validated historical source. A live
+    # season still requires the annual feed plus the current ongoing Davis Cup supplement.
     if min(VALIDATED_TML_DAVIS_CUP_YEARS) <= year <= active_year:
-        return source == TML_DAVIS_CUP_SOURCE
+        if year == active_year:
+            return source == TML_DAVIS_CUP_SOURCE
+        return source in {TML_DAVIS_CUP_SOURCE, TML_HISTORICAL_DAVIS_CUP_SOURCE}
     return False
 
 
