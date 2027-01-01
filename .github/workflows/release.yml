@@ -84,6 +84,84 @@ jobs:
             }
             core.info(`${siblingName} run #${siblingRun.run_number} succeeded.`);
 
+      - name: Wait for dataset refresh triggered by this push
+        if: ${{ github.event_name == 'push' }}
+        id: push_refresh
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const changed = await github.rest.repos.compareCommitsWithBasehead({
+              owner,
+              repo,
+              base: context.payload.before,
+              head: context.sha,
+            }).then((response) => response.data.files ?? []);
+            const refreshTriggerPaths = new Set([
+              "tools/compute_speed.py",
+              "data/atp_event_periods.json",
+              "tools/chronological_loeo_study.py",
+              "tools/davis_cup_policy.py",
+              "tools/test_compute_speed.py",
+              "tools/test_atp_event_periods.py",
+              "tools/generated_data_snapshot.py",
+              "tools/test_generated_data_snapshot.py",
+              "app/src/main/java/ink/courtpace/index/core/data/PaceData.kt",
+              "app/src/main/java/ink/courtpace/index/data/TmlDavisCupClient.kt",
+              "app/src/main/java/ink/courtpace/index/core/live/LiveRatingCache.kt",
+              "app/src/main/java/ink/courtpace/index/ui/AppViewModel.kt",
+              "app/src/test/java/ink/courtpace/index/core/TmlDavisCupClientTest.kt",
+              "tools/build_dataset.py",
+              "tools/fetch_reference_data.py",
+              "app/src/test/java/ink/courtpace/index/core/DatasetPolicyTest.kt",
+              "app/src/test/java/ink/courtpace/index/core/DatasetTest.kt",
+              "app/build.gradle.kts",
+              ".github/workflows/refresh-data.yml",
+            ]);
+            const requiresRefresh = changed.some((file) => refreshTriggerPaths.has(file.filename));
+            if (!requiresRefresh) {
+              core.info("This push does not modify a Refresh dataset trigger path.");
+              core.setOutput("matched", "false");
+              return;
+            }
+
+            const workflows = await github.paginate(github.rest.actions.listRepoWorkflows, {
+              owner, repo, per_page: 100,
+            });
+            const refreshWorkflow = workflows.find((workflow) => workflow.name === "Refresh dataset");
+            if (!refreshWorkflow) {
+              throw new Error("Could not locate the Refresh dataset workflow.");
+            }
+            const findMatchingRun = async () => {
+              const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
+                owner, repo, workflow_id: refreshWorkflow.id,
+                branch: "main", event: "push", per_page: 100,
+              });
+              return runs.find((run) => run.head_sha === context.sha) ?? null;
+            };
+
+            const discoveryDeadline = Date.now() + 10 * 60 * 1000;
+            let run = await findMatchingRun();
+            while (!run && Date.now() < discoveryDeadline) {
+              await new Promise((resolve) => setTimeout(resolve, 15000));
+              run = await findMatchingRun();
+            }
+            if (!run) {
+              throw new Error("This push changed a dataset-refresh input, but no matching Refresh dataset run appeared.");
+            }
+            core.info(`Waiting for Refresh dataset run #${run.run_number} at ${context.sha}.`);
+            while (run.status !== "completed") {
+              await new Promise((resolve) => setTimeout(resolve, 15000));
+              run = await github.rest.actions.getWorkflowRun({
+                owner, repo, run_id: run.id,
+              }).then((response) => response.data);
+            }
+            if (run.conclusion !== "success") {
+              throw new Error(`Refresh dataset run #${run.run_number} finished with ${run.conclusion}; refusing to publish a stale APK.`);
+            }
+            core.info(`Refresh dataset run #${run.run_number} succeeded.`);
+            core.setOutput("matched", "true");
+
       - name: Check out latest main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -353,10 +431,29 @@ jobs:
         id: tag
         env:
           TAG: ${{ steps.meta.outputs.tag }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_WORKFLOW_NAME: ${{ github.event.workflow_run.name || '' }}
+          EVENT_TRIGGER: ${{ github.event.workflow_run.event || '' }}
+          PUSH_REFRESH_MATCHED: ${{ steps.push_refresh.outputs.matched || 'false' }}
         run: |
           set -euo pipefail
+          tag_exists=false
           if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            tag_exists=true
+          fi
+
+          # A successful push-triggered refresh publishes the same app version again
+          # with the newly committed canonical dataset. softprops/action-gh-release
+          # updates the existing release and replaces its APK asset.
+          if [[ "$EVENT_NAME" == "workflow_run" &&
+                "$EVENT_WORKFLOW_NAME" == "Refresh dataset" &&
+                "$EVENT_TRIGGER" == "push" ]]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          elif [[ "$tag_exists" == "true" ]]; then
             echo "Version $TAG is already published; no duplicate release is needed."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$EVENT_NAME" == "push" && "$PUSH_REFRESH_MATCHED" == "true" ]]; then
+            echo "A matching dataset refresh will publish this version after it succeeds."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -785,6 +882,7 @@ jobs:
           name: Court Pace ${{ steps.meta.outputs.version }} — production release
           body_path: ${{ runner.temp }}/RELEASE_NOTES.md
           files: ${{ steps.verify.outputs.apk }}
+          overwrite_files: true
           draft: false
           prerelease: false
         env:
