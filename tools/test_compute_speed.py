@@ -185,7 +185,7 @@ class TmlCurrentSeasonFeedTests(unittest.TestCase):
                         rows = compute_speed.load(year)
 
         self.assertEqual(1, len(rows))
-        self.assertEqual("2026-339", rows[0]["tourney_id"])
+        self.assertEqual(f"{year}-339", rows[0]["tourney_id"])
         self.assertEqual("Brisbane", rows[0]["tourney_name"])
 
     def test_load_preserves_tourney_id_when_using_fresh_bom_cache(self):
@@ -199,7 +199,7 @@ class TmlCurrentSeasonFeedTests(unittest.TestCase):
                 "source": "TennisMyLife ATP Match Database",
                 "url": compute_speed.TML_CURRENT_URL.format(year),
                 "fetchedAtUtc": datetime.now(timezone.utc).isoformat(),
-                "latestMatchDate": "20260104",
+                "latestMatchDate": f"{year}0104",
                 "matchRows": 1,
                 "bytes": len(payload),
                 "sha256": hashlib.sha256(payload).hexdigest(),
@@ -212,7 +212,7 @@ class TmlCurrentSeasonFeedTests(unittest.TestCase):
                         rows = compute_speed.load(year)
 
         self.assertEqual(1, len(rows))
-        self.assertEqual("2026-339", rows[0]["tourney_id"])
+        self.assertEqual(f"{year}-339", rows[0]["tourney_id"])
         self.assertEqual("Brisbane", rows[0]["tourney_name"])
 
     def test_parser_remaps_munich_before_rome_source_id_collision_reaches_coverage(self):
