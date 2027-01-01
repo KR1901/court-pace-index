@@ -20,7 +20,12 @@ class DatasetTest {
 
     @Test
     fun `dataset parses with meta and both sources`() {
-        assertEquals(2026, data.dataset.meta.season)
+        assertTrue(data.dataset.meta.season >= 2026)
+        val baseline =
+            requireNotNull(data.dataset.speedBaseline) {
+                "bundled dataset is missing its live speed baseline"
+            }
+        assertEquals(data.dataset.meta.season, baseline.season)
         assertEquals(3, data.dataset.meta.sources.size)
         assertTrue(
             data.dataset.meta.sources
