@@ -38003,7 +38003,8 @@
       "eventId": "atp-2026-2026-339",
       "tournamentId": "brisbane",
       "sourceEventIds": [
-        "2026-339"
+        "2026-339",
+        "2026-0339"
       ],
       "startDate": "2026-01-04",
       "endDate": "2026-01-11",
@@ -38018,7 +38019,8 @@
       "eventId": "atp-2026-2026-336",
       "tournamentId": "hongkong",
       "sourceEventIds": [
-        "2026-336"
+        "2026-336",
+        "2026-0336"
       ],
       "startDate": "2026-01-05",
       "endDate": "2026-01-11",
@@ -38033,7 +38035,8 @@
       "eventId": "atp-2026-2026-301",
       "tournamentId": "auckland",
       "sourceEventIds": [
-        "2026-301"
+        "2026-301",
+        "2026-0301"
       ],
       "startDate": "2026-01-12",
       "endDate": "2026-01-17",
@@ -38078,7 +38081,8 @@
       "eventId": "atp-2026-2026-375",
       "tournamentId": "montpellier",
       "sourceEventIds": [
-        "2026-375"
+        "2026-375",
+        "2026-0375"
       ],
       "startDate": "2026-02-02",
       "endDate": "2026-02-08",
@@ -38483,7 +38487,8 @@
       "eventId": "atp-2026-2026-407",
       "tournamentId": "rotterdam",
       "sourceEventIds": [
-        "2026-407"
+        "2026-407",
+        "2026-0407"
       ],
       "startDate": "2026-02-09",
       "endDate": "2026-02-15",
@@ -38498,7 +38503,8 @@
       "eventId": "atp-2026-2026-424",
       "tournamentId": "dallas",
       "sourceEventIds": [
-        "2026-424"
+        "2026-424",
+        "2026-0424"
       ],
       "startDate": "2026-02-09",
       "endDate": "2026-02-15",
@@ -38513,7 +38519,8 @@
       "eventId": "atp-2026-2026-506",
       "tournamentId": "buenosaires",
       "sourceEventIds": [
-        "2026-506"
+        "2026-506",
+        "2026-0506"
       ],
       "startDate": "2026-02-09",
       "endDate": "2026-02-15",
@@ -38528,7 +38535,8 @@
       "eventId": "atp-2026-2026-451",
       "tournamentId": "doha",
       "sourceEventIds": [
-        "2026-451"
+        "2026-451",
+        "2026-0451"
       ],
       "startDate": "2026-02-16",
       "endDate": "2026-02-21",
@@ -38543,7 +38551,8 @@
       "eventId": "atp-2026-2026-499",
       "tournamentId": "delraybeach",
       "sourceEventIds": [
-        "2026-499"
+        "2026-499",
+        "2026-0499"
       ],
       "startDate": "2026-02-16",
       "endDate": "2026-02-22",
@@ -38573,7 +38582,8 @@
       "eventId": "atp-2026-2026-495",
       "tournamentId": "dubai",
       "sourceEventIds": [
-        "2026-495"
+        "2026-495",
+        "2026-0495"
       ],
       "startDate": "2026-02-23",
       "endDate": "2026-02-28",
@@ -38588,7 +38598,8 @@
       "eventId": "atp-2026-2026-807",
       "tournamentId": "acapulco",
       "sourceEventIds": [
-        "2026-807"
+        "2026-807",
+        "2026-0807"
       ],
       "startDate": "2026-02-23",
       "endDate": "2026-02-28",
@@ -38618,7 +38629,8 @@
       "eventId": "atp-2026-2026-404",
       "tournamentId": "indianwells",
       "sourceEventIds": [
-        "2026-404"
+        "2026-404",
+        "2026-0404"
       ],
       "startDate": "2026-03-04",
       "endDate": "2026-03-15",
@@ -38633,7 +38645,8 @@
       "eventId": "atp-2026-2026-403",
       "tournamentId": "miami",
       "sourceEventIds": [
-        "2026-403"
+        "2026-403",
+        "2026-0403"
       ],
       "startDate": "2026-03-18",
       "endDate": "2026-03-29",
@@ -38648,7 +38661,8 @@
       "eventId": "atp-2026-2026-360",
       "tournamentId": "marrakech",
       "sourceEventIds": [
-        "2026-360"
+        "2026-360",
+        "2026-0360"
       ],
       "startDate": "2026-03-30",
       "endDate": "2026-04-05",
@@ -38678,7 +38692,8 @@
       "eventId": "atp-2026-2026-717",
       "tournamentId": "houston",
       "sourceEventIds": [
-        "2026-717"
+        "2026-717",
+        "2026-0717"
       ],
       "startDate": "2026-03-30",
       "endDate": "2026-04-05",
@@ -38693,7 +38708,8 @@
       "eventId": "atp-2026-2026-410",
       "tournamentId": "montecarlo",
       "sourceEventIds": [
-        "2026-410"
+        "2026-410",
+        "2026-0410"
       ],
       "startDate": "2026-04-05",
       "endDate": "2026-04-12",
@@ -38708,7 +38724,8 @@
       "eventId": "atp-2026-2026-308",
       "tournamentId": "munich",
       "sourceEventIds": [
-        "2026-308"
+        "2026-308",
+        "2026-0308"
       ],
       "startDate": "2026-04-13",
       "endDate": "2026-04-19",
@@ -38723,7 +38740,8 @@
       "eventId": "atp-2026-2026-425",
       "tournamentId": "barcelona",
       "sourceEventIds": [
-        "2026-425"
+        "2026-425",
+        "2026-0425"
       ],
       "startDate": "2026-04-13",
       "endDate": "2026-04-19",
@@ -38753,7 +38771,8 @@
       "eventId": "atp-2026-2026-416",
       "tournamentId": "rome",
       "sourceEventIds": [
-        "2026-416"
+        "2026-416",
+        "2026-0416"
       ],
       "startDate": "2026-05-06",
       "endDate": "2026-05-17",
@@ -38768,7 +38787,8 @@
       "eventId": "atp-2026-2026-322",
       "tournamentId": "geneva",
       "sourceEventIds": [
-        "2026-322"
+        "2026-322",
+        "2026-0322"
       ],
       "startDate": "2026-05-17",
       "endDate": "2026-05-23",
@@ -38783,7 +38803,8 @@
       "eventId": "atp-2026-2026-414",
       "tournamentId": "hamburg",
       "sourceEventIds": [
-        "2026-414"
+        "2026-414",
+        "2026-0414"
       ],
       "startDate": "2026-05-17",
       "endDate": "2026-05-23",
