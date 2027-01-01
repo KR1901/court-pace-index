@@ -301,6 +301,7 @@ jobs:
                   (2022, "adelaide"): 54,
                   (2023, "adelaide"): 58,
                   (2026, "atpfinals"): 15,
+                  (2026, "nextgen"): 15,
                   (2026, "daviscup"): 1,
                   (2026, "daviscupfinal8"): 1,
               }
