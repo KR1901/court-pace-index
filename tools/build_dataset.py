@@ -14,7 +14,11 @@ before publishing the canonical data/latest.json source.
 import json, math, os
 from datetime import date as datetime_date
 from cpi_snapshot import select_cpi_readings
-from davis_cup_policy import TML_DAVIS_CUP_SOURCE, is_supported_davis_cup_calculation_year
+from davis_cup_policy import (
+    TML_DAVIS_CUP_SOURCE,
+    is_supported_davis_cup_calculation_year,
+    public_davis_cup_provenance,
+)
 
 # id, name, city, country, surface, indoor, level, altitude
 TOURNAMENTS = [
@@ -373,8 +377,10 @@ for tid, season, date, speed, ace in speed_rows:
 
 computed_n = 0
 published_overlap_n = 0
+davis_cup_provenance = {"seasonSources": {}, "coverage": {}}
 if os.path.exists(COMPUTED):
     hist = json.load(open(COMPUTED))
+    davis_cup_provenance = public_davis_cup_provenance(hist)
     published_keys = {(r["t"], r["s"]) for r in readings
                       if "speed" in r and r["src"] == "tennisabstract"}
     season_sources = hist.get("season_sources", {})
@@ -501,6 +507,7 @@ doc = {
     "meta": {
         "generated": speed_baseline["generated"],
         "season": speed_baseline["season"],
+        "davisCup": davis_cup_provenance,
         "sources": [
             {
                 "id": "courtspeed",
