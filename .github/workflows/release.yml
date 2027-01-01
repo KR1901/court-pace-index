@@ -704,6 +704,15 @@ jobs:
                   "- Keeps historical date acquisition out of runtime; the APK uses the committed offline registry and does not scrape ATP.",
                   "",
               ]
+          elif version == "4.2.23":
+              lines += [
+                  "### Davis Cup 2026 provenance across the 2027 season rollover",
+                  "- Publishes per-season Davis Cup source identifiers and aggregate phase-coverage audits with the canonical app dataset.",
+                  "- Validates the retained 2026 Davis Cup and separate Final 8 CALC readings against their matching source record and phase-level counts before a signed release.",
+                  "- Keeps unsupported and provisional Davis Cup readings blocked.",
+                  "- Leaves the CALC formula, player-profile construction, event chronology and season normalisation unchanged.",
+                  "",
+              ]
           elif version == "4.2.22":
               lines += [
                   "### 2027 season rollover and archive integrity",
