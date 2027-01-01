@@ -20,6 +20,7 @@ from urllib.error import HTTPError
 from davis_cup_policy import (
     TML_DAVIS_CUP_SOURCE,
     TML_HISTORICAL_DAVIS_CUP_SOURCE,
+    VALIDATED_TML_DAVIS_CUP_YEARS,
     is_supported_davis_cup_calculation_year,
 )
 from atp_event_periods import (
@@ -815,7 +816,7 @@ def load(year):
         SOURCE_BY_YEAR[year] = "TennisMyLife ATP Match Database (Davis Cup supplement unavailable)"
         return retain_complete_nextgen_source_rows(annual_rows, year)
 
-    if year == date.today().year - 1:
+    if year == date.today().year - 1 or year in VALIDATED_TML_DAVIS_CUP_YEARS:
         SOURCE_BY_YEAR.pop(year, None)
         try:
             historical_rows = load_tml_historical_rows(year)
