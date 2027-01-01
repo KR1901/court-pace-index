@@ -182,7 +182,29 @@ def fetch(url: str, timeout: int = 40) -> str:
     raise RuntimeError(f"Could not fetch {url}: {last_error}")
 
 
+def parse_ta_page_season(html: str) -> int | None:
+    """Return the page's declared season, rejecting conflicting title/heading metadata."""
+    patterns = (
+        r"<title[^>]*>\s*((?:19|20)\d{2})\s+ATP\s+Surface\s+Speed\s+Ratings\b",
+        r"<h1[^>]*>\s*((?:19|20)\d{2})\s+ATP\s+Surface\s+Speed\s+Ratings\b",
+    )
+    declared_seasons = {
+        int(match.group(1))
+        for pattern in patterns
+        for match in re.finditer(pattern, html, re.IGNORECASE | re.DOTALL)
+    }
+    if len(declared_seasons) > 1:
+        values = ", ".join(str(value) for value in sorted(declared_seasons))
+        raise ValueError(f"Tennis Abstract page declares conflicting seasons: {values}")
+    return next(iter(declared_seasons), None)
+
+
 def parse_ta_year(html: str, season: int, aliases, exact) -> tuple[list[dict], list[str]]:
+    declared_season = parse_ta_page_season(html)
+    if declared_season is not None and declared_season != int(season):
+        raise ValueError(
+            f"Tennis Abstract returned season {declared_season} when {season} was requested"
+        )
     parser = TableParser()
     parser.feed(html)
     readings: dict[str, dict] = {}
