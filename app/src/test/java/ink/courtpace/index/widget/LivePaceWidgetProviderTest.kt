@@ -4,6 +4,7 @@ import ink.courtpace.index.core.Datasets
 import ink.courtpace.index.core.data.PaceData
 import ink.courtpace.index.core.live.CachedLiveRating
 import ink.courtpace.index.core.model.LiveEvent
+import ink.courtpace.index.core.model.Metric
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -14,10 +15,18 @@ class LivePaceWidgetProviderTest {
     private val base = PaceData.parse(Datasets.raw())
 
     @Test
-    fun showsLatestSeasonCpiWhenNoCurrentLiveRatingExists() {
+    fun showsLatestAvailableSeasonCpiWhenNoCurrentLiveRatingExists() {
+        val latestCpiSeason =
+            requireNotNull(
+                base.seasons.lastOrNull { season ->
+                    base.entries(season, Metric.CPI).isNotEmpty()
+                },
+            )
+
         val summary = buildWidgetSummary(base, emptyList())
+
         assertNotNull(summary)
-        assertTrue(summary!!.badge.startsWith("CPI · "))
+        assertEquals("CPI · $latestCpiSeason", summary!!.badge)
         assertTrue(summary.primary.startsWith("Fastest: "))
     }
 
