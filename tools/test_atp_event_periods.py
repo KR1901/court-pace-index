@@ -294,5 +294,61 @@ class OfficialEventPeriodRegistryTests(unittest.TestCase):
                 load_event_periods(path, require_non_empty=True)
 
 
+    def test_2026_zero_padded_archive_ids_resolve_to_verified_event_periods(self):
+        expected_tournaments = {
+            "2026-0301": "auckland",
+            "2026-0308": "munich",
+            "2026-0322": "geneva",
+            "2026-0336": "hongkong",
+            "2026-0339": "brisbane",
+            "2026-0360": "marrakech",
+            "2026-0375": "montpellier",
+            "2026-0403": "miami",
+            "2026-0404": "indianwells",
+            "2026-0407": "rotterdam",
+            "2026-0410": "montecarlo",
+            "2026-0414": "hamburg",
+            "2026-0416": "rome",
+            "2026-0424": "dallas",
+            "2026-0425": "barcelona",
+            "2026-0451": "doha",
+            "2026-0495": "dubai",
+            "2026-0499": "delraybeach",
+            "2026-0506": "buenosaires",
+            "2026-0717": "houston",
+            "2026-0807": "acapulco",
+        }
+        registry = load_event_periods()
+        rows = []
+        for source_id, tournament_id in expected_tournaments.items():
+            period = registry["by_source_id"].get((2026, source_id))
+            self.assertIsNotNone(period, source_id)
+            self.assertEqual(tournament_id, period["tournamentId"], source_id)
+            self.assertEqual("results_archive", period["sourceKind"], source_id)
+            self.assertEqual("actual", period["dateStatus"], source_id)
+            rows.append({
+                "tourney_id": source_id,
+                "tourney_level": "A",
+                "winner_name": "Winner",
+                "loser_name": "Loser",
+                "app_event_id": tournament_id,
+            })
+
+        coverage = audit_source_coverage(
+            rows,
+            2026,
+            registry,
+            tournament_id_resolver=lambda row: row["app_event_id"],
+            require_actual=True,
+        )
+
+        self.assertTrue(coverage["dateCoverageComplete"], coverage["missingSourceEventIds"])
+        self.assertEqual(21, coverage["identifiedSourceEvents"])
+        self.assertEqual(21, coverage["coveredSourceEvents"])
+        self.assertEqual(21, coverage["actualResultsArchivePeriods"])
+        self.assertEqual([], coverage["missingSourceEventIds"])
+
+
+
 if __name__ == "__main__":
     unittest.main()
