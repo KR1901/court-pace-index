@@ -29,6 +29,32 @@ class ReferenceRefreshTests(unittest.TestCase):
         self.assertEqual(0.55, by_id["lavercup"]["speed"])
         self.assertEqual([], unmapped)
 
+    def test_mismatched_ta_page_season_is_rejected(self):
+        title_html = """
+        <html><head><title>2026 ATP Surface Speed Ratings | Tennis Abstract</title></head>
+        <body><table><tr><th>Date</th><th>Tournament</th><th>Surface</th><th>Ace%</th><th>Speed</th></tr>
+        <tr><td>05-Jan-2026</td><td>Brisbane</td><td>Hard</td><td>10.0%</td><td>1.01</td></tr>
+        </table></body></html>
+        """
+        with self.assertRaisesRegex(ValueError, "returned season 2026 when 2027 was requested"):
+            parse_ta_year(title_html, 2027, self.aliases, self.exact)
+
+        heading_html = """
+        <html><body><h1>2026 ATP Surface Speed Ratings</h1>
+        <table><tr><th>Date</th><th>Tournament</th><th>Surface</th><th>Ace%</th><th>Speed</th></tr>
+        <tr><td>05-Jan-2026</td><td>Brisbane</td><td>Hard</td><td>10.0%</td><td>1.01</td></tr>
+        </table></body></html>
+        """
+        with self.assertRaisesRegex(ValueError, "returned season 2026 when 2027 was requested"):
+            parse_ta_year(heading_html, 2027, self.aliases, self.exact)
+
+        conflicting_html = """
+        <html><head><title>2027 ATP Surface Speed Ratings</title></head>
+        <body><h1>2026 ATP Surface Speed Ratings</h1></body></html>
+        """
+        with self.assertRaisesRegex(ValueError, "declares conflicting seasons: 2026, 2027"):
+            parse_ta_year(conflicting_html, 2027, self.aliases, self.exact)
+
     def test_tennis_abstract_davis_cup_rows_are_not_used_as_speed_references(self):
         html = """
         <table><tr><th>Date</th><th>Tournament</th><th>Surface</th><th>Ace%</th><th>Speed</th></tr>
