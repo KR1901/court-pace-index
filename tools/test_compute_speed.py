@@ -2731,14 +2731,14 @@ class StrictOfficialChronologyTests(unittest.TestCase):
 
 class NextGenSourceRowTests(unittest.TestCase):
     @staticmethod
-    def rows(count=15):
+    def rows(count=15, year=2026):
         return [
             {
-                "tourney_id": "2026-7696",
+                "tourney_id": f"{year}-7696",
                 "tourney_name": "Next Gen ATP Finals",
                 "tourney_level": "A",
                 "surface": "Hard",
-                "tourney_date": "20261209",
+                "tourney_date": f"{year}1209",
                 "match_num": str(number),
                 "winner_id": f"winner-{number}",
                 "winner_name": f"Winner {number}",
@@ -2809,7 +2809,8 @@ class NextGenSourceRowTests(unittest.TestCase):
             def read(self):
                 return self.payload
 
-        rows = self.rows()
+        year = compute_speed.date.today().year
+        rows = self.rows(year=year)
         for annual_rows, ongoing_rows, expected in (
             (rows[:4], rows, 15),
             (rows[:4], rows[:4], 0),
@@ -2828,12 +2829,12 @@ class NextGenSourceRowTests(unittest.TestCase):
                         ],
                     ),
                 ):
-                    loaded = compute_speed.load(2026)
-                    nextgen_complete = compute_speed.SOURCE_METADATA_BY_YEAR[2026]["ongoingNextGen"]["complete"]
+                    loaded = compute_speed.load(year)
+                    nextgen_complete = compute_speed.SOURCE_METADATA_BY_YEAR[year]["ongoingNextGen"]["complete"]
 
                 nextgen = [
                     row for row in loaded
-                    if compute_speed._is_nextgen_source_row(row, 2026)
+                    if compute_speed._is_nextgen_source_row(row, year)
                 ]
                 self.assertEqual(expected, len(nextgen))
                 self.assertEqual(expected == 15, nextgen_complete)
