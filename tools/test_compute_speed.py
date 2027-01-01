@@ -306,6 +306,39 @@ class TmlCurrentSeasonFeedTests(unittest.TestCase):
             compute_speed.SOURCE_BY_YEAR.pop(year, None)
             compute_speed.SOURCE_METADATA_BY_YEAR.pop(year, None)
 
+    def test_explicitly_validated_tml_season_keeps_its_annual_source_after_multiple_rollovers(self):
+        year = 2026
+        active_date = date(2028, 1, 1)
+        future_date_type = type(
+            "FutureDate", (), {"today": classmethod(lambda cls: active_date)}
+        )
+        payload = self.valid_payload(year)
+        parsed = compute_speed.parse_tml_current_csv(payload)
+        compute_speed.TML_HISTORICAL_ROWS_BY_YEAR.pop(year, None)
+        compute_speed.SOURCE_BY_YEAR.pop(year, None)
+        compute_speed.SOURCE_METADATA_BY_YEAR.pop(year, None)
+
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                with patch.object(compute_speed, "CACHE", directory):
+                    with patch.object(compute_speed, "date", future_date_type):
+                        with patch.object(
+                            compute_speed, "download_tml_current_csv", return_value=(payload, parsed)
+                        ) as download:
+                            with patch.object(
+                                compute_speed, "load_archive_rows", side_effect=AssertionError("archive fallback used")
+                            ):
+                                rows = compute_speed.load(year)
+
+            self.assertEqual(1, len(rows))
+            self.assertEqual(compute_speed.TML_HISTORICAL_DAVIS_CUP_SOURCE,
+                             compute_speed.SOURCE_BY_YEAR[year])
+            download.assert_called_once_with(year)
+        finally:
+            compute_speed.TML_HISTORICAL_ROWS_BY_YEAR.pop(year, None)
+            compute_speed.SOURCE_BY_YEAR.pop(year, None)
+            compute_speed.SOURCE_METADATA_BY_YEAR.pop(year, None)
+
     def test_load_uses_a_fresh_verified_tml_cache_for_the_previous_season_on_outage(self):
         year = compute_speed.date.today().year - 1
         payload = self.valid_payload(year)
