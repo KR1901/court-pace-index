@@ -181,8 +181,11 @@ jobs:
                     f"{source_metadata.get('latestMatchDate')}, SHA-256: {source_metadata.get('sha256')}")
               assert source_metadata.get("latestMatchDate"), "source snapshot has no dated match observations"
               assert source_metadata.get("matchRows", 0) > 0, "source snapshot is empty"
-              csv_path = Path(f".cache/atp/tml_atp_matches_{season}.csv")
-              assert csv_path.is_file(), "TML source CSV is missing from the refresh workspace"
+              profile_season = baseline["profileSeason"]
+              csv_path = Path(f".cache/atp/tml_atp_matches_{profile_season}.csv")
+              assert csv_path.is_file(), (
+                  f"TML source CSV for profile season {profile_season} is missing from the refresh workspace"
+              )
               source_bytes = csv_path.read_bytes()
               assert len(source_bytes) == source_metadata.get("bytes"), "TML source byte count mismatch"
               assert hashlib.sha256(source_bytes).hexdigest() == source_metadata.get("sha256"), (
