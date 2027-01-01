@@ -564,6 +564,16 @@ jobs:
                   "- Keeps historical date acquisition out of runtime; the APK uses the committed offline registry and does not scrape ATP.",
                   "",
               ]
+          elif version == "4.2.22":
+              lines += [
+                  "### 2027 season rollover and archive integrity",
+                  "- Prepares the app and data workflows for the 2027 ATP season.",
+                  "- Corrects the 21 zero-padded 2026 ATP archive event identifiers by linking them to their existing verified official event periods.",
+                  "- Preserves the original source identifiers, actual event dates, strict 100% event-period coverage gate and chronological leave-one-event-out safeguards.",
+                  "- Keeps the CALC formula, player-profile construction and season normalisation unchanged.",
+                  "- Includes the first four 2027 ATP Tour schedule fallbacks: Brisbane, Hong Kong, Adelaide and Auckland.",
+                  "",
+              ]
           elif version == "4.1.9":
               lines += [
                   "### Davis Cup source-coverage diagnostics",
