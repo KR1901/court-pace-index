@@ -91,12 +91,11 @@ jobs:
         with:
           script: |
             const { owner, repo } = context.repo;
-            const changed = await github.rest.repos.compareCommitsWithBasehead({
-              owner,
-              repo,
-              base: context.payload.before,
-              head: context.sha,
-            }).then((response) => response.data.files ?? []);
+            const changedPaths = (context.payload.commits ?? []).flatMap((commit) => [
+              ...(commit.added ?? []),
+              ...(commit.modified ?? []),
+              ...(commit.removed ?? []),
+            ]);
             const refreshTriggerPaths = new Set([
               "tools/compute_speed.py",
               "data/atp_event_periods.json",
@@ -118,7 +117,7 @@ jobs:
               "app/build.gradle.kts",
               ".github/workflows/refresh-data.yml",
             ]);
-            const requiresRefresh = changed.some((file) => refreshTriggerPaths.has(file.filename));
+            const requiresRefresh = changedPaths.some((path) => refreshTriggerPaths.has(path));
             if (!requiresRefresh) {
               core.info("This push does not modify a Refresh dataset trigger path.");
               core.setOutput("matched", "false");
