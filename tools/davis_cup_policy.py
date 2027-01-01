@@ -11,6 +11,8 @@ VALIDATED_TML_DAVIS_CUP_YEARS = frozenset({2026})
 
 # Current-season phases require the annual TML ATP CSV and ongoing supplement.
 TML_DAVIS_CUP_SOURCE = "TennisMyLife ATP Match Database + ongoing_tourneys.csv"
+# The completed prior-year export is published as a standalone historical annual CSV.
+TML_HISTORICAL_DAVIS_CUP_SOURCE = "TennisMyLife ATP Match Database (historical annual CSV)"
 
 
 def is_supported_davis_cup_calculation_year(
@@ -37,10 +39,12 @@ def is_supported_davis_cup_calculation_year(
 
     if event_id == "daviscup" and year in VALIDATED_HISTORICAL_DAVIS_CUP_YEARS:
         return True
-    # Preserve any previously validated TML current-season snapshot after rollover.
-    # Do not permit future seasons or unvalidated fallback archive sources.
+    # A completed annual TML snapshot is a validated historical source. A live
+    # season still requires the annual feed plus the current ongoing Davis Cup supplement.
     if min(VALIDATED_TML_DAVIS_CUP_YEARS) <= year <= active_year:
-        return source == TML_DAVIS_CUP_SOURCE
+        if year == active_year:
+            return source == TML_DAVIS_CUP_SOURCE
+        return source in {TML_DAVIS_CUP_SOURCE, TML_HISTORICAL_DAVIS_CUP_SOURCE}
     return False
 
 
