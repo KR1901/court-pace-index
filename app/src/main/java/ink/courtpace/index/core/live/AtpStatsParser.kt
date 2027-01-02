@@ -313,6 +313,19 @@ object AceRating {
         )
     }
 
+    /**
+     * United Cup's combined event page can expose more than the ATP men's singles slate.
+     * Only admit a Stats Plus record when both player names uniquely resolve to the ATP
+     * season baseline; absent/ambiguous identities fail closed rather than using a tour prior.
+     */
+    fun hasKnownPlayerProfiles(
+        match: AtpMatchStats,
+        baseline: ink.courtpace.index.core.model.LiveSpeedBaseline,
+    ): Boolean {
+        val profiles = profileIndex(baseline.profiles)
+        return profiles.resolve(match.firstPlayer) != null && profiles.resolve(match.secondPlayer) != null
+    }
+
     data class AdjustmentIssue(
         val matchId: String?,
         val server: String,
