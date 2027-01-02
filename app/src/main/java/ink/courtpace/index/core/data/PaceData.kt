@@ -75,6 +75,18 @@ class PaceData(
             .sorted()
     val latestSeason: Int = dataset.meta.season
 
+    /**
+     * Seasons offered by the board. The current published season and dated event windows remain
+     * selectable before their first CPI/CALC reading exists.
+     */
+    fun availableSeasons(metric: Metric): List<Int> =
+        (
+            seasons.filter { entries(it, metric).isNotEmpty() } +
+                latestSeason +
+                dataset.live.map { it.s } +
+                dataset.liveSchedule.map { it.s }
+        ).filter { it > 0 }.distinct().sorted()
+
     private val byTournament: Map<String, List<PaceReading>> =
         dataset.readings.groupBy { it.t }.mapValues { (_, v) -> v.sortedBy { it.s } }
 
