@@ -117,6 +117,18 @@ class AtpLiveClient private constructor(
         val eventKey = "${event.atpId}-${event.year}"
         val cached = matchStatsStore.readAll(eventKey)
         val collected = ConcurrentHashMap(cached)
+        // United Cup is a combined team event. The ATP results route and `ms` match IDs
+        // exclude mixed doubles; this second gate excludes any WTA singles payload that
+        // might be present on the combined event page.
+        val nonAtpSinglesIds = ConcurrentHashMap.newKeySet<String>()
+        if (event.tournamentId == UNITED_CUP_ID) {
+            collected.entries
+                .filterNot { (_, stats) -> AceRating.hasKnownPlayerProfiles(stats, baseline) }
+                .forEach { entry ->
+                    nonAtpSinglesIds.add(entry.key)
+                    collected.remove(entry.key)
+                }
+        }
         val tried = AtomicInteger(0)
         val payloads = AtomicInteger(0)
         val samples = java.util.concurrent.ConcurrentLinkedQueue<String>()
@@ -205,8 +217,19 @@ class AtpLiveClient private constructor(
                                 when {
                                     result.stats != null &&
                                         result.state == AtpInfosysStatsClient.MatchDataState.PLAYED -> {
-                                        collected[link.id] = result.stats.copy(matchId = link.id)
-                                        failuresByMatch.remove(link.id)
+                                        if (
+                                            event.tournamentId == UNITED_CUP_ID &&
+                                            !AceRating.hasKnownPlayerProfiles(result.stats, baseline)
+                                        ) {
+                                            // Do not use a WTA singles or unidentified player pair
+                                            // in the ATP men's singles United Cup calculation.
+                                            nonAtpSinglesIds.add(link.id)
+                                            collected.remove(link.id)
+                                            failuresByMatch.remove(link.id)
+                                        } else {
+                                            collected[link.id] = result.stats.copy(matchId = link.id)
+                                            failuresByMatch.remove(link.id)
+                                        }
                                     }
 
                                     result.state == AtpInfosysStatsClient.MatchDataState.NO_PLAYED_DATA &&
@@ -264,7 +287,8 @@ class AtpLiveClient private constructor(
 
         val inProgressMatches = inProgressRouteIds.size + inProgressPayloadIds.size
         val walkoversExcluded = noPlayIds.count { it in archiveIds }
-        val eligibleIds = archiveIdsForRating - noPlayIds - inProgressPayloadIds - doublesPayloadIds
+        val eligibleIds =
+            archiveIdsForRating - noPlayIds - inProgressPayloadIds - doublesPayloadIds - nonAtpSinglesIds
         val found = collected.filterKeys { it in eligibleIds }.values.toList()
         val missingIds = eligibleIds.filterNot { collected.containsKey(it) }
         val missingReasons =
@@ -312,6 +336,8 @@ class AtpLiveClient private constructor(
     }
 
     companion object {
+        private const val UNITED_CUP_ID = "unitedcup"
+
         const val CURRENT_SCORES_URL = "https://www.atptour.com/en/scores/current"
 
         /** The event/results page is allowed to render fully before links are collected. */

@@ -62,6 +62,18 @@
       "slug": "davis-cup-final-8-2026"
     },
     {
+      "t": "unitedcup",
+      "s": 2027,
+      "status": "scheduled",
+      "start": "2027-01-01",
+      "end": "2027-01-10",
+      "round": "Team competition",
+      "matches": null,
+      "asOf": "2027-01-02T00:00:00Z",
+      "atpId": 9900,
+      "slug": "united-cup"
+    },
+    {
       "t": "brisbane",
       "s": 2027,
       "status": "scheduled",

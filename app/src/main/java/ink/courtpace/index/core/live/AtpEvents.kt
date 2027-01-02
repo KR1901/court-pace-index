@@ -30,6 +30,7 @@ object AtpEvents {
             "paris" to Ref(tournamentId = "paris", atpId = 352, slug = "paris", year = 2026),
             "atpfinals" to Ref(tournamentId = "atpfinals", atpId = 605, slug = "nitto-atp-finals", year = 2026),
             "nextgen" to Ref(tournamentId = "nextgen", atpId = 7696, slug = "next-gen-atp-finals", year = 2026),
+            "unitedcup" to Ref(tournamentId = "unitedcup", atpId = 9900, slug = "united-cup", year = 2027),
         )
 
     // Match the route inside either an absolute URL, relative href or full rendered HTML.
@@ -38,13 +39,15 @@ object AtpEvents {
             """(?i)scores/current/([^/?#"'\s]+)/([0-9]+)""",
         )
 
-    // Next Gen is the only special-format event admitted as a target. Its matches never
-    // contribute to standard-tour player profiles or the standard season normaliser.
+    // Only these explicit non-standard events are admitted alongside the main-tour levels.
+    // United Cup is read through the ATP-specific event route; the Stats Plus identity gate
+    // below the fetcher excludes any player not present in the ATP-only season baseline.
     private val eligibleLevels = setOf(Level.GS, Level.FINALS, Level.M1000, Level.ATP500, Level.ATP250)
-    private const val TARGET_ONLY_FORMAT_EVENT_ID = "nextgen"
+    private val formatSpecificEventIds = setOf("nextgen", "unitedcup")
 
     private fun isEligible(tournament: Tournament): Boolean =
-        tournament.level in eligibleLevels || tournament.id == TARGET_ONLY_FORMAT_EVENT_ID
+        tournament.level in eligibleLevels ||
+            tournament.id in formatSpecificEventIds
 
     fun forTournament(id: String): Ref? = legacyRefs[id]
 

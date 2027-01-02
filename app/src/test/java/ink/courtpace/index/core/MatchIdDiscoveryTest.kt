@@ -29,6 +29,21 @@ class MatchIdDiscoveryTest {
     }
 
     @Test
+    fun `United Cup ATP stats links retain men's singles and exclude mixed doubles`() {
+        val links =
+            AtpMatchLinks.linksFromResultsPage(
+                """
+                <a href="/en/scores/stats-centre/archive/2027/9900/ms001">men's singles</a>
+                <a href="/en/scores/stats-centre/archive/2027/9900/md001">mixed doubles</a>
+                """.trimIndent(),
+            )
+
+        val completed = AtpMatchLinks.completedSinglesLinks(links)
+
+        assertEquals(listOf("ms001"), completed.map { it.id })
+    }
+
+    @Test
     fun `completed singles links exclude in-progress live routes`() {
         val links =
             AtpMatchLinks.linksFromResultsPage(
