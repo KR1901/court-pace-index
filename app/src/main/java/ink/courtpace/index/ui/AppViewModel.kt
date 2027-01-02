@@ -72,6 +72,7 @@ class AppViewModel(
 
     var season by mutableIntStateOf(2026)
         private set
+
     /** True while the board is following the newest published/scheduled season. */
     private var followsLatestSeason = true
     var metric by mutableStateOf(Metric.CPI)
