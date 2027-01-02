@@ -1,0 +1,20 @@
+{
+  "baselineGenerated": "2027-01-02T13:28:01.030845+00:00",
+  "baselineSeason": 2027,
+  "files": {
+    "data/latest.json": {
+      "bytes": 18699006,
+      "sha256": "fd78f4feb9e4db3fdf75a02869cb3443d9ec1395263745574fc544c64fab7894"
+    },
+    "data/live_speed_baseline.json": {
+      "bytes": 1200698,
+      "sha256": "def66149f98654d28963a3b25679c6058eaf7b669d67c923cc1ebcde442c6277"
+    },
+    "data/speed_history.json": {
+      "bytes": 18049312,
+      "sha256": "744c0d3cf763ea11e7f6a0ec92004466b4555e10e98ff90eafcfc482eb431b52"
+    }
+  },
+  "historyGenerated": "2027-01-02",
+  "schemaVersion": 2
+}
