@@ -30,6 +30,43 @@ class LiveFeedTest {
     private fun withParisLive() = data.dataset.copy(live = listOf(activeParis))
 
     @Test
+    fun `the current metadata season is selectable before its first reading exists`() {
+        val currentSeason =
+            PaceData(
+                data.dataset.copy(
+                    meta = data.dataset.meta.copy(season = 2027),
+                    readings = data.dataset.readings.filterNot { it.s == 2027 },
+                ),
+            )
+
+        assertTrue(currentSeason.availableSeasons(Metric.CPI).contains(2027))
+        assertTrue(currentSeason.availableSeasons(Metric.SPEED).contains(2027))
+    }
+
+    @Test
+    fun `a scheduled season is selectable before its first rating exists even when metadata lags`() {
+        val upcomingEvent =
+            LiveEvent(
+                t = "brisbane",
+                s = 2027,
+                status = "scheduled",
+                start = "2027-01-04",
+                end = "2027-01-10",
+                atpId = 339,
+                slug = "brisbane",
+            )
+        val scheduleAhead =
+            PaceData(
+                data.dataset.copy(
+                    meta = data.dataset.meta.copy(season = 2026),
+                    liveSchedule = data.dataset.liveSchedule + upcomingEvent,
+                ),
+            )
+
+        assertTrue(scheduleAhead.availableSeasons(Metric.SPEED).contains(2027))
+    }
+
+    @Test
     fun `only the Davis Cup Final 8 is live while the earlier competition remains a separate completed CALC entry`() {
         val liveFinal8 =
             LiveEvent(
