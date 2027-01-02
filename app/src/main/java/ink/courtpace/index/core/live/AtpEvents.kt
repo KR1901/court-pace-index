@@ -46,7 +46,8 @@ object AtpEvents {
     private val formatSpecificEventIds = setOf("nextgen", "unitedcup")
 
     private fun isEligible(tournament: Tournament): Boolean =
-        tournament.level in eligibleLevels || tournament.id in formatSpecificEventIds
+        tournament.level in eligibleLevels ||
+            tournament.id in formatSpecificEventIds
 
     fun forTournament(id: String): Ref? = legacyRefs[id]
 
