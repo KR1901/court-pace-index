@@ -72,6 +72,9 @@ class AppViewModel(
 
     var season by mutableIntStateOf(2026)
         private set
+
+    /** True while the board is following the newest published/scheduled season. */
+    private var followsLatestSeason = true
     var metric by mutableStateOf(Metric.CPI)
         private set
     var surfaces by mutableStateOf<Set<Surface>>(emptySet())
@@ -152,18 +155,20 @@ class AppViewModel(
         _data.value = parsed
         runCatching { LivePaceWidgetProvider.refreshAll(getApplication()) }
         val available = seasonsWithData(parsed, metric)
+        val latest = parsed.latestSeason.takeIf { it in available } ?: available.lastOrNull() ?: parsed.latestSeason
         season =
-            if (keepSeason) {
+            if (keepSeason && !followsLatestSeason) {
                 PaceAnalytics.nearestSeason(available, season)
             } else {
-                available.lastOrNull() ?: parsed.latestSeason
+                latest
             }
+        followsLatestSeason = season == latest
     }
 
     private fun seasonsWithData(
         data: PaceData,
         metric: Metric,
-    ): List<Int> = data.seasons.filter { data.entries(it, metric).isNotEmpty() }
+    ): List<Int> = data.availableSeasons(metric)
 
     /** Refresh the published CPI/CALC/TA dataset, preserving the selected season. */
     private suspend fun refreshPublishedDataset(reportStatus: Boolean) {
@@ -630,12 +635,21 @@ class AppViewModel(
 
     fun selectSeason(value: Int) {
         season = value
+        followsLatestSeason = _data.value?.let { value == it.latestSeason } ?: true
     }
 
     fun selectMetric(value: Metric) {
         metric = value
         _data.value?.let { data ->
-            season = PaceAnalytics.nearestSeason(seasonsWithData(data, value), season)
+            val available = seasonsWithData(data, value)
+            val latest = data.latestSeason.takeIf { it in available } ?: available.lastOrNull()
+            season =
+                if (followsLatestSeason) {
+                    latest ?: season
+                } else {
+                    PaceAnalytics.nearestSeason(available, season)
+                }
+            followsLatestSeason = latest != null && season == latest
         }
     }
 
@@ -659,11 +673,11 @@ class AppViewModel(
 
     fun isComparing(id: String): Boolean = id in compareIds
 
-    /** Seasons that hold at least one reading for the active metric. */
+    /** Seasons with readings plus current/scheduled seasons that have not produced a rating yet. */
     fun seasonsFor(
         data: PaceData,
         metric: Metric,
-    ): List<Int> = data.seasons.filter { data.entries(it, metric).isNotEmpty() }
+    ): List<Int> = data.availableSeasons(metric)
 
     fun cycleThemeMode() {
         val modes = ThemeMode.entries
