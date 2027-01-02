@@ -130,6 +130,28 @@ class AtpStatsParserTest {
                 ),
         )
 
+    @Test
+    fun `United Cup ATP gate accepts only two uniquely recognised ATP baseline players`() {
+        val unitedCupBaseline =
+            LiveSpeedBaseline(
+                season = 2027,
+                normalisation = 1.0,
+                tourAceRate = 0.08,
+                profiles =
+                    listOf(
+                        LiveSpeedPlayerProfile("Alex de Minaur", serveRate = 0.12, concedeRate = 0.10),
+                        LiveSpeedPlayerProfile("Hubert Hurkacz", serveRate = 0.14, concedeRate = 0.08),
+                    ),
+            )
+        val mensSingles = AtpMatchStats("A. DE MINAUR", "H. HURKACZ", 6, 40, 6, 40, true)
+        val womensSingles = AtpMatchStats("C. GAUFF", "Y. PUTINTSEVA", 6, 40, 6, 40, true)
+        val unidentified = AtpMatchStats("Player 1", "Player 2", 6, 40, 6, 40, true)
+
+        assertTrue(AceRating.hasKnownPlayerProfiles(mensSingles, unitedCupBaseline))
+        assertFalse(AceRating.hasKnownPlayerProfiles(womensSingles, unitedCupBaseline))
+        assertFalse(AceRating.hasKnownPlayerProfiles(unidentified, unitedCupBaseline))
+    }
+
     private fun sampleMatches(count: Int = 10) =
         (1..count).map {
             AtpMatchStats("A. Server", "B. Returner", 6, 40, 6, 40, true)
