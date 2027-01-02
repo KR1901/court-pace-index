@@ -108,14 +108,64 @@ class AtpEventsTest {
     }
 
     @Test
-    fun `ignores unknown routes and unrelated special event levels`() {
+    fun `ignores unknown routes and does not admit unregistered special formats`() {
         val page =
             """
-            /en/scores/current/united-cup/999/results
             /en/scores/current/not-in-our-dataset/1001/results
             """.trimIndent()
 
         assertTrue(AtpEvents.fromCurrentScoresPage(page, tournaments, 2026).isEmpty())
+    }
+
+    @Test
+    fun `discovers the explicit ATP United Cup route for the 2027 season`() {
+        val page =
+            """
+            /en/scores/current/united-cup/9900/country-schedule
+            """.trimIndent()
+
+        val found = AtpEvents.fromCurrentScoresPage(page, tournaments, 2027)
+
+        assertEquals("unitedcup", found.single().tournamentId)
+        assertEquals(9900, found.single().atpId)
+        assertEquals(2027, found.single().year)
+        assertEquals(
+            "https://www.atptour.com/en/scores/current/united-cup/9900/results",
+            AtpEvents.resultsUrl(found.single()),
+        )
+    }
+
+    @Test
+    fun `United Cup becomes a live target on its official event window even before hub discovery`() {
+        val event =
+            LiveEvent(
+                t = "unitedcup",
+                s = 2027,
+                status = "scheduled",
+                start = "2027-01-01",
+                end = "2027-01-10",
+                atpId = 9900,
+                slug = "united-cup",
+            )
+
+        val beforeStart =
+            AtpEvents.scheduledFromSchedule(
+                liveSchedule = listOf(event),
+                tournaments = tournaments,
+                year = 2027,
+                today = LocalDate.of(2026, 12, 31),
+            )
+        val active =
+            AtpEvents.scheduledFromSchedule(
+                liveSchedule = listOf(event),
+                tournaments = tournaments,
+                year = 2027,
+                today = LocalDate.of(2027, 1, 2),
+            )
+
+        assertTrue(beforeStart.isEmpty())
+        assertEquals("unitedcup", active.single().tournamentId)
+        assertEquals(9900, active.single().atpId)
     }
 
     @Test
